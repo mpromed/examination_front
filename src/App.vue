@@ -3,10 +3,13 @@ div.wrapper
   //- LoginModal(v-if="!loginInfo.isAuth")
   el-container(v-if="loginInfo.isAuth")
     el-header(class="header")
-        TopHeader
+      TopHeader(@click="closeScenarioDisplay")
     el-container
-      LeftMenu
+      LeftMenu(@click="closeScenarioDisplay")
       el-main
+        el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
+            
+        iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
         Router-view
 </template>
 
@@ -17,9 +20,31 @@ import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
 import { onMounted } from 'vue'
 import { setAuthorizationHeader } from './Api/api'
-import {useLoginInfo} from '@/stores/logInfo'
+import { useLoginInfo } from '@/stores/logInfo'
+import { useGlobalStore } from '@/stores/globalStore'
+import { ElMessage, ElMessageBox} from 'element-plus'
+import { Close } from '@element-plus/icons-vue'
 
+const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
+
+const closeScenarioDisplay = () => {
+  if (globalStore.scenarioIsOpen) {
+    ElMessageBox.confirm(
+      'Закрыть сценарий ?',
+      'Предупреждение',
+      {
+        confirmButtonText: 'Да',
+        cancelButtonText: 'Нет',
+        type: 'warning',
+      }
+    )
+      .then(() => {
+        globalStore.closeScenario()
+      })
+      .catch(() => {})
+  }
+}
 
 onMounted(async () => {
   const token = localStorage.getItem('token')
@@ -33,15 +58,25 @@ onMounted(async () => {
 </script>
 
 <style lang="scss">
-main {
+.main {
   margin-top: 12px;
 }
 .header {
-  background: #F0F6FF;
-  // background: $color;
+  background: #f0f6ff;
   height: 103px !important;
 }
-
+.el-message-box {
+  font-family: sans-serif;
+}
+.scenario_display {
+  width: 85vw;
+  height: 85vh;
+}
+.close-button {
+  position: absolute;
+  top: 113px;
+  right: 30px;
+}
 .title {
   margin-top: 16px;
   &__font {

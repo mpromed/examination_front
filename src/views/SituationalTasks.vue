@@ -1,5 +1,5 @@
 <template lang="pug">
-iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
+//- iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
 main(v-if="!globalStore.scenarioIsOpen") 
     .section-title Ситуационные задачи
     .tile_wrapper
@@ -47,10 +47,6 @@ const scenarioItems = [
 </script>
 
 <style lang="scss">
-.scenario_display{
-    width: 85vw;
-    height: 85vh;
-}
 .section-title{
     margin-top: 5vh;
     width: 90%;
