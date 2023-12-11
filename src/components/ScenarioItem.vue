@@ -1,0 +1,70 @@
+<template lang="pug">
+.item_wrapper
+  //- img(:src="image_url" alt="Scenario Image")
+  .scenario-image
+  .scenario_info 
+    .scenario_title {{ title }}
+    .scenario_text {{ text }}
+    div(class="scenario-button" @click="clickScenario()") Начать
+</template>
+
+<script setup>
+import {useGlobalStore} from '@/stores/globalStore'
+
+const globalStore = useGlobalStore()
+
+const props = defineProps(['image_url', 'text', 'title', 'link'])
+
+const clickScenario = () => {
+  console.log("click")
+  // window.open(props.link, '_blank')
+  globalStore.openScenario(props.link)
+}
+
+
+
+</script>
+
+<style lang="scss">
+.item_wrapper {
+    // width: 30vw;
+    // height: 14vh;
+    background: $light-blue;
+    display: flex;
+}
+.scenario-image{
+  height: 20vh;
+  min-width: 20vh;
+  background: grey;
+}
+.scenario_info{
+  width: calc(33vw - 20vh);
+  display: flex;
+  flex-direction: column;
+}
+.scenario_title{
+  padding-top: 1.8vh;
+  padding-left: 1.8vh;
+  font-family: 'Open Sans', sans-serif;
+  font-weight: 700;
+}
+.scenario_text{
+  min-height: 6vh;
+  padding: 1.8vh;
+  font-size: 14px;
+  font-family: 'Open Sans', sans-serif;
+}
+.scenario-button{
+  cursor: pointer;
+  align-self: end;
+  text-align: center;
+  border-radius: 25px;
+  width: 12vw;
+  padding: 1vh 0;
+  margin-right: 1vw;
+  background: #274470;
+  font-family: 'Open Sans', sans-serif;
+  color: #F0F6FF;
+}
+</style>
+  
