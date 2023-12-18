@@ -17,33 +17,32 @@ main(v-if="!globalStore.scenarioIsOpen")
 <script setup>
 import ScenarioItem from "@/components/ScenarioItem.vue";
 import {useGlobalStore} from '@/stores/globalStore'
+import scenarious from '@/Services/scenarious'
+import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
+const scenarioItems = ref([])
 
-const scenarioItems = [
-    {
-        image_url: '',
-        text: 'Происходит ДТП: столкнулись несколько машин, есть пострадавшие. Бригада скорой помощи прибывает на место происшествия первой.',
-        title: '19 ДТП. Бригада СМП, прибывшая на место ЧС первой',
-        link: 'https://med-game.ru/sites/default/files/vp/dtp/2/index.html'
-    },
-    {
-        image_url: '',
-        text: 'Второй сценарий',
-        title: 'Тематика 2',
-    },
-    {
-        image_url: '',
-        text: 'Третий сценарий',
-        title: 'Тематика 3',
-    },
-    {
-        image_url: '',
-        text: 'Четвертый сценарий',
-        title: 'Тематика 4',
-    },
-]
 
+const getScenarious = async () => {
+  try {
+    const response = await scenarious.getScenarious();
+    console.log(response)
+    scenarioItems.value = response.data.data.filter(item => item.id >= 200 && item.id <= 203).map(item => ({
+      image_url: item.image_url_1, 
+      text: item.description,      
+      title: item.name,         
+      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true'            
+    }));
+  } catch (error) {
+    //TODO Сделать 404 страницу для обработки ошибок
+    console.log(error);
+  }
+};
+
+onMounted(() => {
+  getScenarious()
+})
 </script>
 
 <style lang="scss">

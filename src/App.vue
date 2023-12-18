@@ -1,6 +1,6 @@
 <template lang="pug">
 div.wrapper
-  //- LoginModal(v-if="!loginInfo.isAuth")
+  LoginModal(v-if="!loginInfo.isAuth")
   el-container(v-if="loginInfo.isAuth")
     el-header(class="header")
       TopHeader(@click="closeScenarioDisplay")
