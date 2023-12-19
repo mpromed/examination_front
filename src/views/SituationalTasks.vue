@@ -23,11 +23,10 @@ import { ref, onMounted } from 'vue'
 const globalStore = useGlobalStore()
 const scenarioItems = ref([])
 
-
 const getScenarious = async () => {
   try {
     const response = await scenarious.getScenarious();
-    console.log(response)
+    // console.log(response)
     scenarioItems.value = response.data.data.filter(item => item.id >= 200 && item.id <= 203).map(item => ({
       image_url: item.image_url_1, 
       text: item.description,      
@@ -40,8 +39,23 @@ const getScenarious = async () => {
   }
 };
 
+const getStatuses = async () => {
+  try {
+    const status = {
+    "test_ids": [197, 198, 199, 200],
+    "description": "some description"
+    };
+    console.log(status)
+    const response = await scenarious.getStatuses(status);
+    console.log(response)
+  } catch(error){
+    console.log(error);
+  }
+}
+
 onMounted(() => {
   getScenarious()
+  getStatuses()
 })
 </script>
 

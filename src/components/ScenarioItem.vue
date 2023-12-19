@@ -1,7 +1,7 @@
 <template lang="pug">
 .item_wrapper
-  //- img(:src="image_url" alt="Scenario Image")
-  .scenario-image
+  img(:src="image_url" alt="Scenario Image" class="scenario-image")
+  //- .scenario-image
   .scenario_info 
     .scenario_title {{ title }}
     .scenario_text {{ text }}
@@ -35,7 +35,7 @@ const clickScenario = () => {
 .scenario-image{
   height: 20vh;
   min-width: 20vh;
-  background: grey;
+  // background: grey;
 }
 .scenario_info{
   width: calc(33vw - 20vh);
