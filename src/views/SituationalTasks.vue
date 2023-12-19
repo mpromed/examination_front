@@ -42,10 +42,8 @@ const getScenarious = async () => {
 const getStatuses = async () => {
   try {
     const status = {
-    "test_ids": [197, 198, 199, 200],
-    "description": "some description"
+      "test_ids": [197, 198, 199, 200]
     };
-    console.log(status)
     const response = await scenarious.getStatuses(status);
     console.log(response)
   } catch(error){

@@ -5,8 +5,7 @@ export default {
     return api().get('tests')
   },
   getStatuses(data) {
-    console.log(data)
-    return api().get('tests/statuses', data)
+    return api().put('tests/statuses', data )
   },
   getSingleScenarious(id) {
     return api().get(`test/${id}`)
