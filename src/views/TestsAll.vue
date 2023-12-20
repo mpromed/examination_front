@@ -10,6 +10,7 @@ main
                     :text="item.text",
                     :title="item.title"
                     :link="item.link"
+                    :testStatus="testStatuses[item.id]"
                 )
 </template>
 
@@ -21,6 +22,7 @@ import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
 const testItems = ref([])
+const testStatuses = ref();
 
 const getScenarious = async () => {
   try {
@@ -30,7 +32,8 @@ const getScenarious = async () => {
       image_url: item.image_url_1, 
       text: item.description,      
       title: item.name,         
-      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true'         
+      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true',
+      id: item.id        
     }));
     console.log(testItems.value)
   } catch (error) {
@@ -39,8 +42,21 @@ const getScenarious = async () => {
   }
 };
 
+const getStatuses = async () => {
+  try {
+    const status = {
+      "test_ids": [168, 197, 198, 199]
+    };
+    const response = await scenarious.getStatuses(status);
+    testStatuses.value = response.data.data.test_status
+  } catch(error){
+    console.log(error);
+  }
+}
+
 onMounted(() => {
   getScenarious()
+  getStatuses()
 })
 
 

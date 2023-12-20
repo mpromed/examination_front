@@ -11,6 +11,7 @@ main(v-if="!globalStore.scenarioIsOpen")
                     :text="item.text",
                     :title="item.title"
                     :link="item.link"
+                    :testStatus="testStatuses[item.id]"
                 )
 </template>
 
@@ -22,6 +23,7 @@ import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
 const scenarioItems = ref([])
+const testStatuses = ref();
 
 const getScenarious = async () => {
   try {
@@ -31,7 +33,8 @@ const getScenarious = async () => {
       image_url: item.image_url_1, 
       text: item.description,      
       title: item.name,         
-      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true'            
+      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true',
+      id: item.id 
     }));
   } catch (error) {
     //TODO Сделать 404 страницу для обработки ошибок
@@ -42,10 +45,10 @@ const getScenarious = async () => {
 const getStatuses = async () => {
   try {
     const status = {
-      "test_ids": [197, 198, 199, 200]
+      "test_ids": [200, 201, 202, 203]
     };
     const response = await scenarious.getStatuses(status);
-    console.log(response)
+    testStatuses.value = response.data.data.test_status
   } catch(error){
     console.log(error);
   }

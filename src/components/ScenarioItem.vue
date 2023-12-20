@@ -5,20 +5,38 @@
   .scenario_info 
     .scenario_title {{ title }}
     .scenario_text {{ text }}
-    div(class="scenario-button" @click="clickScenario()") Начать
+    div(:class="{'button-end': props.testStatus === 2}" class="scenario-button" @click="clickScenario()") Начать
 </template>
 
 <script setup>
 import {useGlobalStore} from '@/stores/globalStore'
+import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
+const buttonText = ref('')
 
-const props = defineProps(['image_url', 'text', 'title', 'link'])
-
+const props = defineProps(['image_url', 'text', 'title', 'link', 'testStatus'])
+console.log(props.testStatus)
 const clickScenario = () => {
   console.log("click")
   // window.open(props.link, '_blank')
   globalStore.openScenario(props.link)
+}
+
+const setStatus = () => {
+    switch(props.testStatus){
+      case 0:
+      buttonText.value = 'Начать';
+      break;
+
+      case 1:
+      buttonText.value = 'Начать заново';
+      break;
+
+      case 2:
+      buttonText.value = 'Завершен';
+      break;
+    }
 }
 
 
@@ -65,6 +83,10 @@ const clickScenario = () => {
   background: #274470;
   font-family: 'Open Sans', sans-serif;
   color: #F0F6FF;
+}
+.button-end{
+  cursor: none;
+  background: #44546b;
 }
 </style>
   
