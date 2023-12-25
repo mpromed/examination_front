@@ -11,6 +11,11 @@ export default {
     return api().get(`test/${id}`)
   },
   
+  //Временно записываем токен в бэк
+  createUUIDToken() {
+    return api().post(`tmp-token`)
+  },
+
   //Ошибка
   getError() {
     return api().get(`Errorrrooororor`)

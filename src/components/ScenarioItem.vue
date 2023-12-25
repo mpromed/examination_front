@@ -11,17 +11,19 @@
 <script setup>
 import {useGlobalStore} from '@/stores/globalStore'
 import { ref, onMounted } from 'vue'
+import scenarious from '@/Services/scenarious'
 
 const globalStore = useGlobalStore()
 const buttonText = ref('')
 const two = 2
 
-const props = defineProps(['image_url', 'text', 'title', 'link', 'testStatus'])
-console.log(props.testStatus)
-const clickScenario = () => {
-  console.log("click")
-  // window.open(props.link, '_blank')
-  globalStore.openScenario(props.link)
+const props = defineProps(['image_url', 'text', 'title', 'link'])
+
+const clickScenario = async () => {
+  const response = await scenarious.createUUIDToken()
+  const token_uuid = response.data.data.token_uuid
+  console.log(props.link+'&token_uuid='+ token_uuid)
+  globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 
 const setStatus = () => {
