@@ -5,7 +5,7 @@
   .scenario_info 
     .scenario_title {{ title }}
     .scenario_text {{ text }}
-    div(:class="{'button-end': props.testStatus === 2}" class="scenario-button" @click="clickScenario()") Начать
+    button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
 </template>
 
 <script setup>
@@ -14,6 +14,7 @@ import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
 const buttonText = ref('')
+const two = 2
 
 const props = defineProps(['image_url', 'text', 'title', 'link', 'testStatus'])
 console.log(props.testStatus)
@@ -38,6 +39,7 @@ const setStatus = () => {
       break;
     }
 }
+setStatus()
 
 
 
@@ -85,7 +87,7 @@ const setStatus = () => {
   color: #F0F6FF;
 }
 .button-end{
-  cursor: none;
+  
   background: #44546b;
 }
 </style>
