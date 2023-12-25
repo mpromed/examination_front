@@ -31,7 +31,7 @@ const getScenarious = async () => {
       image_url: item.image_url_1, 
       text: item.description,      
       title: item.name,         
-      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true'            
+      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true'
     }));
   } catch (error) {
     //TODO Сделать 404 страницу для обработки ошибок
