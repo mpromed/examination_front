@@ -47,7 +47,7 @@ import mProLogo from "@/assets/images/mPro_logo.svg";
     margin-left: 29vw !important;
 }
 .exit {
-    margin-bottom: 30px;
+    margin-bottom: 8px;
     margin-left: 12px;
 }
 </style>

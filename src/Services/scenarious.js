@@ -15,7 +15,12 @@ export default {
   createUUIDToken() {
     return api().post(`tmp-token`)
   },
-
+  getResults() {
+    return api().get('results')
+  },
+  getSingleResult(id) {
+    return api().get(`test/${id}`)
+  },
   //Ошибка
   getError() {
     return api().get(`Errorrrooororor`)

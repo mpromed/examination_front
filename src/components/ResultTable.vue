@@ -15,8 +15,26 @@ el-table(
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
 const props = defineProps(['resultData'])
-console.log(props.resultData)
+const summary = ref(0)
+console.log(props.resultData.results.filter(result => result.result === 'Верно').length);
+const calculateAccuracy = () => {
+
+  const correctAnswers = props.resultData.results.filter(result => result.result === 'Верно').length;
+  const totalQuestions = props.resultData.results.length;
+
+  summary.value = (correctAnswers / totalQuestions) * 100 + "%"
+
+  props.resultData.results.push({
+    answer: "Итог:",
+    result: summary.value
+  })
+};
+
+onMounted(() => {
+    calculateAccuracy()
+})
 </script>
 
 <style scoped lang="scss">

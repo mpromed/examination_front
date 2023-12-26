@@ -2,7 +2,7 @@
 el-aside
   el-row
     el-col
-      el-menu(default-active="1" class="menu")
+      el-menu(:default-active="1" class="menu")   
         el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index")
           RouterLink(:to="link.url" class="menu-links")
             //- el-icon
@@ -28,7 +28,9 @@ const links = computed(() => [
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  margin-top: 25px;
+  padding-top: 15px;
+  min-width: 10vw;
+  min-height: 100px;
 }
 .el-aside {
   // max-width: 220px;
