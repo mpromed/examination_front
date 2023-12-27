@@ -1,5 +1,6 @@
 <template lang="pug">
-div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] < 2") Тест не пройден
+div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
+div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 1") Тест не пройден
 el-table(
       v-loading="loading"
       :data="singleResult"
