@@ -62,7 +62,7 @@ const calculateAccuracy = () => {
     const correctAnswers = singleResult.value.filter(result => result.body.isRight === "Верно").length;
     const totalQuestions = singleResult.value.length;
 
-    summary.value = (correctAnswers / totalQuestions) * 100 + "%"
+    summary.value = (correctAnswers / totalQuestions).toFixed(4) * 100 + "%"
 
     singleResult.value.push({
       body: {
