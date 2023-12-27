@@ -80,15 +80,19 @@ setStatus()
   text-align: center;
   border-radius: 25px;
   width: 12vw;
-  padding: 1vh 0;
+  padding: 1.2vh 0;
   margin-right: 1vw;
   background: #274470;
+  font-size: 16px;
   font-family: 'Open Sans', sans-serif;
   color: #F0F6FF;
 }
 .button-end{
   
   background: #44546b;
+}
+button {
+  border: none;
 }
 </style>
   
