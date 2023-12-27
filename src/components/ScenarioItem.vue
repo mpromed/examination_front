@@ -21,12 +21,10 @@ const props = defineProps(['image_url', 'text', 'title', 'link', 'testStatus'])
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
   const token_uuid = response.data.data.token_uuid
-  console.log(props.link+'&token_uuid='+ token_uuid)
   globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 
 const setStatus = () => {
-  console.log(props.testStatus)
     switch(props.testStatus){
       case 0:
       buttonText.value = 'Начать';
