@@ -1,5 +1,4 @@
 <template lang="pug">
-//- iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
 main(v-if="!globalStore.scenarioIsOpen") 
     .section-title Ситуационные задачи
     .tile_wrapper
@@ -21,12 +20,11 @@ main(v-if="!globalStore.scenarioIsOpen")
 import ScenarioItem from "@/components/ScenarioItem.vue";
 import {useGlobalStore} from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
-import { ref, onBeforeMount } from 'vue'
+import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
 
 const getButtonText = (index) => {
-    console.log('getButtonText')
   switch (globalStore.testStatuses[index]) {
     case 0:
       return 'Начать';
@@ -40,7 +38,7 @@ const getButtonText = (index) => {
   }
 }
 
-onBeforeMount(() => {
+onMounted(() => {
   globalStore.getScenarious()
   globalStore.getStatuses()
 })

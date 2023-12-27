@@ -15,7 +15,6 @@ import { ref, onMounted, watch  } from 'vue'
 import scenarious from '@/Services/scenarious'
 
 const globalStore = useGlobalStore()
-// const buttonText = ref('')
 
 const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus'])
 
@@ -25,52 +24,16 @@ const clickScenario = async () => {
   globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 
-// const setStatus = async () => {
-//     console.log('setStatus')
-//     while (props.testStatus === null) {
-//         await new Promise(resolve => setTimeout(resolve, 10));
-//     }
-//     switch (props.testStatus) {
-//         case 0:
-//             buttonText.value = 'Начать';
-//             break;
-
-//         case 1:
-//             buttonText.value = 'Начать заново';
-//             break;
-
-//         case 2:
-//             buttonText.value = 'Завершен';
-//             break;
-//     }
-//     console.log(buttonText.value)
-// }
-//  // Следим за изменением scenarioIsOpen
-//  watch(() => globalStore.scenarioIsOpen.value, (newValue, oldValue) => {
-//     if (!newValue) {
-//       // Если scenarioIsOpen стало false, вызываем setStatus
-//       setStatus()
-//     }
-//   })
-// onMounted(() => {
-//   setStatus()
-// })
-
-
-
 </script>
 
 <style lang="scss">
 .item_wrapper {
-    // width: 30vw;
-    // height: 14vh;
     background: $light-blue;
     display: flex;
 }
 .scenario-image{
   height: 20vh;
   min-width: 20vh;
-  // background: grey;
 }
 .scenario_info{
   width: calc(33vw - 20vh);

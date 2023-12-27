@@ -25,7 +25,6 @@ import { ref, onMounted } from 'vue'
 const globalStore = useGlobalStore()
 
 const getButtonText = (index) => {
-    console.log('getButtonText')
   switch (globalStore.testStatuses[index]) {
     case 0:
       return 'Начать';
