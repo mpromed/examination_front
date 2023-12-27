@@ -12,14 +12,6 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const testStatuses = ref();
 
-  const openScenario = (link) => {
-    scenarioLink.value = link
-    scenarioIsOpen.value = true
-  }
-  const closeScenario = () => {
-    scenarioIsOpen.value = false
-  }
-
   const getScenarious = async () => {
     try {
       const response = await scenarious.getScenarious();
@@ -55,6 +47,17 @@ export const useGlobalStore = defineStore('globalStore', () => {
     } catch(error){
       console.log(error);
     }
+  }
+
+  const openScenario = (link) => {
+    scenarioLink.value = link
+    scenarioIsOpen.value = true
+  }
+
+
+  const closeScenario = () => {
+    scenarioIsOpen.value = false
+    getStatuses()
   }
     
 

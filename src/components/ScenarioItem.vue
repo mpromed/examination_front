@@ -5,18 +5,19 @@
   .scenario_info 
     .scenario_title {{ title }}
     .scenario_text {{ text }}
-    button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
+    //- button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
+    button(:class="{'button-end': props.testStatus === 2}" class="scenario-button" @click="clickScenario()") {{buttonText}}
 </template>
 
 <script setup>
 import {useGlobalStore} from '@/stores/globalStore'
-import { ref } from 'vue'
+import { ref, onMounted, watch  } from 'vue'
 import scenarious from '@/Services/scenarious'
 
 const globalStore = useGlobalStore()
-const buttonText = ref('')
+// const buttonText = ref('')
 
-const props = defineProps(['image_url', 'text', 'title', 'link', 'testStatus'])
+const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus'])
 
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
@@ -24,22 +25,36 @@ const clickScenario = async () => {
   globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 
-const setStatus = () => {
-    switch(props.testStatus){
-      case 0:
-      buttonText.value = 'Начать';
-      break;
+// const setStatus = async () => {
+//     console.log('setStatus')
+//     while (props.testStatus === null) {
+//         await new Promise(resolve => setTimeout(resolve, 10));
+//     }
+//     switch (props.testStatus) {
+//         case 0:
+//             buttonText.value = 'Начать';
+//             break;
 
-      case 1:
-      buttonText.value = 'Начать заново';
-      break;
+//         case 1:
+//             buttonText.value = 'Начать заново';
+//             break;
 
-      case 2:
-      buttonText.value = 'Завершен';
-      break;
-    }
-}
-setStatus()
+//         case 2:
+//             buttonText.value = 'Завершен';
+//             break;
+//     }
+//     console.log(buttonText.value)
+// }
+//  // Следим за изменением scenarioIsOpen
+//  watch(() => globalStore.scenarioIsOpen.value, (newValue, oldValue) => {
+//     if (!newValue) {
+//       // Если scenarioIsOpen стало false, вызываем setStatus
+//       setStatus()
+//     }
+//   })
+// onMounted(() => {
+//   setStatus()
+// })
 
 
 
