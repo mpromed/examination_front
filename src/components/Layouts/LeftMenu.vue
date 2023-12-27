@@ -11,15 +11,26 @@ el-aside
 </template>
 
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { Avatar, Film, FolderOpened} from '@element-plus/icons-vue'
-import { computed } from 'vue'
+import { ref, watchEffect } from 'vue'
 
-const links = computed(() => [
+const router = useRouter()
+
+const activeIndex = ref()
+
+const links = [
   { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
   { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
   { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' }
-])
+]
+
+watchEffect(() => {
+  const matchingLink = links.find(link => link.url === router.currentRoute.value.path)
+  if (matchingLink) {
+    activeIndex.value = matchingLink.index
+  }
+})
 </script>
 
 <style scoped lang="scss">

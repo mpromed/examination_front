@@ -2,164 +2,60 @@
 main 
     .section-title  Результаты
     .subtitle Ситуационные задачи
-    div(v-for="content, index in scenarioResults")
-        div(class="table-header" @click="toggleScenarioTable(index)")
-            .table-title {{ content.title }}
-            el-button(type="primary" :icon="Minus" plain v-if="showScenarioTable[index] === true")
-            el-button(type="primary" :icon="Plus" plain v-if="showScenarioTable[index] === false")
-        div(v-show="showScenarioTable[index] === true" class="content-block-transition")
-            ResultTable(:resultData="content")
+    div(v-for="item in globalStore.scenarioTasks")
+        div(class="table-header" @click="toggleScenarioTable(item.id)")
+            .table-title {{ item.title }}
+            el-button(type="primary" :icon="Minus" plain v-if="showScenarioTable[item.id] == true")
+            el-button(type="primary" :icon="Plus" plain v-if="showScenarioTable[item.id] == false")
+        div(v-show="showScenarioTable[item.id] === true" class="content-block-transition")
+            ResultTable(:scenarioId="item.id")
 
     .subtitle Тесты
-    div(v-for="content, index in testResults")
-        div(class="table-header" @click="toggleTestTable(index)")
-            .table-title {{ content.title }}
-            el-button(type="primary" :icon="Minus" plain v-if="showTestTable[index] === true")
-            el-button(type="primary" :icon="Plus" plain v-if="showTestTable[index] === false")
-        div(v-show="showTestTable[index] === true" class="content-block-transition")
-            ResultTable(:resultData="content")
+    div(v-for="item in globalStore.scenarioTests")
+        div(class="table-header" @click="toggleTestTable(item.id)")
+            .table-title {{ item.title }}
+            el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
+            el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
+        div(v-show="showTestTable[item.id] === true" class="content-block-transition")
+            ResultTable(:scenarioId="item.id")
 
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch } from 'vue'
+import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import ResultTable from "@/components/ResultTable.vue";
 import scenarious from '@/Services/scenarious'
+import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
-const showScenarioTable = ref([])
+const globalStore = useGlobalStore()
+
+const tasksIds = ref([200, 201, 202, 203, 229])
+const testsIds = ref([168, 197, 198, 199])
+
+const showScenarioTable = ref(tasksIds.value.reduce((accumulator, taskId) => {
+    accumulator[taskId] = false;
+  return accumulator;
+}, {})) 
+
+const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
+    accumulator[testId] = false;
+  return accumulator;
+}, {})) 
+
+// showScenarioTable.value = tasksIds.value.map(() => false)
 
 const toggleScenarioTable = (index) => {
     showScenarioTable.value[index] = !showScenarioTable.value[index]
 }
-const showTestTable = ref([])
 
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
-
-const getResults = async () => {
-  try {
-    const response = await scenarious.getResults();
-    console.log(response)
-  } catch(error){
-    console.log(error);
-  }
-}
-getResults()
-
-
-const scenarioResults = [
-{
-    title: '19 ДТП. Бригада СМП, прибывшая на место ЧС первой',
-    results:
-[
-    { id: 1, question: "Что такое артериальное давление?", answer: "Давление крови на стенки артерий.", result: "Верно" },
-    { id: 2, question: "Чем отличается ангина от инфаркта?", answer: "Боль в груди при физической нагрузке.", result: "Верно" },
-    { id: 3, question: "Какие симптомы при гриппе у взрослых?", answer: "Лихорадка, слабость, боль в мышцах.", result: "Неверно" },
-    { id: 4, question: "Что такое холестерин и его виды?", answer: "Липиды в организме, LDL и HDL.", result: "Верно" },
-    { id: 5, question: "Какие факторы влияют на здоровье сна?", answer: "Стресс, физическая активность, режим дня.", result: "Верно" },
-    { id: 6, question: "Что такое диабет и его основные признаки?", answer: "Нарушение уровня сахара, полидипсия, полиурия.", result: "Верно" },
-    { id: 7, question: "Как укрепить иммунитет естественным путем?", answer: "Правильное питание, физическая активность.", result: "Неверно" },
-    { id: 8, question: "Что такое аллергия и как проявляется?", answer: "Реакция на вещества, зуд, крапивница.", result: "Верно" },
-    { id: 9, question: "Какие органы входят в пищеварительную систему?", answer: "Желудок, кишечник, печень.", result: "Верно" },
-    { id: 10, question: "Что такое астма и каковы ее симптомы?", answer: "Заболевание легких, одышка, свистящее дыхание.", result: "Неверно" },
-    { id: 11, question: "Какие продукты полезны для зрения?", answer: "Морская рыба, морковь, шпинат.", result: "Верно" },
-    { id: 12, question: "Что такое анемия и какие у нее признаки?", answer: "Недостаток железа, бледность, слабость.", result: "Верно" },
-    { id: 13, question: "Каковы основные принципы здорового питания?", answer: "Баланс, умеренность, разнообразие.", result: "Верно" },
-    { id: 14, question: "Что такое мигрень и как облегчить ее симптомы?", answer: "Головная боль, покой, темная комната.", result: "Верно" },
-    { id: 15, question: "Как поддерживать здоровье сердечно-сосудистой системы?", answer: "Физическая активность, здоровое питание.", result: "Неверно" },
-    { id: 16, question: "Что такое артрит и какие методы лечения?", answer: "Воспаление суставов, лекарства, физиотерапия.", result: "Неверно" },
-    { id: 17, question: "Какие витамины важны для костей?", answer: "Витамин D, кальций, витамин K.", result: "Верно" },
-    { id: 18, question: "Что такое рак и какие факторы риска?", answer: "Злокачественные опухоли, генетика, курение.", result: "Верно" },
-    { id: 19, question: "Какие преимущества от регулярных занятий йогой?", answer: "Гибкость, уменьшение стресса, укрепление мышц.", result: "Верно" },
-    { id: 20, question: "Какие профилактические меры для здоровья глаз?", answer: "Паузы при работе на компьютере, увлажнение глаз.", result: "Неверно" },
-]
-},
-{
-    title: '19 ДТП. Бригада СМП',
-    results:
-[
-    { id: 1, question: "Что такое артериальное давление?", answer: "Давление крови на стенки артерий.", result: "Верно" },
-    { id: 2, question: "Чем отличается ангина от инфаркта?", answer: "Боль в груди при физической нагрузке.", result: "Верно" },
-    { id: 3, question: "Какие симптомы при гриппе у взрослых?", answer: "Лихорадка, слабость, боль в мышцах.", result: "Верно" },
-    { id: 4, question: "Что такое холестерин и его виды?", answer: "Липиды в организме, LDL и HDL.", result: "Верно" },
-    { id: 5, question: "Какие факторы влияют на здоровье сна?", answer: "Стресс, физическая активность, режим дня.", result: "Верно" },
-    { id: 6, question: "Что такое диабет и его основные признаки?", answer: "Нарушение уровня сахара, полидипсия, полиурия.", result: "Верно" },
-    { id: 7, question: "Как укрепить иммунитет естественным путем?", answer: "Правильное питание, физическая активность.", result: "Верно" },
-    { id: 8, question: "Что такое аллергия и как проявляется?", answer: "Реакция на вещества, зуд, крапивница.", result: "Верно" },
-    { id: 9, question: "Какие органы входят в пищеварительную систему?", answer: "Желудок, кишечник, печень.", result: "Верно" },
-    { id: 10, question: "Что такое астма и каковы ее симптомы?", answer: "Заболевание легких, одышка, свистящее дыхание.", result: "Верно" },
-    { id: 11, question: "Какие продукты полезны для зрения?", answer: "Морская рыба, морковь, шпинат.", result: "Верно" },
-    { id: 12, question: "Что такое анемия и какие у нее признаки?", answer: "Недостаток железа, бледность, слабость.", result: "Верно" },
-    { id: 13, question: "Каковы основные принципы здорового питания?", answer: "Баланс, умеренность, разнообразие.", result: "Верно" },
-    { id: 14, question: "Что такое мигрень и как облегчить ее симптомы?", answer: "Головная боль, покой, темная комната.", result: "Верно" },
-    { id: 15, question: "Как поддерживать здоровье сердечно-сосудистой системы?", answer: "Физическая активность, здоровое питание.", result: "Верно" },
-    { id: 16, question: "Что такое артрит и какие методы лечения?", answer: "Воспаление суставов, лекарства, физиотерапия.", result: "Верно" },
-    { id: 17, question: "Какие витамины важны для костей?", answer: "Витамин D, кальций, витамин K.", result: "Верно" },
-    { id: 18, question: "Что такое рак и какие факторы риска?", answer: "Злокачественные опухоли, генетика, курение.", result: "Верно" },
-    { id: 19, question: "Какие преимущества от регулярных занятий йогой?", answer: "Гибкость, уменьшение стресса, укрепление мышц.", result: "Верно" },
-    { id: 20, question: "Какие профилактические меры для здоровья глаз?", answer: "Паузы при работе на компьютере, увлажнение глаз.", result: "Верно" },
-]
-}
-]
-
-const testResults = [
-{
-    title: '19 ДТП. Бригада СМП, прибывшая на место ЧС первой (Тест)',
-    results:
-[
-    { id: 1, question: "Что такое артериальное давление?", answer: "Давление крови на стенки артерий.", result: "Верно" },
-    { id: 2, question: "Чем отличается ангина от инфаркта?", answer: "Боль в груди при физической нагрузке.", result: "Верно" },
-    { id: 3, question: "Какие симптомы при гриппе у взрослых?", answer: "Лихорадка, слабость, боль в мышцах.", result: "Верно" },
-    { id: 4, question: "Что такое холестерин и его виды?", answer: "Липиды в организме, LDL и HDL.", result: "Верно" },
-    { id: 5, question: "Какие факторы влияют на здоровье сна?", answer: "Стресс, физическая активность, режим дня.", result: "Верно" },
-    { id: 6, question: "Что такое диабет и его основные признаки?", answer: "Нарушение уровня сахара, полидипсия, полиурия.", result: "Верно" },
-    { id: 7, question: "Как укрепить иммунитет естественным путем?", answer: "Правильное питание, физическая активность.", result: "Верно" },
-    { id: 8, question: "Что такое аллергия и как проявляется?", answer: "Реакция на вещества, зуд, крапивница.", result: "Верно" },
-    { id: 9, question: "Какие органы входят в пищеварительную систему?", answer: "Желудок, кишечник, печень.", result: "Верно" },
-    { id: 10, question: "Что такое астма и каковы ее симптомы?", answer: "Заболевание легких, одышка, свистящее дыхание.", result: "Верно" },
-    { id: 11, question: "Какие продукты полезны для зрения?", answer: "Морская рыба, морковь, шпинат.", result: "Верно" },
-    { id: 12, question: "Что такое анемия и какие у нее признаки?", answer: "Недостаток железа, бледность, слабость.", result: "Верно" },
-    { id: 13, question: "Каковы основные принципы здорового питания?", answer: "Баланс, умеренность, разнообразие.", result: "Верно" },
-    { id: 14, question: "Что такое мигрень и как облегчить ее симптомы?", answer: "Головная боль, покой, темная комната.", result: "Верно" },
-    { id: 15, question: "Как поддерживать здоровье сердечно-сосудистой системы?", answer: "Физическая активность, здоровое питание.", result: "Верно" },
-    { id: 16, question: "Что такое артрит и какие методы лечения?", answer: "Воспаление суставов, лекарства, физиотерапия.", result: "Верно" },
-    { id: 17, question: "Какие витамины важны для костей?", answer: "Витамин D, кальций, витамин K.", result: "Верно" },
-    { id: 18, question: "Что такое рак и какие факторы риска?", answer: "Злокачественные опухоли, генетика, курение.", result: "Верно" },
-    { id: 19, question: "Какие преимущества от регулярных занятий йогой?", answer: "Гибкость, уменьшение стресса, укрепление мышц.", result: "Верно" },
-    { id: 20, question: "Какие профилактические меры для здоровья глаз?", answer: "Паузы при работе на компьютере, увлажнение глаз.", result: "Верно" },
-]
-},
-{
-    title: '19 ДТП. Бригада СМП (Тест)',
-    results:
-[
-    { id: 1, question: "Что такое артериальное давление?", answer: "Давление крови на стенки артерий.", result: "Верно" },
-    { id: 2, question: "Чем отличается ангина от инфаркта?", answer: "Боль в груди при физической нагрузке.", result: "Верно" },
-    { id: 3, question: "Какие симптомы при гриппе у взрослых?", answer: "Лихорадка, слабость, боль в мышцах.", result: "Верно" },
-    { id: 4, question: "Что такое холестерин и его виды?", answer: "Липиды в организме, LDL и HDL.", result: "Верно" },
-    { id: 5, question: "Какие факторы влияют на здоровье сна?", answer: "Стресс, физическая активность, режим дня.", result: "Верно" },
-    { id: 6, question: "Что такое диабет и его основные признаки?", answer: "Нарушение уровня сахара, полидипсия, полиурия.", result: "Верно" },
-    { id: 7, question: "Как укрепить иммунитет естественным путем?", answer: "Правильное питание, физическая активность.", result: "Верно" },
-    { id: 8, question: "Что такое аллергия и как проявляется?", answer: "Реакция на вещества, зуд, крапивница.", result: "Верно" },
-    { id: 9, question: "Какие органы входят в пищеварительную систему?", answer: "Желудок, кишечник, печень.", result: "Верно" },
-    { id: 10, question: "Что такое астма и каковы ее симптомы?", answer: "Заболевание легких, одышка, свистящее дыхание.", result: "Верно" },
-    { id: 11, question: "Какие продукты полезны для зрения?", answer: "Морская рыба, морковь, шпинат.", result: "Верно" },
-    { id: 12, question: "Что такое анемия и какие у нее признаки?", answer: "Недостаток железа, бледность, слабость.", result: "Верно" },
-    { id: 13, question: "Каковы основные принципы здорового питания?", answer: "Баланс, умеренность, разнообразие.", result: "Верно" },
-    { id: 14, question: "Что такое мигрень и как облегчить ее симптомы?", answer: "Головная боль, покой, темная комната.", result: "Верно" },
-    { id: 15, question: "Как поддерживать здоровье сердечно-сосудистой системы?", answer: "Физическая активность, здоровое питание.", result: "Верно" },
-    { id: 16, question: "Что такое артрит и какие методы лечения?", answer: "Воспаление суставов, лекарства, физиотерапия.", result: "Верно" },
-    { id: 17, question: "Какие витамины важны для костей?", answer: "Витамин D, кальций, витамин K.", result: "Верно" },
-    { id: 18, question: "Что такое рак и какие факторы риска?", answer: "Злокачественные опухоли, генетика, курение.", result: "Верно" },
-    { id: 19, question: "Какие преимущества от регулярных занятий йогой?", answer: "Гибкость, уменьшение стресса, укрепление мышц.", result: "Верно" },
-    { id: 20, question: "Какие профилактические меры для здоровья глаз?", answer: "Паузы при работе на компьютере, увлажнение глаз.", result: "Верно" },
-]
-}
-]
-showScenarioTable.value = scenarioResults.map(() => false)
-showTestTable.value = testResults.map(() => false)
+onMounted(() => {
+  globalStore.getScenarious()
+  globalStore.getStatuses()
+})
 </script>
 
 <style scoped lang="scss">
@@ -186,9 +82,7 @@ showTestTable.value = testResults.map(() => false)
     margin-top: 4vh;
     padding: 2vh;
     border: 1px solid #ebeef5;
-}
-.table-header :hover{
-    
+    background: rgb(248, 248, 248);
 }
 </style>
     

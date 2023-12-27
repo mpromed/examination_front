@@ -5,13 +5,13 @@ main(v-if="!globalStore.scenarioIsOpen")
     .tile_wrapper
         .section-text Тут будет какой-то вводный описательный текст
         .grid-container
-            div(v-for="item in scenarioItems")
+            div(v-for="item in globalStore.scenarioTasks")
                 ScenarioItem(
                     :image_url="item.image_url",
                     :text="item.text",
                     :title="item.title"
                     :link="item.link"
-                    :testStatus="testStatuses[item.id]"
+                    :testStatus="globalStore.testStatuses[item.id]"
                 )
 </template>
 
@@ -22,41 +22,10 @@ import scenarious from '@/Services/scenarious'
 import { ref, onMounted } from 'vue'
 
 const globalStore = useGlobalStore()
-const scenarioItems = ref([])
-const testStatuses = ref();
-
-const getScenarious = async () => {
-  try {
-    const response = await scenarious.getScenarious();
-    // console.log(response)
-    scenarioItems.value = response.data.data.filter(item => item.id >= 200 && item.id <= 203).map(item => ({
-      image_url: item.image_url_1, 
-      text: item.description,      
-      title: item.name,         
-      link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true',
-      id: item.id 
-    }));
-  } catch (error) {
-    //TODO Сделать 404 страницу для обработки ошибок
-    console.log(error);
-  }
-};
-
-const getStatuses = async () => {
-  try {
-    const status = {
-      "test_ids": [200, 201, 202, 203]
-    };
-    const response = await scenarious.getStatuses(status);
-    testStatuses.value = response.data.data.test_status
-  } catch(error){
-    console.log(error);
-  }
-}
 
 onMounted(() => {
-  getScenarious()
-  getStatuses()
+  globalStore.getScenarious()
+  globalStore.getStatuses()
 })
 </script>
 

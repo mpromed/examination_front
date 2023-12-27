@@ -19,7 +19,7 @@ export default {
     return api().get('results')
   },
   getSingleResult(id) {
-    return api().get(`test/${id}`)
+    return api().get(`test/${id}/answers`)
   },
   //Ошибка
   getError() {
