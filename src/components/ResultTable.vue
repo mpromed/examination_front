@@ -29,7 +29,7 @@ const scenarioStatus = ref()
 const getResults = async () => {
   try {
     const response = await scenarious.getSingleResult(props.scenarioId);
-    
+
     singleResult.value = response.data.data.map(item => {
       return {
         body: {
@@ -58,7 +58,7 @@ const getStatus = async () => {
 
 const calculateAccuracy = () => {
   if(singleResult.value.length > 0){
-    const correctAnswers = singleResult.value.filter(result => result.body.isRight === true).length;
+    const correctAnswers = singleResult.value.filter(result => result.body.isRight === "Верно").length;
     const totalQuestions = singleResult.value.length;
 
     summary.value = (correctAnswers / totalQuestions) * 100 + "%"
