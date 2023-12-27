@@ -1,5 +1,5 @@
 <template lang="pug">
-main 
+main(v-if="!globalStore.scenarioIsOpen") 
     .section-title Тесты
     .tile_wrapper 
         .section-text Тут будет какой-то вводный описательный текст
@@ -10,7 +10,7 @@ main
                     :text="item.text",
                     :title="item.title"
                     :link="item.link"
-                    :testStatus="globalStore.testStatuses[item.id]"
+                    :testStatus="globalStore.testStatuses ? globalStore.testStatuses[item.id]: null"
                 )
 </template>
 

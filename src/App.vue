@@ -52,7 +52,7 @@ onMounted(async () => {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
     loginInfo.userName = localStorage.getItem('name')
-    await setAuthorizationHeader(token)
+    setAuthorizationHeader(token)
   }
 })
 </script>

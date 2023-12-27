@@ -11,7 +11,7 @@ main(v-if="!globalStore.scenarioIsOpen")
                     :text="item.text",
                     :title="item.title"
                     :link="item.link"
-                    :testStatus="globalStore.testStatuses[item.id]"
+                    :testStatus="globalStore.testStatuses ? globalStore.testStatuses[item.id] : null"
                 )
 </template>
 

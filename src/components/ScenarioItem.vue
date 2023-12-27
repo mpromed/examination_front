@@ -88,7 +88,7 @@ setStatus()
   color: #F0F6FF;
 }
 .button-end{
-  
+  cursor: default;
   background: #44546b;
 }
 button {

@@ -28,7 +28,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
         image_url: item.image_url_1, 
         text: item.description,      
         title: item.name,         
-        link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true',
+        link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
         id: item.id 
       }));
 
@@ -36,7 +36,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
         image_url: item.image_url_1, 
         text: item.description,      
         title: item.name,         
-        link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?isPlatform=true',
+        link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
         id: item.id 
       }));
     } catch (error) {
