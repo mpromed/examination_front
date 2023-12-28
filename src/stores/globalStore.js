@@ -1,8 +1,11 @@
 import { ref, onMounted } from 'vue'
 import { defineStore } from 'pinia'
 import scenarious from '@/Services/scenarious'
+import { useLoginInfo } from '@/stores/logInfo'
 
 export const useGlobalStore = defineStore('globalStore', () => {
+
+  const loginInfo = useLoginInfo()
 
   const scenarioLink = ref("")
   const scenarioIsOpen = ref(false)
@@ -16,7 +19,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
     try {
       const response = await scenarious.getScenarious();
 
-      scenarioTasks.value = response.data.data.filter(item => item.id >= 200).map(item => ({
+      scenarioTasks.value = response.data.data.filter(item => item.id >= 200 && item.id < 204).map(item => ({
         image_url: item.image_url_1, 
         text: item.description,      
         title: item.name,         
@@ -32,6 +35,9 @@ export const useGlobalStore = defineStore('globalStore', () => {
         id: item.id 
       }));
     } catch (error) {
+      if(error.response.status == 403 || error.response.status == 401){
+        loginInfo.isAuth = false
+      }
       //TODO Сделать 404 страницу для обработки ошибок
       console.log(error);
     }
@@ -40,12 +46,15 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const getStatuses = async () => {
     try {
       const status = {
-        "test_ids": [168, 197, 198, 199, 200, 201, 202, 203, 229]
+        "test_ids": [168, 197, 198, 199, 200, 201, 202, 203]
       };
       const response = await scenarious.getStatuses(status);
       testStatuses.value = response.data.data.test_status
     } catch(error){
-      console.log(error);
+      if(error.response.status == 403 || error.response.status == 401){
+        loginInfo.isAuth = false
+      }
+      console.log(error.response.status);
     }
   }
 

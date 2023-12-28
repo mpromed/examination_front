@@ -20,25 +20,26 @@ main(v-if="!globalStore.scenarioIsOpen")
 import ScenarioItem from "@/components/ScenarioItem.vue"
 import {useGlobalStore} from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
-import { ref, onMounted } from 'vue'
+import { ref, onBeforeMount } from 'vue'
 
 const globalStore = useGlobalStore()
 
 const getButtonText = (index) => {
-  switch (globalStore.testStatuses[index]) {
-    case 0:
-      return 'Начать';
-
-    case 1:
-      return 'Начать заново';
-
-    case 2:
-      return 'Завершен';
+  if(globalStore.testStatuses)
+    switch (globalStore.testStatuses[index]) {
+      case 0:
+        return 'Начать';
+    
+      case 1:
+        return 'Начать заново';
+    
+      case 2:
+        return 'Завершен';
 
   }
 }
 
-onMounted(() => {
+onBeforeMount(() => {
   globalStore.getScenarious()
   globalStore.getStatuses()
 })
