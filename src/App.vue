@@ -54,7 +54,15 @@ onMounted(async () => {
     loginInfo.userName = localStorage.getItem('name')
     setAuthorizationHeader(token)
   }
-})
+
+  //Прослушка сообщений для того чтобы закрыть фрейм
+  window.addEventListener("message", (event) => {
+      if (event.data === "closeFrame") {
+        globalStore.closeScenario()
+      }
+    })  
+  })
+
 </script>
 
 <style lang="scss">
