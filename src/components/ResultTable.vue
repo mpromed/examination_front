@@ -32,8 +32,7 @@ const scenarioStatus = ref()
 const getResults = async () => {
   try {
     const response = await scenarious.getSingleResult(props.scenarioId);
-
-    singleResult.value = response.data.data.map(item => {
+    singleResult.value = response.data.data.filter(obj => obj.body && obj.body.answers).map(item => {
       return {
         body: {
           ...item.body,
