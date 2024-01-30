@@ -33,7 +33,8 @@ onMounted(() => {
     links.value = [
       { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
       { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
-      { url: '/Admin-Results', index: 4, icon: FolderOpened, name: 'Результаты' }
+      { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' },
+      { url: '/Admin-Results', index: 4, icon: FolderOpened, name: 'Общие результаты' }
     ]
   } else {
     links.value = [
