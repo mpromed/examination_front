@@ -45,7 +45,7 @@ import { onMounted, ref } from 'vue';
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
 const route = useRoute();
-
+ 
 const testsIds = ref([0, 1])
 
 const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
