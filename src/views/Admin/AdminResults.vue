@@ -8,9 +8,10 @@ main
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
-            .links-container(v-for="link in testLink")
+            div(v-for="link in testLink")
                 RouterLink(:to="{ name: 'TestResults', query: { testName: link.title }}" class="menu-links")
-                    el-text(class="left_text") {{link.title}}
+                    .links-container
+                        el-text(class="left_text") {{link.title}}
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
             //- .links-container(v-for="user in users")
             //-     RouterLink(:to="{ name: 'TestResults', params: { userName: user.name }}" class="menu-links")
