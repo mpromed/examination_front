@@ -1,15 +1,6 @@
 <template lang="pug">
 main 
     .section-title  Результаты
-    .subtitle Ситуационные задачи
-    div(v-for="item in globalStore.scenarioTasks")
-        div(class="table-header" @click="toggleScenarioTable(item.id)")
-            .table-title {{ item.title }}
-            el-button(type="primary" :icon="Minus" plain v-if="showScenarioTable[item.id] == true")
-            el-button(type="primary" :icon="Plus" plain v-if="showScenarioTable[item.id] == false")
-        div(v-show="showScenarioTable[item.id] === true" class="content-block-transition")
-            ResultTable(:scenarioId="item.id")
-
     .subtitle Тесты
     div(v-for="item in globalStore.scenarioTests")
         div(class="table-header" @click="toggleTestTable(item.id)")
