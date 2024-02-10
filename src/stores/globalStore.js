@@ -13,7 +13,8 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const scenarioTasks = ref()
   const scenarioTests = ref()
 
-  const testStatuses = ref();
+  const testStatuses = ref()
+  const testTitles = ref([])
 
   const getScenarious = async () => {
     try {
@@ -26,6 +27,11 @@ export const useGlobalStore = defineStore('globalStore', () => {
         link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
         id: item.id 
       }));
+      testTitles.value = response.data.data.filter(item => item.id < 200).map(item => ({    
+        title: item.name, 
+        id: item.id        
+      }));
+      console.log(testTitles.value)
 
       scenarioTests.value = response.data.data.filter(item => item.id < 200).map(item => ({
         image_url: item.image_url_1, 
@@ -70,5 +76,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getStatuses, openScenario, closeScenario, getScenarious }
+  return { testTitles, scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getStatuses, openScenario, closeScenario, getScenarious }
 })

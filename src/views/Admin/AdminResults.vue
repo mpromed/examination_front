@@ -8,15 +8,15 @@ main
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
-            div(v-for="link in testLink")
-                RouterLink(:to="{ name: 'TestResults', query: { testName: link.title }}" class="menu-links")
+            div(v-for="test in globalStore.testTitles")
+                RouterLink(:to="{ name: 'TestResults', query: { testName: test.title, testId: test.id }}" class="menu-links")
                     .links-container
-                        el-text(class="left_text") {{link.title}}
+                        el-text(class="test_title") {{test.title}}
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
             //- .links-container(v-for="user in users")
             //-     RouterLink(:to="{ name: 'TestResults', params: { userName: user.name }}" class="menu-links")
             el-table(
-              :data="users"
+              :data="totalUsersData"
               :default-sort="{ prop: 'index', order: 'ascending'}"
               style="width: 30%; height: 100%"
               border
@@ -30,15 +30,17 @@ main
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
+import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
 import ResultTable from "@/components/ResultTable.vue";
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRouter, useRoute } from 'vue-router'
 import scenarious from '@/Services/scenarious'
+import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 const router = useRouter()
+const totalUsersData = ref()
 
 const testsIds = ref([0, 1])
 
@@ -53,9 +55,22 @@ const toggleTestTable = (index) => {
 
 const handleRowClick = (row) => {
   // Перенаправление на другую страницу с использованием маршрутизатора
-  router.push({ name: 'TableResults', query: { name: row.name, index: row.index } });
+  router.push({ name: 'TableResults', query: { login: row.user_login } });
   console.log(row)
 };
+
+const getGroupUsersStats = async () => {
+    try {
+      const response = await statistics.getGroupUsersStats();
+      totalUsersData.value = response.data.data.map((item, index) => ({
+        index: index + 1,
+        name: item.user_login,
+        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`
+      }));
+    } catch(error){
+      console.log(error);
+    }
+}
 
 const testLink = [
     { title: 'Тест 1' },
@@ -81,9 +96,13 @@ const testStats1 = [
     }
 ]
 
+onBeforeMount(() => {
+  globalStore.getScenarious()
+  getGroupUsersStats()
+})
 </script>
 
-<style lang="scss">
+<style lang="scss" >
 .subtitle{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
@@ -114,8 +133,19 @@ const testStats1 = [
     border: 1px solid #ebeef5;
     background: rgb(248, 248, 248);
 }
+.menu-links :hover{
+    background: rgb(230, 230, 230);
+}
 
 .menu-links {
     text-decoration: none;
+}
+.test_title{
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    color: #274470 !important;
+    font-size: 16px !important;
+    margin-left: 0.5vw;
+    margin-top: 0.5vh;
 }
 </style>

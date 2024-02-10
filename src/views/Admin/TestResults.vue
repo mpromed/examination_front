@@ -9,7 +9,7 @@ main
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
             el-table(
-              :data="questionsTestData"
+              :data="questionsData"
               :default-sort="{ prop: 'index', order: 'ascending'}"
               style="width: 100%; height: 100%"
               border
@@ -25,7 +25,7 @@ main
 
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
           el-table(
-              :data="users"
+              :data="usersData"
               :default-sort="{ prop: 'index', order: 'ascending'}"
               style="width: 30%; height: 100%"
               border
@@ -40,13 +40,18 @@ main
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { onMounted, ref } from 'vue';
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import statistics from '@/Services/statistics'
 
 const route = useRoute();
+const router = useRouter();
  
 const testsIds = ref([0, 1])
+const questionsData =ref([])
+const usersData = ref([])
+const userNumber = 1
 
 const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
     accumulator[testId] = false;
@@ -56,6 +61,36 @@ const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
+
+const getTestQuestions = async () => {
+    try {
+      console.log(route.query.testId)
+      const response = await statistics.getTestQuestions(route.query.testId);
+      questionsData.value = response.data.data.map(item => ({
+        totalAnswers: item.total_quantity,
+        correctAnswers: item.right_quantity,      
+        title: item.name,         
+        question: item.question_text,
+        percentageCorrect: `${((item.right_quantity / item.total_quantity)*100).toFixed(1)}%`
+      }));
+    } catch(error){
+      console.log(error);
+    }
+  }
+  const getTestUsers = async () => {
+    try {
+      const response = await statistics.getTestUsers(route.query.testId);
+      usersData.value = response.data.data.map((item, index) => ({
+        index: index + 1,
+        name: item.user_login,
+        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`
+      }));
+    } catch(error){
+      console.log(error);
+    }
+  }
+  getTestUsers()
+  getTestQuestions()
 
 const users = [
     { index: 1, name: 'user 1', accuracy: '53%' },

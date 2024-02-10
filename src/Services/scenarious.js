@@ -2,24 +2,24 @@ import api from '@/Api/api'
 
 export default {
   getScenarious() {
-    return api().get('tests')
+    return api().get('user/tests')
   },
   getStatuses(data) {
-    return api().put('tests/statuses', data )
+    return api().put('user/tests/statuses', data )
   },
   getSingleScenarious(id) {
-    return api().get(`test/${id}`)
+    return api().get(`user/test/${id}`)
   },
   
   //Временно записываем токен в бэк
   createUUIDToken() {
-    return api().post(`tmp-token`)
+    return api().post(`user/tmp-token`)
   },
   getResults() {
-    return api().get('results')
+    return api().get('user/results')
   },
   getSingleResult(id) {
-    return api().get(`test/${id}/answers`)
+    return api().get(`user/test/${id}/answers`)
   },
   //Ошибка
   getError() {
