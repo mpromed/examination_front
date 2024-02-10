@@ -14,7 +14,6 @@ main
               style="width: 100%; height: 100%"
               border
               class="table"
-              @row-click="handleRowClick"
             )
 
               el-table-column(prop="id" label="№" sortable width="65")
@@ -27,10 +26,15 @@ main
 <script setup>
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRouter, useRoute } from 'vue-router'
+import {useGlobalStore} from '@/stores/globalStore'
+import statistics from '@/Services/statistics'
 
+const route = useRoute();
 const router = useRouter()
 const testsIds = ref([0, 1, 2, 3])
+const globalStore = useGlobalStore()
+const userTests = ref()
 
 const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
     accumulator[testId] = false;
@@ -39,6 +43,19 @@ const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
+
+const getUserTests = async () => {
+    try {
+      const response = await statistics.getUserTests(route.query.login);
+      usersData.value = response.data.data.map((item) => ({
+        test_id: item.test_id,
+        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`
+      }));
+    } catch(error){
+      console.log(error);
+    }
+  }
+
 
 const medicalTestData = [
   {
