@@ -8,20 +8,21 @@ main
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.index] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.index] == false")
         div(v-show="showTestTable[item.index] === true" class="content-block-transition")
-            el-table(
-              :data="medicalTestData"
-              :default-sort="{ prop: 'index', order: 'ascending'}"
-              style="width: 100%; height: 100%"
-              border
-              class="table"
-            )
+          div(class="subtitle") {{ item.table }}
+            //- el-table(
+            //-   :data="medicalTestData"
+            //-   :default-sort="{ prop: 'index', order: 'ascending'}"
+            //-   style="width: 100%; height: 100%"
+            //-   border
+            //-   class="table"
+            //- )
 
-              el-table-column(prop="id" label="№" sortable width="65")
-              el-table-column(prop="question" label="Вопрос" sortable min-width="80")
-              el-table-column(label="Ответ" sortable min-width="80")
-                template(#default="scope")
-                    div(:style="{ whiteSpace: 'pre-line' }") {{ formatAnswers(scope.row.answers) }}
-              el-table-column(prop="correctness" label="Верно/Неверно" sortable min-width="80")
+            //-   el-table-column(prop="id" label="№" sortable width="65")
+            //-   el-table-column(prop="question" label="Вопрос" sortable min-width="80")
+            //-   el-table-column(label="Ответ" sortable min-width="80")
+            //-     template(#default="scope")
+            //-         div(:style="{ whiteSpace: 'pre-line' }") {{ formatAnswers(scope.row.answers) }}
+            //-   el-table-column(prop="correctness" label="Верно/Неверно" sortable min-width="80")
 </template>
 <script setup>
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
@@ -45,10 +46,18 @@ const toggleTestTable = (index) => {
 const getUserTests = async () => {
     try {
       const response = await statistics.getUserTests(route.query.login);
+      for (const item of response.data.data) {
+        let userQuestions = await statistics.getUserTestQuestions(route.query.login, item.test_id);
+        console.log("item.test_id: " + item.test_id)
+        console.log("route.query.login: " + route.query.login)
+        item.table = userQuestions.data.data
+        console.log(userQuestions)
+      }
       userTests.value = response.data.data.map((item, index) => ({
         index: index,
         test_id: item.test_id,
-        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%` 
+        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
+        table: item.table 
       }));
       userTests.value = userTests.value.filter(obj2 => {
         const correspondingObj = globalStore.testTitles.find(obj1 => obj1.id === obj2.test_id);
@@ -66,20 +75,10 @@ const getUserTests = async () => {
           accumulator[test_id] = false;
           return accumulator;
         }, {})
+        console.log(userTests.value)
       }
   }
-
-  const getUserTestQuestions = async (id) => {
-    try {
-      const response = await statistics.getUserTestQuestions(route.query.login, id);
-      console.log("getUserTest")
-      console.log(response)
-    } catch(error){
-      console.log(error);
-    }
-  }
-  // Добавлять массив ответов в объекты тестов
-  getUserTestQuestions(168)
+  globalStore.getScenarious()
   getUserTests()
 
 

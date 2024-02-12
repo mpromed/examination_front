@@ -24,18 +24,40 @@ main
               el-table-column(prop="percentageCorrect" label="% верных ответов" sortable min-width="80")
 
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
-          el-table(
-              :data="usersData"
-              :default-sort="{ prop: 'index', order: 'ascending'}"
-              style="width: 30%; height: 100%"
-              border
-              class="table"
-              @row-click="handleRowClick"
-            )
+          div(v-for="user in usersData")
+            .user-container(@click="toggleUserTable(user.index)")
+              el-text(class="user_info user_index") {{ user.index + 1 }}
+              el-text(class="user_info") {{ user.name }}
+              el-text(class="user_info user_accuracy") {{ user.accuracy }}
+            div(v-show="showUserTable[user.index] === true" class="content-block-transition")
+              .subtitle {{ user.table }}
+              //- el-table(
+              //-   :data="user.table"
+              //-   :default-sort="{ prop: 'index', order: 'ascending'}"
+              //-   style="width: 100%; height: 100%"
+              //-   border
+              //-   class="table"
+                
+              //- )
+              //-   el-table-column(prop="index" label="№" sortable width="65")
+                //- el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
+                //- el-table-column(label="Ответ" sortable min-width="80")
+                //-     template(#default="scope")
+                //-       div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
+                //- el-table-column(prop="body.isRight" label="Результат" sortable min-width="30")
+
+          //- el-table(
+          //-     :data="usersData"
+          //-     :default-sort="{ prop: 'index', order: 'ascending'}"
+          //-     style="width: 30%; height: 100%"
+          //-     border
+          //-     class="table"
+          //-     @row-click="handleRowClick"
+          //-   )
             
-                el-table-column(prop="index" label="№" sortable width="65")
-                el-table-column(prop="name" label="Пользователь" sortable min-width="80")
-                el-table-column(prop="accuracy" label="% верных ответов" sortable min-width="80")
+          //-       el-table-column(prop="index" label="№" sortable width="65")
+          //-       el-table-column(prop="name" label="Пользователь" sortable min-width="80")
+          //-       el-table-column(prop="accuracy" label="% верных ответов" sortable min-width="80")
               
 </template>
 
@@ -58,16 +80,19 @@ const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
   return accumulator;
 }, {})) 
 
+const showUserTable = ref()
+
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
+}
+const toggleUserTable = (index) => {
+    showUserTable.value[index] = !showUserTable.value[index]
 }
 
 const getTestQuestions = async () => {
     try {
-      console.log("getTestQuestions")
-      console.log(route.query.testId)
       const response = await statistics.getTestQuestions(route.query.testId);
-      console.log(response)
+
       questionsData.value = response.data.data.map(item => ({
         totalAnswers: item.total_quantity,
         correctAnswers: item.right_quantity,      
@@ -80,17 +105,30 @@ const getTestQuestions = async () => {
     }
   }
   const getTestUsers = async () => {
-    try {
-      const response = await statistics.getTestUsers(route.query.testId);
-      usersData.value = response.data.data.map((item, index) => ({
-        index: index + 1,
-        name: item.user_login,
-        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`
-      }));
-    } catch(error){
-      console.log(error);
+  try {
+    const response = await statistics.getTestUsers(route.query.testId);
+    for (const item of response.data.data) {
+      const userQuestions = await statistics.getUserTestQuestions(item.user_login, route.query.testId);
+      console.log("item.user_login: " + item.user_login)
+      console.log("route.query.testId: " + route.query.testId)
+      item.table = userQuestions.data.data
     }
+    usersData.value = response.data.data.map((item, index) => ({
+      index: index,
+      name: item.user_login,
+      accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
+      table: item.table 
+    }));
+    console.log(usersData.value)
+  } catch(error){
+    console.log(error);
+  } finally {
+    showUserTable.value = usersData.value.reduce((accumulator, index) => {
+      accumulator[index] = false;
+      return accumulator;
+    }, {})
   }
+}
   getTestUsers()
   getTestQuestions()
 
@@ -188,10 +226,30 @@ const handleRowClick = (row) => {
 
 
 onMounted(() => {
-  console.log(route.query);
+  // console.log(route.query);
 });
 </script>
 
 <style scoped lang="scss">
-
+.user-container{
+  padding: 2vh;
+  border: 1px solid #ebeef5;
+  background: rgb(248, 248, 248);
+  display: flex;
+}
+.user_info{
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  color: #274470 !important;
+  font-size: 16px !important;
+  margin-left: 0.5vw;
+  margin-top: 0.5vh;
+  min-width: 10vw;
+}
+.user_accuracy{
+  justify-self: start;
+}
+.user_index{
+  min-width: 3vw;
+}
 </style>

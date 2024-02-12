@@ -9,7 +9,7 @@ main
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
             div(v-for="test in globalStore.testTitles")
-                RouterLink(:to="{ name: 'TestResults', query: { testName: test.title, testId: test.id }}" class="menu-links")
+                RouterLink(:to="{ name: 'TestResults', query: { testName: test.title, testId: test.id }}" class="test-links")
                     .links-container
                         el-text(class="test_title") {{test.title}}
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
@@ -132,11 +132,11 @@ onBeforeMount(() => {
     border: 1px solid #ebeef5;
     background: rgb(248, 248, 248);
 }
-.menu-links :hover{
+.test-links :hover{
     background: rgb(230, 230, 230);
 }
 
-.menu-links {
+.test-links {
     text-decoration: none;
 }
 .test_title{
