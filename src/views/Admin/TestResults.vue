@@ -64,8 +64,10 @@ const toggleTestTable = (index) => {
 
 const getTestQuestions = async () => {
     try {
+      console.log("getTestQuestions")
       console.log(route.query.testId)
       const response = await statistics.getTestQuestions(route.query.testId);
+      console.log(response)
       questionsData.value = response.data.data.map(item => ({
         totalAnswers: item.total_quantity,
         correctAnswers: item.right_quantity,      

@@ -2,12 +2,12 @@
 main 
     .section-title  Результаты
     .subtitle Тесты
-    div(v-for="item in testLink")
-        div(class="table-header" @click="toggleTestTable(item.id)")
+    div(v-for="item in userTests")
+        div(class="table-header" @click="toggleTestTable(item.index)")
             .table-title {{ item.title }} Верных ответов: {{ item.accuracy }}
-            el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
-            el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
-        div(v-show="showTestTable[item.id] === true" class="content-block-transition")
+            el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.index] == true")
+            el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.index] == false")
+        div(v-show="showTestTable[item.index] === true" class="content-block-transition")
             el-table(
               :data="medicalTestData"
               :default-sort="{ prop: 'index', order: 'ascending'}"
@@ -32,14 +32,12 @@ import statistics from '@/Services/statistics'
 
 const route = useRoute();
 const router = useRouter()
-const testsIds = ref([0, 1, 2, 3])
+const testsIds = ref([168, 197, 198, 199])
 const globalStore = useGlobalStore()
 const userTests = ref()
 
-const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
-    accumulator[testId] = false;
-  return accumulator;
-}, {})) 
+
+const showTestTable = ref()
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
@@ -47,14 +45,42 @@ const toggleTestTable = (index) => {
 const getUserTests = async () => {
     try {
       const response = await statistics.getUserTests(route.query.login);
-      usersData.value = response.data.data.map((item) => ({
+      userTests.value = response.data.data.map((item, index) => ({
+        index: index,
         test_id: item.test_id,
-        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`
+        accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%` 
       }));
+      userTests.value = userTests.value.filter(obj2 => {
+        const correspondingObj = globalStore.testTitles.find(obj1 => obj1.id === obj2.test_id);
+        if (correspondingObj) {
+          obj2.title = correspondingObj.title;
+          return true;
+        }
+        return false;
+      });
+      console.log(userTests.value)
+    } catch(error){
+      console.log(error);
+    } finally {
+        showTestTable.value = userTests.value.reduce((accumulator, test_id) => {
+          accumulator[test_id] = false;
+          return accumulator;
+        }, {})
+      }
+  }
+
+  const getUserTestQuestions = async (id) => {
+    try {
+      const response = await statistics.getUserTestQuestions(route.query.login, id);
+      console.log("getUserTest")
+      console.log(response)
     } catch(error){
       console.log(error);
     }
   }
+  // Добавлять массив ответов в объекты тестов
+  getUserTestQuestions(168)
+  getUserTests()
 
 
 const medicalTestData = [

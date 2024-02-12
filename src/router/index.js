@@ -4,7 +4,7 @@ import TestsAll from '@/views/TestsAll.vue'
 import UserResults from '@/views/UserResults.vue'
 import AdminResults from '@/views/Admin/AdminResults.vue'
 import TestResults from '@/views/Admin/TestResults.vue'
-import TableResults from '@/views/Admin/TableResults.vue'
+import UsersResults from '@/views/Admin/UsersResults.vue'
 
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
@@ -35,9 +35,9 @@ const router = createRouter({
       component: TestResults
     },
     {
-      path: '/Table-Results',
-      name: 'TableResults',
-      component: TableResults
+      path: '/Users-Results',
+      name: 'UsersResults',
+      component: UsersResults
     }
   ]
 })

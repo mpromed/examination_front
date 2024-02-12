@@ -55,8 +55,7 @@ const toggleTestTable = (index) => {
 
 const handleRowClick = (row) => {
   // Перенаправление на другую страницу с использованием маршрутизатора
-  router.push({ name: 'TableResults', query: { login: row.user_login } });
-  console.log(row)
+  router.push({ name: 'UsersResults', query: { login: row.name } });
 };
 
 const getGroupUsersStats = async () => {
