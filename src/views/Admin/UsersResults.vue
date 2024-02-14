@@ -36,10 +36,11 @@ const router = useRouter()
 const testsIds = ref([168, 197, 198, 199])
 const globalStore = useGlobalStore()
 const userTests = ref()
+const showTestTable =ref([false, false, false, false])
 
-
-const showTestTable = ref()
+// const showTestTable = ref()
 const toggleTestTable = (index) => {
+  console.log(index)
     showTestTable.value[index] = !showTestTable.value[index]
 }
 
@@ -70,52 +71,10 @@ const getUserTests = async () => {
       console.log(userTests.value)
     } catch(error){
       console.log(error);
-    } finally {
-        showTestTable.value = userTests.value.reduce((accumulator, test_id) => {
-          accumulator[test_id] = false;
-          return accumulator;
-        }, {})
-        console.log(userTests.value)
-      }
+    }
   }
   globalStore.getScenarious()
   getUserTests()
-
-
-const medicalTestData = [
-  {
-    id: 1,
-    question: "Что такое артериальное давление?",
-    answers: ["Давление крови на стенки артерий", "Давление на стенки вен"],
-    correctness: "верно",
-  },
-  {
-    id: 2,
-    question: "Что такое Инфаркт миокарда?",
-    answers: ["Отмирание части сердечной мышцы из-за недостаточного кровоснабжения"],
-    correctness: "верно",
-  },
-  {
-    id: 3,
-    question: "Какова роль эритроцитов в организме?",
-    answers: ["Перенос кислорода из легких в ткани", "Удаление углекислого газа из тканей"],
-    correctness: "верно",
-  },
-  {
-    id: 4,
-    question: "Что такое аспирант?",
-    answers: ["Первый ответ", "Второй ответ"],
-    correctness: "неверно",
-  },
-  // Добавьте дополнительные вопросы при необходимости
-];
-
-const testLink = [
-    { id: 0, title: 'Тест 1', accuracy: '65%' },
-    { id: 1, title: 'Тест 2', accuracy: '26%' },
-    { id: 2, title: 'Тест 3', accuracy: '73%' },
-    { id: 3, title: 'Тест 4', accuracy: '39%' }
-]
 
 const formatAnswers = (answers) => {
   if (answers.length > 0) {

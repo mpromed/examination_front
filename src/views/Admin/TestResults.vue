@@ -29,6 +29,8 @@ main
               el-text(class="user_info user_index") {{ user.index + 1 }}
               el-text(class="user_info") {{ user.name }}
               el-text(class="user_info user_accuracy") {{ user.accuracy }}
+              el-button(type="primary" :icon="ArrowUpBold" plain v-if="showUserTable[user.index] == true")
+              el-button(type="primary" :icon="ArrowDownBold" plain v-if="showUserTable[user.index] == false")
             div(v-show="showUserTable[user.index] === true" class="content-block-transition")
               .subtitle {{ user.table }}
               //- el-table(
@@ -75,10 +77,7 @@ const questionsData =ref([])
 const usersData = ref([])
 const userNumber = 1
 
-const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
-    accumulator[testId] = false;
-  return accumulator;
-}, {})) 
+const showTestTable =ref([false, false, false, false])
 
 const showUserTable = ref()
 
