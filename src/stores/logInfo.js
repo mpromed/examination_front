@@ -24,7 +24,6 @@ export const useLoginInfo = defineStore('loginInfo', () => {
   }
 
   const errorHandler = (error) => {
-    console.log('errorHandler')
     error_info.value = error
     isError.value = true
     isAuth.value = false

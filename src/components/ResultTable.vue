@@ -32,7 +32,6 @@ const scenarioStatus = ref()
 const getResults = async () => {
   try {
     const response = await scenarious.getSingleResult(props.scenarioId);
-    console.log(response)
     singleResult.value = response.data.data.map(item => {
       return {
         body: {
@@ -42,7 +41,6 @@ const getResults = async () => {
         }
       };
     });
-    console.log(singleResult.value)
     calculateAccuracy()
   } catch (error) {
     console.log(error);

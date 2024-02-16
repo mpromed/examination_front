@@ -31,7 +31,6 @@ export const useGlobalStore = defineStore('globalStore', () => {
         title: item.name, 
         id: item.id        
       }));
-      console.log(testTitles.value)
 
       scenarioTests.value = response.data.data.filter(item => item.id < 200).map(item => ({
         image_url: item.image_url_1, 
@@ -60,7 +59,6 @@ export const useGlobalStore = defineStore('globalStore', () => {
       if(error.response.status == 403 || error.response.status == 401){
         loginInfo.isAuth = false
       }
-      console.log(error.response.status);
     }
   }
 
