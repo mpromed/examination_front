@@ -61,6 +61,11 @@ onMounted(() => {
   max-width: 12vw;
 }
 .left_text{
+  line-height: 20px;
+  text-align: center;
+  text-wrap: wrap;
+  word-break: keep-all;
+  max-width: 10vw;
   font-family: "Open sans",sans-serif;
 }
 

@@ -8,21 +8,20 @@ main
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.index] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.index] == false")
         div(v-show="showTestTable[item.index] === true" class="content-block-transition")
-          div(class="subtitle") {{ item.table }}
-            //- el-table(
-            //-   :data="medicalTestData"
-            //-   :default-sort="{ prop: 'index', order: 'ascending'}"
-            //-   style="width: 100%; height: 100%"
-            //-   border
-            //-   class="table"
-            //- )
-
-            //-   el-table-column(prop="id" label="№" sortable width="65")
-            //-   el-table-column(prop="question" label="Вопрос" sortable min-width="80")
-            //-   el-table-column(label="Ответ" sortable min-width="80")
-            //-     template(#default="scope")
-            //-         div(:style="{ whiteSpace: 'pre-line' }") {{ formatAnswers(scope.row.answers) }}
-            //-   el-table-column(prop="correctness" label="Верно/Неверно" sortable min-width="80")
+          el-table(
+                :data="item.table"
+                :default-sort="{ prop: 'index', order: 'ascending'}"
+                style="width: 100%; height: 100%"
+                border
+                class="table"
+                
+              )
+                el-table-column(prop="body.index" label="№" sortable width="65")
+                el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
+                el-table-column(label="Ответ" sortable min-width="80")
+                    template(#default="scope")
+                      div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
+                el-table-column(prop="body.isRight" label="Результат" sortable min-width="30")
 </template>
 <script setup>
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
@@ -40,7 +39,6 @@ const showTestTable =ref([false, false, false, false])
 
 // const showTestTable = ref()
 const toggleTestTable = (index) => {
-  console.log(index)
     showTestTable.value[index] = !showTestTable.value[index]
 }
 
@@ -48,11 +46,8 @@ const getUserTests = async () => {
     try {
       const response = await statistics.getUserTests(route.query.login);
       for (const item of response.data.data) {
-        let userQuestions = await statistics.getUserTestQuestions(route.query.login, item.test_id);
-        console.log("item.test_id: " + item.test_id)
-        console.log("route.query.login: " + route.query.login)
-        item.table = userQuestions.data.data
-        console.log(userQuestions)
+        let userQuestions = await statistics.getUserTestAnswers(route.query.login, item.test_id);
+        item.table = sortTableData(userQuestions.data.data)
       }
       userTests.value = response.data.data.map((item, index) => ({
         index: index,
@@ -68,14 +63,28 @@ const getUserTests = async () => {
         }
         return false;
       });
-      console.log(userTests.value)
     } catch(error){
       console.log(error);
     }
   }
   globalStore.getScenarious()
   getUserTests()
-
+  const sortTableData = (data) => {
+  data = data
+    .filter(table => table.body && table.body.answers) // Фильтруем только объекты с ответами
+    .map((table, index) => {
+      return {
+        body: {
+          index: index+1,
+          answers: table.body.answers,
+          answersFormatted: formatAnswers(table.body.answers),
+          isRight: table.isRight !== null ? (table.isRight ? 'Верно' : 'Неверно') : 'Не указано',
+          questionText: table.question_text
+        }
+      };
+    });
+  return data;
+}
 const formatAnswers = (answers) => {
   if (answers.length > 0) {
     return answers.map(answer => `- ${answer}`).join(`\n`);

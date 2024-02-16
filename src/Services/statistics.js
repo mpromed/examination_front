@@ -16,8 +16,8 @@ export default {
   getUserTest(login, id) {
     return api().get(`report/user-test?login=${login}&test_id=${id}`)
   },
-  getUserTestQuestions(login, id) {
-    return api().get(`report/user-test-questions?login=${login}&test_id=${id}`)
+  getUserTestAnswers(login, id) {
+    return api().get(`report/user-test-answers?login=${login}&test_id=${id}`)
   },
   getGroupStats() {
     return api().get(`report/group-stats`)
