@@ -78,7 +78,8 @@ const getUserTests = async () => {
           index: index+1,
           answers: table.body.answers,
           answersFormatted: formatAnswers(table.body.answers),
-          isRight: table.isRight !== null ? (table.isRight ? 'Верно' : 'Неверно') : 'Не указано',
+          // isRight: table.isRight !== null ? (table.isRight ? 'Верно' : 'Неверно') : 'Не указано',
+          isRight: table.isRight ? 'Верно' : 'Неверно',
           questionText: table.question_text
         }
       };

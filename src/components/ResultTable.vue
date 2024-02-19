@@ -32,15 +32,16 @@ const scenarioStatus = ref()
 const getResults = async () => {
   try {
     const response = await scenarious.getSingleResult(props.scenarioId);
-    singleResult.value = response.data.data.map(item => {
+    console.log(response)
+    singleResult.value = response.data.data.filter((item) => item.body.isRight != undefined).map(item => {
       return {
         body: {
           ...item.body,
-          isRight: item.body.isRight ? 'Верно' : 'Неверно',
+          isRight: item.body.isRight === true ? 'Верно' : 'Неверно',
           answersFormatted: formatAnswers(item.body.answers)
         }
       };
-    });
+    })
     calculateAccuracy()
   } catch (error) {
     console.log(error);
@@ -76,7 +77,7 @@ const calculateAccuracy = () => {
 };
 
 const formatAnswers = (answers) => {
-  if (answers.length > 0) {
+  if (answers && answers.length > 0) {
     return answers.map(answer => `- ${answer}`).join(`\n`);
   } else {
     return '-';
