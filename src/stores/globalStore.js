@@ -62,6 +62,17 @@ export const useGlobalStore = defineStore('globalStore', () => {
     }
   }
 
+  const getCourses = async () => {
+    try {
+      const response = await scenarious.getCourses();
+      console.log(response)
+    } catch(error){
+      if(error.response.status == 403 || error.response.status == 401){
+        loginInfo.isAuth = false
+      }
+    }
+  }
+
   const openScenario = (link) => {
     scenarioLink.value = link
     console.log(link)
@@ -75,5 +86,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { testTitles, scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getStatuses, openScenario, closeScenario, getScenarious }
+  return { testTitles, scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getCourses, getStatuses, openScenario, closeScenario, getScenarious }
 })

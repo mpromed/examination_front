@@ -15,6 +15,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { Avatar, Film, FolderOpened} from '@element-plus/icons-vue'
 import { ref, watchEffect, onMounted } from 'vue'
 import {useLoginInfo} from '@/stores/logInfo'
+import scenarious from '@/Services/scenarious'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
@@ -28,19 +29,37 @@ watchEffect(() => {
     activeIndex.value = matchingLink.index
   }
 })
+
+const getCourses = async () => {
+  try {
+    const response = await scenarious.getCourses();
+    links.value = mapCoursesToLinks(response.data.data); // Преобразование данных курсов в ссылки
+    links.value.push({
+      url: '/Results',
+      index: response.data.data.length + 1, // Устанавливаем индекс следующим после курсов
+      name: 'Результаты'
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+const mapCoursesToLinks = (courses) => {
+  return courses.map((course, index) => ({
+    url: `/course`,
+    index: index + 1,
+    name: course.title 
+  }));
+}
+
 onMounted(() => {
+  getCourses()
   if(loginInfo.userLogin == 'zambon-admin'){
     links.value = [
       { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
       { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
       { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' },
       { url: '/Admin-Results', index: 4, icon: FolderOpened, name: 'Общие результаты' }
-    ]
-  } else {
-    links.value = [
-      { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
-      { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
-      { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' }
     ]
   }
 })

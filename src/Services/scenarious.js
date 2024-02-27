@@ -10,7 +10,9 @@ export default {
   getSingleScenarious(id) {
     return api().get(`user/test/${id}`)
   },
-  
+  getCourses() {
+    return api().get(`user/courses`)
+  },
   //Временно записываем токен в бэк
   createUUIDToken() {
     return api().post(`user/tmp-token`)
