@@ -43,11 +43,11 @@ import mProLogo from "@/assets/images/mPro_logo.svg";
     font-family: 'Inter', sans-serif;
 }
 .avatar {
-    margin-top: 32px;
+    margin-top: 4vh;
     margin-left: 29vw !important;
 }
 .exit {
-    margin-bottom: 8px;
+    margin-bottom: -0.5vh;
     margin-left: 12px;
 }
 </style>

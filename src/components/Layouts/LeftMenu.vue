@@ -58,7 +58,7 @@ onMounted(() => {
 }
 .el-aside {
   // max-width: 220px;
-  max-width: 12vw;
+  max-width: 10vw;
 }
 .left_text{
   line-height: 20px;
