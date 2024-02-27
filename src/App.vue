@@ -10,7 +10,8 @@ div.wrapper
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
         iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
-        Router-view
+        .router-container
+          Router-view
 </template>
 
 <script setup>
@@ -71,19 +72,19 @@ onMounted(async () => {
 }
 .header {
   background: #f0f6ff;
-  height: 103px !important;
+  height: 11vh !important;
 }
 .el-message-box {
   font-family: sans-serif;
 }
 .scenario_display {
-  width: 85vw;
-  height: 85vh;
+  width: 89.8vw;
+  height: 88.5vh;
 }
 .close-button {
   position: absolute;
-  top: 113px;
-  right: 30px;
+  top: 12.6vh;
+  right: 1vw;
 }
 .title {
   margin-top: 16px;
@@ -105,6 +106,10 @@ onMounted(async () => {
   margin-left: 12px;
 }
 .el-main {
-  padding-top: 0px !important;
+  padding: 0 !important;
+}
+.router-container{
+  padding-left: 3vw;
+  padding-right: 3vw;
 }
 </style>

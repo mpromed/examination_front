@@ -21,6 +21,6 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
-  base: ''
-  // base: '/platform/'
+  // base: '' // для сервера
+  base: '/platform/'
 })

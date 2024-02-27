@@ -13,22 +13,35 @@ el-aside
 <script setup>
 import { RouterLink, useRouter } from 'vue-router'
 import { Avatar, Film, FolderOpened} from '@element-plus/icons-vue'
-import { ref, watchEffect } from 'vue'
+import { ref, watchEffect, onMounted } from 'vue'
+import {useLoginInfo} from '@/stores/logInfo'
 
 const router = useRouter()
-
+const loginInfo = useLoginInfo()
 const activeIndex = ref()
 
-const links = [
-  { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
-  { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
-  { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' }
-]
+const links = ref([])
 
 watchEffect(() => {
-  const matchingLink = links.find(link => link.url === router.currentRoute.value.path)
+  const matchingLink = links.value.find(link => link.url === router.currentRoute.value.path)
   if (matchingLink) {
     activeIndex.value = matchingLink.index
+  }
+})
+onMounted(() => {
+  if(loginInfo.userLogin == 'zambon-admin'){
+    links.value = [
+      { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
+      { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
+      { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' },
+      { url: '/Admin-Results', index: 4, icon: FolderOpened, name: 'Общие результаты' }
+    ]
+  } else {
+    links.value = [
+      { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
+      { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
+      { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' }
+    ]
   }
 })
 </script>
@@ -45,9 +58,14 @@ watchEffect(() => {
 }
 .el-aside {
   // max-width: 220px;
-  max-width: 12vw;
+  max-width: 10vw;
 }
 .left_text{
+  line-height: 20px;
+  text-align: center;
+  text-wrap: wrap;
+  word-break: keep-all;
+  max-width: 10vw;
   font-family: "Open sans",sans-serif;
 }
 

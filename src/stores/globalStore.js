@@ -13,18 +13,22 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const scenarioTasks = ref()
   const scenarioTests = ref()
 
-  const testStatuses = ref();
+  const testStatuses = ref()
+  const testTitles = ref([])
 
   const getScenarious = async () => {
     try {
       const response = await scenarious.getScenarious();
-
-      scenarioTasks.value = response.data.data.filter(item => item.id >= 200 && item.id < 204).map(item => ({
+      scenarioTasks.value = response.data.data.filter(item => (item.id >= 311 && item.id < 314) || item.id == 308).map(item => ({
         image_url: item.image_url_1, 
         text: item.description,      
         title: item.name,         
         link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
         id: item.id 
+      }));
+      testTitles.value = response.data.data.filter(item => item.id < 200).map(item => ({    
+        title: item.name, 
+        id: item.id        
       }));
 
       scenarioTests.value = response.data.data.filter(item => item.id < 200).map(item => ({
@@ -32,6 +36,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
         text: item.description,      
         title: item.name,         
         link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
+        // link: 'http://localhost:5174/newfront/#/game/' + item.id + '?is_platform=true',
         id: item.id 
       }));
     } catch (error) {
@@ -46,7 +51,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const getStatuses = async () => {
     try {
       const status = {
-        "test_ids": [168, 197, 198, 199, 200, 201, 202, 203]
+        "test_ids": [168, 197, 198, 199, 308, 311, 312, 313]
       };
       const response = await scenarious.getStatuses(status);
       testStatuses.value = response.data.data.test_status
@@ -54,12 +59,12 @@ export const useGlobalStore = defineStore('globalStore', () => {
       if(error.response.status == 403 || error.response.status == 401){
         loginInfo.isAuth = false
       }
-      console.log(error.response.status);
     }
   }
 
   const openScenario = (link) => {
     scenarioLink.value = link
+    console.log(link)
     scenarioIsOpen.value = true
   }
 
@@ -70,5 +75,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getStatuses, openScenario, closeScenario, getScenarious }
+  return { testTitles, scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getStatuses, openScenario, closeScenario, getScenarious }
 })
