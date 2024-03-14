@@ -1,7 +1,7 @@
 <template lang="pug">
 main 
     .section-title  Результаты
-    .subtitle Тесты
+    .subtitle {{ testName }}
     div(v-for="item in testStats2")
         div(class="table-header" @click="toggleTestTable(item.id)")
             .table-title {{ item.title }}
@@ -16,7 +16,8 @@ main
               class="table"
               @row-click="handleRowClick"
             )
-
+              template(v-slot:empty="")
+                div Нет данных
               el-table-column(prop="index" label="№" sortable width="65")
               el-table-column(prop="question" label="Вопрос" sortable min-width="80")
               el-table-column(prop="totalAnswers" label="Общее кол-во ответов" sortable min-width="80")
@@ -40,6 +41,8 @@ main
                 class="table"
                 
               )
+                template(v-slot:empty="")
+                  div Нет данных
                 el-table-column(prop="body.index" label="№" sortable width="65")
                 el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
                 el-table-column(label="Ответ" sortable min-width="80")
@@ -57,6 +60,7 @@ import statistics from '@/Services/statistics'
 const route = useRoute();
 const router = useRouter();
  
+const testName = route.query.testName
 const testsIds = ref([0, 1])
 const questionsData =ref([])
 const usersData = ref([])
@@ -94,7 +98,8 @@ const getTestQuestions = async () => {
     const response = await statistics.getTestUsers(route.query.testId);
     for (const item of response.data.data) {
       const userQuestions = await statistics.getUserTestAnswers(item.user_login, route.query.testId);
-      item.table = sortTableData(userQuestions.data.data)
+      if(Array.isArray(userQuestions.data.data))
+          item.table = sortTableData(userQuestions.data.data)
     }
     usersData.value = response.data.data.map((item, index) => ({
       index: index,
@@ -120,7 +125,7 @@ const sortTableData = (data) => {
           answers: table.body.answers,
           answersFormatted: formatAnswers(table.body.answers),
           // isRight: table.isRight !== null ? (table.isRight ? 'Верно' : 'Неверно') : 'Не указано',
-          isRight: table.isRight ? 'Верно' : 'Неверно',
+          isRight: table.is_right ? 'Верно' : 'Неверно',
           questionText: table.question_text
         }
       };
@@ -135,7 +140,7 @@ const sortTableData = (data) => {
 const testStats2 = [
   {
     'id': 0,
-    'title': 'Сводка по вопросам'
+    'title': 'Сводка по вопросам теста'
   },
   {
     'id': 1,

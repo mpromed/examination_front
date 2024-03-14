@@ -2,7 +2,7 @@
 main(v-if="!globalStore.scenarioIsOpen") 
     .section-title Ситуационные задачи
     .tile_wrapper
-        .section-text Тут будет какой-то вводный описательный текст
+        .section-text Каждая ситуационная задача моделирует встречу и диалог медицинского представителя и врача. 
         .grid-container
             div(v-for="item in globalStore.scenarioTasks")
                 ScenarioItem(
@@ -56,7 +56,7 @@ onBeforeMount(() => {
     font-size: 26px;
 }
 .section-text{
-    margin-left: 5vw;
+    margin-left: 3vw;
     width: 68vw;
     margin-bottom: 7vh;
     text-align: left;

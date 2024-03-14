@@ -64,7 +64,6 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const openScenario = (link) => {
     scenarioLink.value = link
-    console.log(link)
     scenarioIsOpen.value = true
   }
 

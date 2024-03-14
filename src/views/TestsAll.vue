@@ -2,7 +2,7 @@
 main(v-if="!globalStore.scenarioIsOpen") 
     .section-title Тесты
     .tile_wrapper 
-        .section-text Тут будет какой-то вводный описательный текст
+        .section-text В каждом тесте будет задано 10 вопросов по определенной тематике, выбранных случайно из базы вопросов.
         .grid-container
             div(v-for="item in globalStore.scenarioTests")
                 ScenarioItem(

@@ -16,6 +16,8 @@ main
                 class="table"
                 
               )
+                template(v-slot:empty="")
+                  div Нет данных
                 el-table-column(prop="body.index" label="№" sortable width="65")
                 el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
                 el-table-column(label="Ответ" sortable min-width="80")
@@ -47,7 +49,9 @@ const getUserTests = async () => {
       const response = await statistics.getUserTests(route.query.login);
       for (const item of response.data.data) {
         let userQuestions = await statistics.getUserTestAnswers(route.query.login, item.test_id);
-        item.table = sortTableData(userQuestions.data.data)
+
+        if(Array.isArray(userQuestions.data.data))
+          item.table = sortTableData(userQuestions.data.data)
       }
       userTests.value = response.data.data.map((item, index) => ({
         index: index,
@@ -79,7 +83,7 @@ const getUserTests = async () => {
           answers: table.body.answers,
           answersFormatted: formatAnswers(table.body.answers),
           // isRight: table.isRight !== null ? (table.isRight ? 'Верно' : 'Неверно') : 'Не указано',
-          isRight: table.isRight ? 'Верно' : 'Неверно',
+          isRight: table.is_right ? 'Верно' : 'Неверно',
           questionText: table.question_text
         }
       };
