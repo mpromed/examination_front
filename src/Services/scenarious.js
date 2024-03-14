@@ -13,6 +13,12 @@ export default {
   getCourses() {
     return api().get(`user/courses`)
   },
+  getCourse(id) {
+    return api().get(`user/course/${id}`)
+  },
+  getCompany() {
+    return api().get(`user/company`)
+  },
   //Временно записываем токен в бэк
   createUUIDToken() {
     return api().post(`user/tmp-token`)

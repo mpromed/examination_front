@@ -4,6 +4,7 @@ div.wrapper
   el-container(v-if="loginInfo.isAuth")
     el-header(class="header")
       TopHeader(@click="closeScenarioDisplay")
+    CompanyInfo
     el-container
       LeftMenu(@click="closeScenarioDisplay")
       el-main
@@ -15,6 +16,7 @@ div.wrapper
 
 <script setup>
 import { RouterView } from 'vue-router'
+import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
@@ -77,13 +79,13 @@ onMounted(async () => {
   font-family: sans-serif;
 }
 .scenario_display {
-  width: 85vw;
-  height: 85vh;
+  width: 89.7vw;
+  height: 78.4vh;
 }
 .close-button {
   position: absolute;
-  top: 113px;
-  right: 30px;
+  top: 23.5vh;
+  right: 25px;
 }
 .title {
   margin-top: 16px;
@@ -105,6 +107,6 @@ onMounted(async () => {
   margin-left: 12px;
 }
 .el-main {
-  padding-top: 0px !important;
+  padding: 0px !important;
 }
 </style>

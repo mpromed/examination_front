@@ -1,19 +1,15 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import SituationalTasks from '@/views/SituationalTasks.vue'
 import TestsAll from '@/views/TestsAll.vue'
 import UserResults from '@/views/UserResults.vue'
 import AdminResults from '@/views/Admin/AdminResults.vue'
 import TestResults from '@/views/Admin/TestResults.vue'
 import UsersResults from '@/views/Admin/UsersResults.vue'
+import CoursePage from '@/views/CoursePage.vue'
+import CourseResults from '@/views/CourseResults.vue'
 
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
   routes: [
-    {
-      path: '/',
-      name: 'SituationalTasks',
-      component: SituationalTasks
-    },
     {
       path: '/Tests',
       name: 'TestsAll',
@@ -38,6 +34,18 @@ const router = createRouter({
       path: '/Users-Results',
       name: 'UsersResults',
       component: UsersResults
+    },
+    {
+      path: '/Course/:id',
+      name: 'CoursePage',
+      component: CoursePage,
+      props: true
+    },
+    {
+      path: '/CourseResults',
+      name: 'CourseResults',
+      component: CourseResults,
+      props: true
     }
   ]
 })

@@ -6,7 +6,11 @@
     .scenario_title {{ title }}
     .scenario_text {{ text }}
     //- button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
-    button(:class="{'button-end': props.testStatus === 2}" class="scenario-button" @click="clickScenario()") {{buttonText}}
+    button(
+      :class="{'button-end': props.testStatus === 2}"
+      :disabled="props.testStatus === 2 && !props.canRetest" 
+      class="scenario-button" 
+      @click="clickScenario()") {{buttonText}}
 </template>
 
 <script setup>
@@ -16,7 +20,7 @@ import scenarious from '@/Services/scenarious'
 
 const globalStore = useGlobalStore()
 
-const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus'])
+const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus', 'canRetest'])
 
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()

@@ -16,6 +16,10 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const testStatuses = ref()
   const testTitles = ref([])
 
+  const allCourses = ref()
+  const currentCourse = ref()
+  const currentModuleTests = ref()
+
   const getScenarious = async () => {
     try {
       const response = await scenarious.getScenarious();
@@ -36,7 +40,6 @@ export const useGlobalStore = defineStore('globalStore', () => {
         text: item.description,      
         title: item.name,         
         link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
-        // link: 'http://localhost:5174/newfront/#/game/' + item.id + '?is_platform=true',
         id: item.id 
       }));
     } catch (error) {
@@ -62,20 +65,26 @@ export const useGlobalStore = defineStore('globalStore', () => {
     }
   }
 
-  const getCourses = async () => {
+  const getCourse = async (id) => {
     try {
-      const response = await scenarious.getCourses();
-      console.log(response)
-    } catch(error){
-      if(error.response.status == 403 || error.response.status == 401){
-        loginInfo.isAuth = false
-      }
+      const response = await scenarious.getCourse(id);
+      currentCourse.value = response.data.data
+      
+      console.log(currentCourse.value)
+      // currentModuleTests.value = currentCourse.value.course.tests.map(item => ({
+      //     image_url: item.image_url_1, 
+      //     text: item.description,      
+      //     title: item.name,         
+      //     link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
+      //     id: item.id 
+      //   }));
+    } catch (error) {
+      console.error(error);
     }
   }
 
   const openScenario = (link) => {
     scenarioLink.value = link
-    console.log(link)
     scenarioIsOpen.value = true
   }
 
@@ -86,5 +95,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { testTitles, scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getCourses, getStatuses, openScenario, closeScenario, getScenarious }
+  return { allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, scenarioTests, scenarioTasks, testStatuses, scenarioIsOpen, getCourse, getStatuses, openScenario, closeScenario, getScenarious }
 })

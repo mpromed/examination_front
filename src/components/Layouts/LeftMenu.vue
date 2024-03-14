@@ -1,13 +1,12 @@
 <template lang="pug">
-el-aside
+el-aside(class="left-menu" :class='{"wide-menu": !globalStore.scenarioIsOpen}')
   el-row
     el-col
       el-menu(:default-active="1" class="menu")   
-        el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index")
+        el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id)")
           RouterLink(:to="link.url" class="menu-links")
-            //- el-icon
-            //-   component(:is="link.icon")
-            el-text(class="left_text") {{link.name}}
+            el-text(class="left_title") {{link.title}}
+            el-text(class="left_subtitle" v-if="!globalStore.scenarioIsOpen") {{link.subtitle}}
 </template>
 
 <script setup>
@@ -15,10 +14,12 @@ import { RouterLink, useRouter } from 'vue-router'
 import { Avatar, Film, FolderOpened} from '@element-plus/icons-vue'
 import { ref, watchEffect, onMounted } from 'vue'
 import {useLoginInfo} from '@/stores/logInfo'
+import {useGlobalStore} from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
+const globalStore = useGlobalStore()
 const activeIndex = ref()
 
 const links = ref([])
@@ -30,14 +31,21 @@ watchEffect(() => {
   }
 })
 
+const updateCourse = (id) => {
+  if (id) {
+    globalStore.getCourse(id)
+  }
+}
+
 const getCourses = async () => {
   try {
     const response = await scenarious.getCourses();
-    links.value = mapCoursesToLinks(response.data.data); // Преобразование данных курсов в ссылки
+    globalStore.allCourses = response.data.data.courses
+    links.value = mapCoursesToLinks(response.data.data.courses); // Преобразование данных курсов в ссылки
     links.value.push({
       url: '/Results',
-      index: response.data.data.length + 1, // Устанавливаем индекс следующим после курсов
-      name: 'Результаты'
+      index: response.data.data.courses.length + 1, // Устанавливаем индекс следующим после курсов
+      title: 'Мои результаты'
     });
   } catch (error) {
     console.error(error);
@@ -45,10 +53,13 @@ const getCourses = async () => {
 }
 
 const mapCoursesToLinks = (courses) => {
+  console.log(courses)
   return courses.map((course, index) => ({
-    url: `/course`,
-    index: index + 1,
-    name: course.title 
+    url: `/course/${course.id}`,
+    index: index,
+    id: course.id,
+    title: course.title,
+    subtitle: course.subtitle
   }));
 }
 
@@ -75,22 +86,36 @@ onMounted(() => {
   min-width: 10vw;
   min-height: 100px;
 }
-.el-aside {
+.left-menu {
   // max-width: 220px;
-  max-width: 12vw;
+  max-width: 10vw;
 }
-.left_text{
+.wide-menu{
+  max-width: 18vw !important;
+  width: 18vw !important;
+}
+.left_title{
   line-height: 20px;
   text-align: center;
   text-wrap: wrap;
   word-break: keep-all;
-  max-width: 10vw;
+  max-width: 100%;
   font-family: "Open sans",sans-serif;
+}
+.left_subtitle{
+  line-height: 20px;
+  font-size: 12px;
+  text-align: center;
+  text-wrap: wrap;
+  word-break: keep-all;
+  max-width: 100%;
+  font-family: "Open sans",sans-serif;
+  color: #868686;
 }
 
 .menu {
-  // max-width: 200px;
-  max-width: 10vw;
+  max-width: 100%;
+  // max-width: 10vw;
   min-height: calc(100vh - 60px);
   background: #f9fafc;
   &__item {

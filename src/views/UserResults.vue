@@ -1,52 +1,33 @@
 <template lang="pug">
-main 
-    .section-title  Результаты
-    .subtitle Тесты
-    div(v-for="item in globalStore.scenarioTests")
-        div(class="table-header" @click="toggleTestTable(item.id)")
-            .table-title {{ item.title }}
-            el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
-            el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
-        div(v-show="showTestTable[item.id] === true" class="content-block-transition")
-            ResultTable(:scenarioId="item.id")
+.content-wrapper 
+    .section-title  Результаты курсов
+    //- .subtitle Курсы
+    div(v-for="item in globalStore.allCourses")
+        RouterLink(:to="{ name: 'CourseResults'}" class="link")
+            div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
+                .table-title {{ item.name }}
+        //- ResultTable(:courseId="item.id")
 
 </template>
 
 <script setup>
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import ResultTable from "@/components/ResultTable.vue";
+import CourseResults from "@/views/CourseResults.vue";
 import scenarious from '@/Services/scenarious'
 import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 
-const tasksIds = ref([200, 201, 202, 203, 229])
-const testsIds = ref([168, 197, 198, 199])
-
-const showScenarioTable = ref(tasksIds.value.reduce((accumulator, taskId) => {
-    accumulator[taskId] = false;
-  return accumulator;
-}, {})) 
-
-const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
-    accumulator[testId] = false;
-  return accumulator;
-}, {})) 
-
-// showScenarioTable.value = tasksIds.value.map(() => false)
-
-const toggleScenarioTable = (index) => {
-    showScenarioTable.value[index] = !showScenarioTable.value[index]
-}
 
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
 onMounted(() => {
-  globalStore.getScenarious()
-  globalStore.getStatuses()
+    
 })
+
 </script>
 
 <style scoped lang="scss">
@@ -59,6 +40,7 @@ onMounted(() => {
     margin-top: 5vh;
 }
 .table-title{
+    text-decoration: none !important;
     font-family: 'Inter', sans-serif;
     font-weight: 700;
     color: #274470;
@@ -74,6 +56,9 @@ onMounted(() => {
     padding: 2vh;
     border: 1px solid #ebeef5;
     background: rgb(248, 248, 248);
+}
+.link{
+    text-decoration: none;
 }
 </style>
     
