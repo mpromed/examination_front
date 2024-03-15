@@ -1,7 +1,7 @@
 <template lang="pug">
 main 
     .section-title  Результаты
-    .subtitle Тесты
+    .subtitle Тесты &nbsp; {{ userName }}
     div(v-for="item in userTests")
         div(class="table-header" @click="toggleTestTable(item.index)")
             .table-title {{ item.title }} Верных ответов: {{ item.accuracy }}
@@ -34,6 +34,8 @@ import statistics from '@/Services/statistics'
 
 const route = useRoute();
 const router = useRouter()
+
+const userName = route.query.login
 const testsIds = ref([168, 197, 198, 199])
 const globalStore = useGlobalStore()
 const userTests = ref()
