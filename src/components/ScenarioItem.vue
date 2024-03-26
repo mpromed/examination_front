@@ -32,11 +32,11 @@ const clickScenario = async () => {
     display: flex;
 }
 .scenario-image{
-  height: 20vh;
+  height: 25vh;
   min-width: 20vh;
 }
 .scenario_info{
-  width: calc(33vw - 20vh);
+  width: calc(39vw - 25vh);
   display: flex;
   flex-direction: column;
 }
@@ -45,11 +45,12 @@ const clickScenario = async () => {
   padding-left: 1.8vh;
   font-family: 'Open Sans', sans-serif;
   font-weight: 700;
+  font-size: 20px;
 }
 .scenario_text{
-  min-height: 6vh;
+  min-height: 9.5vh;
   padding: 1.8vh;
-  font-size: 14px;
+  font-size: 18px;
   font-family: 'Open Sans', sans-serif;
 }
 .scenario-button{

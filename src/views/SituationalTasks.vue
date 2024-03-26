@@ -61,7 +61,7 @@ onBeforeMount(() => {
     margin-bottom: 7vh;
     text-align: left;
     font-family: 'Inter', sans-serif;
-    font-size: 18px;
+    font-size: 20px;
 }
 .tile_wrapper{
     width: 79vw;
@@ -73,7 +73,7 @@ onBeforeMount(() => {
     align-items: center;
 }
 .grid-container{
-    width: 68vw;
+    width: 74vw;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2vw;
