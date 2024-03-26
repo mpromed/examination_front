@@ -1,6 +1,8 @@
 <template lang="pug">
 .content-wrapper 
     .section-title  Результаты курсов
+    el-breadcrumb(:separator-icon="ArrowRight")
+        el-breadcrumb-item Результаты
     //- .subtitle Курсы
     div(v-for="item in globalStore.allCourses")
         RouterLink(:to="{ name: 'CourseResults'}" class="link")
@@ -11,6 +13,7 @@
 </template>
 
 <script setup>
+import { ArrowRight } from '@element-plus/icons-vue'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import ResultTable from "@/components/ResultTable.vue";
 import CourseResults from "@/views/CourseResults.vue";

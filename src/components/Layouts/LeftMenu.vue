@@ -53,7 +53,7 @@ const getCourses = async () => {
 }
 
 const mapCoursesToLinks = (courses) => {
-  console.log(courses)
+
   return courses.map((course, index) => ({
     url: `/course/${course.id}`,
     index: index,
@@ -76,7 +76,7 @@ onMounted(() => {
 })
 </script>
 
-<style scoped lang="scss">
+<style lang="scss">
 .menu-links {
   display: flex;
   flex-direction: column;
@@ -119,12 +119,16 @@ onMounted(() => {
   min-height: calc(100vh - 60px);
   background: #f9fafc;
   &__item {
+    width: 100%;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     min-height: 100px;
     border-bottom: 1px solid #c5c5c5;
+  }
+  &__item:last-child{
+    background: #f0fff4;
   }
 }
 .el-icon svg {

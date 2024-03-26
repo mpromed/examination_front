@@ -1,22 +1,26 @@
 <template lang="pug">
 .content-wrapper
     .module-header(@click="showModule = !showModule") {{moduleInfo.title}}
-    div(:class="{'disabled-wrapper': disabled}" v-show="showModule === true")
-      .tile_wrapper(:class="{'disabled-module': disabled}")
+      .right-side
+        .module-disabled(v-if="requiredModuleStatus === (0 || 1)") Пройдите предыдущий
+        el-button(type="primary" :icon="ArrowUpBold" plain v-if="showModule == true" class="header-button")
+        el-button(type="primary" :icon="ArrowDownBold" plain v-if="showModule == false" class="header-button")
+    div(:class="{'disabled-wrapper': requiredModuleStatus === (0 || 1)}" v-show="showModule === true")
+      .title_wrapper(:class="{'disabled-module': requiredModuleStatus === (0 || 1)}")
         .section-subtitle {{moduleInfo.subtitle}}
         .section-text {{moduleInfo.text_body}}
         .grid-container
-            div(v-for="item in moduleTests")
-                ScenarioItem(
-                        :image_url="item.image_url",
-                        :text="item.text",
-                        :buttonText="getButtonText(item.id)"
-                        :title="item.title"
-                        :link="item.link"
-                        :testStatus="item.status"
-                        :scenarioId="item.id"
-                        :canRetest="item.can_retest"
-                    )
+          div(v-for="(item, index) in moduleTests")
+            ScenarioItem(
+              :image_url="item.image_url",
+              :text="item.text",
+              :buttonText="getButtonText(item.id, moduleTests[index - 1]?.id)"
+              :title="item.title"
+              :link="item.link"
+              :testStatus="item.status"
+              :scenarioId="item.id"
+              :canRetest="item.can_retest"
+            )
 </template>
 
 <script setup>
@@ -25,6 +29,7 @@ import ScenarioItem from "@/components/ScenarioItem.vue"
 import {useGlobalStore} from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
 import { ref, onBeforeMount } from 'vue'
+import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import { defineProps } from 'vue'
 
 const globalStore = useGlobalStore()
@@ -36,47 +41,90 @@ const props = defineProps({
   }
 })
 
-const disabled = true
-
 const moduleTests = ref()
-const showModule = ref(false)
+const showModule = ref(true)
 const moduleInfo = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
+
 const moduleStatus = globalStore.currentCourse.statuses.module_status[props.moduleId]
+const testStatuses = globalStore.currentCourse.statuses.test_status
 
 const complitionRequiredModule = globalStore.currentCourse.course.modules.find(item => item.seq_no === moduleInfo.required_completed_module_seq_no)
 const requiredModuleStatus = ref()
 const getModuleTests = () => {
-  // let { course_connections, tests } = globalStore.currentCourse.course
 
-  moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId).module_tests.map(item => ({
+  moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
+    .module_tests
+    .sort((a, b) => a.test.test_seq_no - b.test.test_seq_no)
+    .map(item => ({ 
           image_url: item.test.image_url_1, 
           text: item.test.description,      
           title: item.test.name,         
-          link: 'https://1305a.github.io/newfront/#/game/' + item.test.id + '?is_platform=true',
+          // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
+          link: `https://averjahn.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
           id: item.test.id,
           status: globalStore.currentCourse.statuses.test_status[item.test.id]
         }));
 }
 getModuleTests()
 const getRequiredModuleStatus = () => {
-  if(complitionRequiredModule.id){
+  if(complitionRequiredModule && complitionRequiredModule.id){
     requiredModuleStatus.value = globalStore.currentCourse.statuses.module_status[complitionRequiredModule.id]
   }
 }
-const getButtonText = (index) => {
+getRequiredModuleStatus()
+const getButtonText = (index, previousIndex) => {
+  if(moduleInfo.is_tests_sequence){
 
-  if(globalStore.currentCourse.statuses.test_status)
-    switch (globalStore.currentCourse.statuses.test_status[index]) {
-      case 0:
-        return 'Начать';
+    if(previousIndex === undefined ){
+      switch (testStatuses[index]) {
+          case 0:
+            return 'Начать';
+        
+          case 1:
+            return 'Начать заново';
+        
+          case 2:
+            return 'Завершен';
+        }
+    }
+
+    switch (testStatuses[previousIndex]) {
+      case 2:
+        switch (testStatuses[index]) {
+          case 0:
+            return 'Начать';
+        
+          case 1:
+            return 'Начать заново';
+        
+          case 2:
+            return 'Завершен';
+        }
     
       case 1:
-        return 'Начать заново';
+        return 'Пройдите предыдущий';
     
-      case 2:
-        return 'Завершен';
-
+      case 0:
+        return 'Пройдите предыдущий';
+    }
+    
+  } else {
+      if(testStatuses){
+        switch (testStatuses[index]) {
+          case 0:
+            return 'Начать';
+        
+          case 1:
+            return 'Начать заново';
+        
+          case 2:
+            return 'Завершен';
+        }
+    }
   }
+
+
+    
 }
 
 </script>
@@ -88,14 +136,27 @@ const getButtonText = (index) => {
   margin-right: auto;
 }
 .module-header{
-    font-family: 'Open Sans', sans-serif;
-    font-weight: 400;
+    font-family: 'Open sans', sans-serif;
+    font-weight: 700;
+    color: black;
     display: flex;
     justify-content: space-between;
     margin-top: 4vh;
     padding: 2vh;
+    padding-left: 1.5vw;
     border: 1px solid #ebeef5;
     background: rgb(248, 248, 248);
+    font-size: 20px;
+    cursor: pointer;
+}
+.right-side{
+  display: flex;
+}
+.header-button{
+  margin-left: 1vw;
+}
+.module-disabled{
+  color: rgb(216, 0, 0);
 }
 .disabled-wrapper{
   cursor: not-allowed;
@@ -114,22 +175,20 @@ const getButtonText = (index) => {
     font-size: 26px;
 }
 .section-subtitle{
-    margin-left: 5vw;
-    width: 68vw;
-    margin-bottom: 7vh;
-    text-align: left;
-    font-family: 'Inter', sans-serif;
-    font-size: 20px;
-}
-.section-text{
-    margin-left: 1vw;
     width: 68vw;
     margin-bottom: 7vh;
     text-align: left;
     font-family: 'Inter', sans-serif;
     font-size: 18px;
 }
-.tile_wrapper{
+.section-text{
+    width: 68vw;
+    margin-bottom: 7vh;
+    text-align: left;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+}
+.title_wrapper{
     width: calc(79vw - 2px);
     border-top: 0px solid;
     border: 1px solid #ebeef5;

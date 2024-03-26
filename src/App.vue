@@ -11,6 +11,7 @@ div.wrapper
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
         iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
+        //- iframe(v-if="false" :src="globalStore.scenarioLink" class="scenario_display")
         Router-view
 </template>
 
@@ -80,7 +81,7 @@ onMounted(async () => {
 }
 .scenario_display {
   width: 89.7vw;
-  height: 78.4vh;
+  height: 93.3vh;
 }
 .close-button {
   position: absolute;

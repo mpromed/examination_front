@@ -7,8 +7,8 @@
     .scenario_text {{ text }}
     //- button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
     button(
-      :class="{'button-end': props.testStatus === 2}"
-      :disabled="props.testStatus === 2 && !props.canRetest" 
+      :class="{'button-end': (props.buttonText != 'Начать заново' && props.buttonText != 'Начать')}"
+      :disabled="(props.buttonText != 'Начать заново' && props.buttonText != 'Начать') && !props.canRetest" 
       class="scenario-button" 
       @click="clickScenario()") {{buttonText}}
 </template>
@@ -25,6 +25,7 @@ const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', '
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
   const token_uuid = response.data.data.token_uuid
+  // console.log(props.link+'&token_uuid='+ token_uuid)
   globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 

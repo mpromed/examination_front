@@ -1,5 +1,5 @@
 <template lang="pug">
-div(v-if="globalStore.currentCourse.course && !globalStore.scenarioIsOpen")
+div(v-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
   .section-title Курс {{ globalStore.currentCourse.course.title }}
   div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
       ModulePage(:moduleId="item.id")

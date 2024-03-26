@@ -59,7 +59,7 @@ const showTestTable = ref(false)
 const getResults = async () => {
   try {
     const response = await scenarious.getSingleResult(props.testInfo.id);
-    console.log(response)
+
     singleResult.value = response.data.data.filter((item) => item.body.isRight != undefined).map(item => {
       return {
         body: {
@@ -71,7 +71,6 @@ const getResults = async () => {
     })
 
     calculateAccuracy()
-    console.log(singleResult.value)
   } catch (error) {
     console.log(error);
   }
@@ -121,6 +120,11 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+.table-header{
+  margin-top: 3vh;
+  background: #fdfdfd;
+  border: 2px solid #ebeef5;
+}
 .table{
   font-family: 'Inter', sans-serif;
 }

@@ -1,13 +1,21 @@
 <template lang="pug">
-.content-wrapper 
-    .section-title  Результаты курса 
-    //- .subtitle Курсы
-    div(v-for="item in globalStore.currentCourse.tests")
-        ResultTable(:testInfo="item")
+.content-wrapper
+    .section-title Результаты курса "{{ globalStore.currentCourse.course.name }}"
+    el-breadcrumb(:separator-icon="ArrowRight")
+        el-breadcrumb-item(:to="{ path: '/Results' }") Результаты
+        el-breadcrumb-item {{ globalStore.currentCourse.course.name }}
+    div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
+        div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
+            .module-title {{ item.name }}
+                el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
+                el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
+            ModuleResults(:module_id="item.id" v-if="!item.showResults" @click.stop)
 
 </template>
 
 <script setup>
+import ModuleResults from '@/components/ModuleResults.vue'
+import { ArrowRight } from '@element-plus/icons-vue'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import ResultTable from "@/components/ResultTable.vue";
 import scenarious from '@/Services/scenarious'
@@ -16,8 +24,42 @@ import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@e
 
 const globalStore = useGlobalStore()
 
-
-onMounted(() => {
-})
+const toggleModule = (moduleId) => {
+    let module = globalStore.currentCourse.course.modules.find(m => m.id === moduleId);
+    if (module) {
+      module.showResults = !module.showResults;
+    }
+  }
 
 </script>
+<style scoped>
+.module-links{
+    font-family: 'Open Sans', sans-serif;
+    font-weight: 400;
+    display: flex;
+    flex-direction: column;
+    /* justify-content: space-between; */
+    margin-top: 4vh;
+    padding: 2vh;
+    border: 1px solid #ebeef5;
+    background: rgb(248, 248, 248);
+}
+
+.module-title{
+    text-decoration: none !important;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    color: #274470;
+    font-size: 20px;
+    margin-left: 0.5vw;
+    margin-top: 0.5vh; 
+    display: flex;
+    justify-content: space-between;
+}
+.module-button{
+    margin-right: 2vw;
+}
+.el-breadcrumb__item {
+    font-family: 'Inter', sans-serif !important;
+}
+</style>

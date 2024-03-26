@@ -17,7 +17,7 @@ const divisionName = ref()
 const getCompany = async () => {
   try {
     const response = await scenarious.getCompany();
-    console.log(response)
+
     companyName.value = response.data.data.company.name
     divisionName.value = response.data.data.company_division.name
   } catch (error) {
