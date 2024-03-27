@@ -46,7 +46,12 @@ const getCourses = async () => {
       url: '/Results',
       index: response.data.data.courses.length + 1, // Устанавливаем индекс следующим после курсов
       title: 'Мои результаты'
-    });
+    })
+    if(loginInfo.userLogin == 'test-platform-reporter'){
+    links.value.push(
+      { url: '/Admin-Results', index: 4, icon: FolderOpened, title: 'Общие результаты' }
+    )
+  }
   } catch (error) {
     console.error(error);
   }
@@ -65,14 +70,6 @@ const mapCoursesToLinks = (courses) => {
 
 onMounted(() => {
   getCourses()
-  if(loginInfo.userLogin == 'zambon-admin'){
-    links.value = [
-      { url: '/', index: 1, icon: Film, name: 'Ситуационные задачи' },
-      { url: '/Tests', index: 2, icon: Avatar, name: 'Тесты' },
-      { url: '/Results', index: 3, icon: FolderOpened, name: 'Результаты' },
-      { url: '/Admin-Results', index: 4, icon: FolderOpened, name: 'Общие результаты' }
-    ]
-  }
 })
 </script>
 
