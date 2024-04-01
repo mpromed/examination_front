@@ -37,14 +37,57 @@ const updateCourse = (id) => {
   }
 }
 
+globalStore.allCourses = [
+        {
+            "id": 15,
+            "name": "Тестовый курс",
+            "description": "Описание",
+            "is_active": true,
+            "is_public": true,
+            "specialization_id": 1,
+            "specialization_section_id": 1,
+            "style_id": 22,
+            "title": "Тестовый курс ",
+            "subtitle": "Подзаголовок",
+            "text_body": "",
+            "image_url_1": "",
+            "image_url_2": "",
+            "body": null,
+            "created_by": "admin",
+            "updated_by": "admin",
+            "created_at": "2024-03-27T11:32:24.075429Z",
+            "updated_at": "2024-03-27T12:13:09.961677Z"
+        },
+        {
+            "id": 14,
+            "name": "Скорая помощь",
+            "description": "48 сценариев Скорая помощь ",
+            "is_active": true,
+            "is_public": false,
+            "specialization_id": 1,
+            "specialization_section_id": 1,
+            "style_id": 22,
+            "title": "Скорая помощь",
+            "subtitle": "",
+            "text_body": "",
+            "image_url_1": "",
+            "image_url_2": "",
+            "body": null,
+            "created_by": "admin",
+            "updated_by": "admin",
+            "created_at": "2024-03-22T13:04:37.1929Z",
+            "updated_at": "2024-03-25T09:07:20.610928Z"
+        },
+      ]
+
 const getCourses = async () => {
   try {
-    const response = await scenarious.getCourses();
-    globalStore.allCourses = response.data.data.courses
-    links.value = mapCoursesToLinks(response.data.data.courses); // Преобразование данных курсов в ссылки
+    // const response = await scenarious.getCourses();
+    // globalStore.allCourses = response.data.data.courses
+    links.value =  mapCoursesToLinks(globalStore.allCourses); // Преобразование данных курсов в ссылки
     links.value.push({
       url: '/Results',
-      index: response.data.data.courses.length + 1, // Устанавливаем индекс следующим после курсов
+      index: globalStore.allCourses + 1, // Устанавливаем индекс следующим после курсов
       title: 'Мои результаты'
     })
     if(loginInfo.userLogin == 'test-platform-reporter'){
