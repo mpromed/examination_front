@@ -19,12 +19,16 @@ export default {
   getUserTestAnswers(login, id) {
     return api().get(`report/user-test-answers?login=${login}&test_id=${id}`)
   },
+  getGroup() {
+    return api().get(`user/groups`)
+  },
   getGroupStats() {
     return api().get(`report/group-stats`)
   },
-  getGroupUsersStats() {
-    return api().get(`report/group-users-stats`)
+  getGroupUsersStats(group_id, course_id) {
+    return api().get(`report/group-users-stats?group_id=${group_id}&course_id=${course_id}`)
   },
+
   
   
 }

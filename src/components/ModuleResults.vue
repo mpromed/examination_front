@@ -15,9 +15,11 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const globalStore = useGlobalStore()
-const props = defineProps(['module_id'])
+const props = defineProps(['module_id', 'course'])
 
-const moduleInfo = globalStore.currentCourse.course.modules.find((item) => item.id == props.module_id)
+const moduleInfo = props.course.modules.find((item) => item.id == props.module_id)
+
+// const moduleInfo = globalStore.currentCourse.course.modules.find((item) => item.id == props.module_id)
 
 </script>
 <style>

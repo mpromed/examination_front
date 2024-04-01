@@ -1,5 +1,5 @@
 <template lang="pug">
-main 
+.content-wrapper
     .section-title  Результаты
     .subtitle Тесты
     div(v-for="item in testStats1")
@@ -8,10 +8,8 @@ main
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
-            div(v-for="test in globalStore.testTitles")
-                RouterLink(:to="{ name: 'TestResults', query: { testName: test.title, testId: test.id }}" class="test-links")
-                    .links-container
-                        el-text(class="test_title") {{test.title}}
+            div(v-for="course in globalStore.allCourses")
+                AdminCourseResults(:course_id='course.id')
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
             //- .links-container(v-for="user in users")
             //-     RouterLink(:to="{ name: 'TestResults', params: { userName: user.name }}" class="menu-links")
@@ -30,6 +28,7 @@ main
 </template>
 
 <script setup>
+import AdminCourseResults from "@/components/admin/AdminCourseResults.vue";
 import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
 import ResultTable from "@/components/ResultTable.vue";
 import { RouterLink, useRouter, useRoute } from 'vue-router'
@@ -40,12 +39,14 @@ import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@e
 
 const globalStore = useGlobalStore()
 const router = useRouter()
+const groups = ref()
 const totalUsersData = ref()
 
 const testsIds = ref([0, 1])
+console.log(globalStore.allCourses)
 
 const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
-    accumulator[testId] = false;
+    accumulator[testId] = true;
   return accumulator;
 }, {})) 
 
@@ -60,7 +61,8 @@ const handleRowClick = (row) => {
 
 const getGroupUsersStats = async () => {
     try {
-      const response = await statistics.getGroupUsersStats();
+      const response = await statistics.getGroupUsersStats(groups.value[0].id, globalStore.allCourses[0].id);
+      console.log(response)
       totalUsersData.value = response.data.data.map((item, index) => ({
         index: index + 1,
         name: item.user_login,
@@ -71,18 +73,29 @@ const getGroupUsersStats = async () => {
     }
 }
 
-const testLink = [
-    { title: 'Тест 1' },
-    { title: 'Тест 2' },
-    { title: 'Тест 3' },
-    { title: 'Тест 4' }
-]
-const users = [
-    { index: 1, name: 'user 1', accuracy: '65%' },
-    { index: 2, name: 'user 2', accuracy: '43%' },
-    { index: 3, name: 'user 3', accuracy: '81%' },
-    { index: 4, name: 'user 4', accuracy: '39%' }
-]
+const getGroup = async () => {
+    try {
+      const response = await statistics.getGroup();
+      groups.value = response.data.data
+      getGroupUsersStats()
+    } catch(error){
+      console.log(error);
+    }
+}
+
+
+// const getCourses = async () => {
+//     try {
+//       const response = await statistics.getGroupUsersStats();
+//       totalUsersData.value = response.data.data.map((item, index) => ({
+//         index: index + 1,
+//         name: item.user_login,
+//         accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`
+//       }));
+//     } catch(error){
+//       console.log(error);
+//     }
+// }
 
 const testStats1 = [
     {
@@ -96,8 +109,9 @@ const testStats1 = [
 ]
 
 onBeforeMount(() => {
-  globalStore.getScenarious()
-  getGroupUsersStats()
+//   globalStore.getScenarious()
+//   getGroupUsersStats()
+    getGroup()
 })
 </script>
 
@@ -127,18 +141,7 @@ onBeforeMount(() => {
     border: 1px solid #ebeef5;
     background: rgb(248, 248, 248);
 }
-.links-container{
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
-}
-.test-links :hover{
-    background: rgb(230, 230, 230);
-}
 
-.test-links {
-    text-decoration: none;
-}
 .test_title{
     font-family: 'Inter', sans-serif;
     font-weight: 700;

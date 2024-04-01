@@ -9,7 +9,7 @@
             .module-title {{ item.name }}
                 el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
                 el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-            ModuleResults(:module_id="item.id" v-if="!item.showResults" @click.stop)
+            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" v-if="!item.showResults" @click.stop)
 
 </template>
 
@@ -32,7 +32,7 @@ const toggleModule = (moduleId) => {
   }
 
 </script>
-<style scoped>
+<style >
 .module-links{
     font-family: 'Open Sans', sans-serif;
     font-weight: 400;
