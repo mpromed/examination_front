@@ -8,14 +8,12 @@
         RouterLink(:to="{ name: 'CourseResults'}" class="link")
             div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
                 .table-title {{ item.name }}
-        //- ResultTable(:courseId="item.id")
 
 </template>
 
 <script setup>
 import { ArrowRight } from '@element-plus/icons-vue'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
-import ResultTable from "@/components/ResultTable.vue";
 import CourseResults from "@/views/CourseResults.vue";
 import scenarious from '@/Services/scenarious'
 import {useGlobalStore} from '@/stores/globalStore'

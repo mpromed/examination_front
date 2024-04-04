@@ -1,13 +1,17 @@
 <template lang="pug">
 .module-results-wrapper 
     div(v-for="item in moduleInfo.module_tests")
-        ResultTable(:testInfo="item.test")
+        UserResults(:testInfo="item.test" v-if="!props.isReporter")
+        //- TestResults(:testInfo="item.test" :course_id="props.course.id" :group_id="props.group_id" v-if="props.isReporter")
+        AdminUserResults(:testInfo="item.test" :course_id="props.course.id" :group_id="props.group_id" v-if="props.isReporter")
 
 </template>
 
 <script setup>
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
-import ResultTable from "@/components/ResultTable.vue";
+import UserResults from "@/components/UserResults.vue";
+import TestResults from "@/components/Admin/TestResults.vue";
+import AdminUserResults from "@/components/Admin/AdminUserResults.vue";
 import scenarious from '@/Services/scenarious'
 import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
@@ -15,8 +19,9 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const globalStore = useGlobalStore()
-const props = defineProps(['module_id', 'course'])
-
+// const props = defineProps(['module_id', 'course', 'isReporter'])
+const props = defineProps(['module_id', 'course', 'group_id', 'isReporter'])
+console.log(props.group_id)
 const moduleInfo = props.course.modules.find((item) => item.id == props.module_id)
 
 // const moduleInfo = globalStore.currentCourse.course.modules.find((item) => item.id == props.module_id)

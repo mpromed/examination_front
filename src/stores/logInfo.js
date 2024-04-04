@@ -11,6 +11,7 @@ export const useLoginInfo = defineStore('loginInfo', () => {
   const userName = ref("")
   const error_info = ref()
   const isError = ref(false)
+  const isReporter = ref(false)
 
   const setAuthorization = (authData) => {
     isAuth.value = authData.isAuth
@@ -34,5 +35,5 @@ export const useLoginInfo = defineStore('loginInfo', () => {
     }
   }
 
-  return { error_info, isError, serverURL, authServer, isAuth, userLogin, userName, errorHandler, setAuthorization, clearAuthorization }
+  return { isReporter, error_info, isError, serverURL, authServer, isAuth, userLogin, userName, errorHandler, setAuthorization, clearAuthorization }
 })

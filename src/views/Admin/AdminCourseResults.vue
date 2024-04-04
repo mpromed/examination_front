@@ -1,13 +1,16 @@
 <template lang="pug">
-div(v-if="course")
-    .titles-container
-        el-text(class="course-title") Курс: "{{course.title}}"    
+.content-wrapper(v-if="course")
+    .section-title Результаты курса "{{course.title}}"   
+    el-breadcrumb(:separator-icon="ArrowRight")
+        el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
+        el-breadcrumb-item(:to="{ name: 'GroupResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}") {{ route.query.group_name }}
+        el-breadcrumb-item {{course.title}}
     div(v-for="item in course.modules" :key="item.id")
         div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
             .module-title {{ item.name }}
                 el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
                 el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-            ModuleResults(:module_id="item.id" :course="course" v-if="!item.showResults" @click.stop)
+            ModuleResults(:module_id="item.id" :course="course" :isReporter="true" :group_id="route.params.group_id" v-if="!item.showResults" @click.stop)
 
 </template>
 
@@ -15,9 +18,10 @@ div(v-if="course")
 import ModuleResults from '@/components/ModuleResults.vue'
 import { ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import scenarious from '@/Services/scenarious'
+import { useRoute, useRouter } from 'vue-router';
 import { ref } from 'vue'
 
-const props = defineProps(['course_id'])
+const route = useRoute();
 
 const course = ref(false)
 
@@ -36,7 +40,9 @@ const toggleModule = (moduleId) => {
       module.showResults = !module.showResults;
     }
   }
-getCourse(props.course_id)
+
+getCourse(route.params.course_id)
+
 </script>
 <style scoped>
 .titles-container{
@@ -57,8 +63,5 @@ getCourse(props.course_id)
     color: rgb(69, 69, 69);
     text-decoration: none;
 }
-.module-links{
-    border-bottom: 4px solid #ced1d6;
-    margin: 0;
-}
+
 </style>

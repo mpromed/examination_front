@@ -1,15 +1,20 @@
 <template lang="pug">
 .content-wrapper
     .section-title  Результаты
-    .subtitle Тесты
+      //- .subtitle Тесты
+      el-breadcrumb(:separator-icon="ArrowRight")
+        el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
+        el-breadcrumb-item {{ route.query.group_name }}
     div(v-for="item in testStats1")
         div(class="table-header" @click="toggleTestTable(item.id)")
             .table-title {{ item.title }}
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
-            div(v-for="course in globalStore.allCourses")
-                AdminCourseResults(:course_id='course.id')
+          div(v-for="course in globalStore.allCourses")
+              RouterLink(:to="{ name: 'AdminCourseResults', params: { group_id: route.params.group_id, course_id: course.id }, query: { group_name: route.query.group_name }}" class="course-header")
+                el-text(class="table-title") {{ course.title }}
+                //- AdminCourseResults(:course_id='course.id')
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
             //- .links-container(v-for="user in users")
             //-     RouterLink(:to="{ name: 'TestResults', params: { userName: user.name }}" class="menu-links")
@@ -28,9 +33,7 @@
 </template>
 
 <script setup>
-import AdminCourseResults from "@/components/admin/AdminCourseResults.vue";
 import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
-import ResultTable from "@/components/ResultTable.vue";
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
@@ -38,12 +41,12 @@ import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
+const route = useRoute()
 const router = useRouter()
 const groups = ref()
 const totalUsersData = ref()
 
 const testsIds = ref([0, 1])
-console.log(globalStore.allCourses)
 
 const showTestTable = ref(testsIds.value.reduce((accumulator, testId) => {
     accumulator[testId] = true;
@@ -55,13 +58,12 @@ const toggleTestTable = (index) => {
 }
 
 const handleRowClick = (row) => {
-  // Перенаправление на другую страницу с использованием маршрутизатора
-  router.push({ name: 'UsersResults', query: { login: row.name } });
+  router.push({ name: 'AdminUsersResults', params: {group_id: route.params.group_id}, query: { login: row.name, group_name: route.query.group_name } });
 };
 
 const getGroupUsersStats = async () => {
     try {
-      const response = await statistics.getGroupUsersStats(groups.value[0].id, globalStore.allCourses[0].id);
+      const response = await statistics.getGroupUsersStats(route.params.group_id, globalStore.allCourses[0].id);
       console.log(response)
       totalUsersData.value = response.data.data.map((item, index) => ({
         index: index + 1,
@@ -140,6 +142,17 @@ onBeforeMount(() => {
     padding: 2vh;
     border: 1px solid #ebeef5;
     background: rgb(248, 248, 248);
+}
+
+.course-header{
+    display: flex;
+    justify-content: space-between;
+    padding: 2vh;
+    border: 1px solid #ebeef5;
+    background: rgb(248, 248, 248);
+}
+.course-header:hover{
+    background: rgb(214, 214, 214);
 }
 
 .test_title{
