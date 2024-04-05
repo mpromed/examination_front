@@ -9,7 +9,7 @@
                 .module-title {{ item.name }}
                     el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
                     el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-                ModuleResults(:module_id="item.id" :course="singleCourse.course" :isReporter="true" :group_id="props.group_id" v-if="!item.showResults" @click.stop)
+                ModuleResults(:module_id="item.id" :course="singleCourse.course" :isReporter="true" :group_id="props.group_id" :login="props.login" v-if="!item.showResults" @click.stop)
     //- div(v-for="item in userTests")
     //-     div(class="table-header" @click="toggleTestTable(item.index)")
     //-         .table-title {{ item.title }} Верных ответов: {{ item.accuracy }}
@@ -65,6 +65,13 @@ const showTestTable =ref([false, false, false, false])
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
+const toggleModule = (moduleId) => {
+  // console.log(singleCourse)
+    let module = singleCourse.value.course.modules.find(m => m.id === moduleId);
+    if (module) {
+      module.showResults = !module.showResults;
+    }
+  }
 
 const getCourse = async (id) => {
   try {

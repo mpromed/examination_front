@@ -1,11 +1,11 @@
 <template lang="pug">
 .content-wrapper
     div(v-for="item in userTests")
-        div(class="table-header" @click="toggleTestTable(item.index)")
+        div(class="table-header" @click="showTestTable = !showTestTable")
             .table-title {{ item.title }} Верных ответов: {{ item.accuracy }}
             el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.index] == true")
             el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.index] == false")
-        div( class="content-block-transition")
+        div(v-show="showTestTable" class="content-block-transition")
           el-table(
                 :data="item.table"
                 :default-sort="{ prop: 'index', order: 'ascending'}"
@@ -48,12 +48,8 @@ console.log(props.login)
 const singleCourse = ref(false)
 const globalStore = useGlobalStore()
 const userTests = ref()
-const showTestTable =ref([false, false, false, false])
+const showTestTable =ref(false)
 
-// const showTestTable = ref()
-const toggleTestTable = (index) => {
-    showTestTable.value[index] = !showTestTable.value[index]
-}
 
 const getCourse = async (id) => {
     try {
@@ -68,6 +64,7 @@ getCourse(props.course_id)
 const getUserTests = async () => {
     try {
         const response = await statistics.getUserTests(props.group_id, props.course_id, props.login);
+
         if(Array.isArray(response.data.data)){
             for (const item of response.data.data) {
                 let userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, item.test_id, props.login);
@@ -79,15 +76,24 @@ const getUserTests = async () => {
             accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
             table: item.table 
             }));
-            userTests.value = userTests.value.filter(obj2 => {
-            const correspondingObj = globalStore.testTitles.find(obj1 => obj1.id === obj2.test_id);
-            if (correspondingObj) {
-                obj2.title = correspondingObj.title;
-                return true;
-            }
-            return false;
-            });
+            // userTests.value = userTests.value.filter(obj2 => {
+            // const correspondingObj = globalStore.testTitles.find(obj1 => obj1.id === obj2.test_id);
+            // if (correspondingObj) {
+            //     obj2.title = correspondingObj.title;
+            //     return true;
+            // }
+            // return false;
+            // });
+            
         }
+        // userTests.value = response.data.data.map((item, index) => ({
+        //     index: index,
+        //     test_id: item.test_id,
+        //     accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
+        //     table: item.table 
+        //     }));
+        console.log("userTests: ")
+        console.log(userTests.value)
     } catch(error){
         console.log(error);
     }
