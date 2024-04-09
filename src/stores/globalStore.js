@@ -2,6 +2,7 @@ import { ref, onMounted } from 'vue'
 import { defineStore } from 'pinia'
 import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
+import { EventBus } from '@/Services/eventBus'
 
 export const useGlobalStore = defineStore('globalStore', () => {
 
@@ -18,7 +19,22 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const allCourses = ref()
   const currentCourse = ref()
   const currentModuleTests = ref()
+  const getScenarious = async () => {
+    try {
+      const response = await scenarious.getScenarious();
 
+      testTitles.value = response.data.data.filter(item => item.id < 200).map(item => ({    
+        title: item.name, 
+        id: item.id        
+      }));
+    } catch (error) {
+      if(error.response.status == 403 || error.response.status == 401){
+        loginInfo.isAuth = false
+      }
+      //TODO Сделать 404 страницу для обработки ошибок
+      console.log(error);
+    }
+  }
   const getCourse = async (id) => {
     try {
       currentCourseId.value = id
@@ -45,9 +61,11 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const closeScenario = () => {
     scenarioIsOpen.value = false
-    getCourse(currentCourseId.value)
+    getCourse(currentCourseId.value).finally(() => {
+      EventBus.emit('close-scenario');
+    });
   }
     
 
-  return { allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, openScenario, closeScenario }
+  return { allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getScenarious, openScenario, closeScenario }
 })

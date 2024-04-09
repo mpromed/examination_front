@@ -26,9 +26,10 @@ if(loginInfo.userName){
 
 
 const logOut = () => {
-loginInfo.clearAuthorization()
-localStorage.removeItem('login')
-localStorage.removeItem('name')
+    loginInfo.clearAuthorization()
+    localStorage.removeItem('login')
+    localStorage.removeItem('name')
+    localStorage.removeItem('token')
 }
 </script>
 
@@ -50,13 +51,14 @@ localStorage.removeItem('name')
 }
 .avatar-exit {
     display: flex;
+    justify-self: end;
     justify-content: space-between;
-    width: 15vw;
+    min-width: 18vw;
     height: 6vh;
     background: rgb(172, 208, 255);
     border-radius: 25px;
     margin-top: 28px;
-    margin-left: 29vw !important;
+    margin-left: 24vw !important;
 }
 .avatar{
     margin-bottom: 6px;

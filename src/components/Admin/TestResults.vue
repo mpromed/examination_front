@@ -1,9 +1,11 @@
 <template lang="pug">
 main
-    div(class="table-header" @click="showUsers = !showUsers")
+    div(class="table-header" @click="showUsers = !showUsers" v-if="usersData")
         .table-title {{ props.testInfo.name }}
         el-button(type="primary" :icon="Minus" plain v-if="showUsers == true")
         el-button(type="primary" :icon="Plus" plain v-if="showUsers == false")
+    div(class="table-header" @click="showUsers = !showUsers" v-if="!usersData")
+      .table-title {{ props.testInfo.name }} Нет данных
     div( class="content-block-transition")
 
             //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
@@ -43,22 +45,20 @@ import { defineProps } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
 const props = defineProps({
-    group_id: {
-        type: Number,
-        required: true
-    },
-    testInfo: {
+  group_id: {
+    type: Number,
+    required: true
+  },
+  testInfo: {
     type: Object,
     required: true
-    },
-    course_id: {
-        type: Number,
-        required: true
-    }
+  },
+  course_id: {
+    type: Number,
+    required: true
+  }
 })
 
-// console.log(props.testInfo)
-// console.log(props.group_id)
 
 const globalStore = useGlobalStore()
 const summary = ref(0)
@@ -70,7 +70,7 @@ const showUsers = ref(false)
 const showUserTable = ref(false)
 
 const groups = ref()
-const usersData = ref([])
+const usersData = ref(false)
 const userNumber = 1
 
 const toggleUserTable = (index) => {
@@ -90,24 +90,23 @@ const getGroup = async () => {
 const getTestUsers = async () => {
   try {
     const response = await statistics.getTestUsers(props.group_id, props.course_id, props.testInfo.id);
-    console.log(response)
+
     if(Array.isArray(response.data.data)){
-        for (const item of response.data.data) {
+      for (const item of response.data.data) {
         const userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, item.user_login);
-        console.log(userQuestions)
+
         item.table = sortTableData(userQuestions.data.data)
-        }
-        usersData.value = response.data.data.map((item, index) => ({
+      }
+      usersData.value = response.data.data.map((item, index) => ({
         index: index,
         name: item.user_login,
         accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
         table: item.table 
-        }));
-        showUserTable.value = usersData.value.map(() => {
-        return false
-        }, {})
+      }));
+      showUserTable.value = usersData.value.map(() => {
+      return false
+      }, {})
         showUsers.value = true
-        console.log(usersData.value)
     }
   } catch(error){
     console.log(error);

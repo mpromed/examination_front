@@ -2,11 +2,11 @@
 div.wrapper
   LoginModal(v-if="!loginInfo.isAuth")
   el-container(v-if="loginInfo.isAuth")
-    el-header(class="header")
+    el-header(class="header" v-if="!globalStore.scenarioIsOpen")
       TopHeader(@click="closeScenarioDisplay")
-    CompanyInfo
+    CompanyInfo(v-if="!globalStore.scenarioIsOpen")
     el-container
-      LeftMenu(@click="closeScenarioDisplay")
+      LeftMenu(@click="closeScenarioDisplay" v-if="!globalStore.scenarioIsOpen")
       el-main
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
@@ -80,12 +80,12 @@ onMounted(async () => {
   font-family: sans-serif;
 }
 .scenario_display {
-  width: 89.7vw;
-  height: 93.3vh;
+  width: 100vw;
+  height: 100vh;
 }
 .close-button {
   position: absolute;
-  top: 23.5vh;
+  top: 25px;
   right: 25px;
 }
 .title {

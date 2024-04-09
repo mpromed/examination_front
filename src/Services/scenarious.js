@@ -13,6 +13,9 @@ export default {
   getCourses() {
     return api().get(`user/courses`)
   },
+  getGroupCourses(id) {
+    return api().get(`user/courses?group_id=${id}`)
+  },
   getCourse(id) {
     return api().get(`user/course/${id}`)
   },

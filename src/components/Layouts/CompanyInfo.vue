@@ -1,7 +1,7 @@
 <template lang="pug">
 .company_wrapper
     el-text(class="my-course" :class='{"my-course-short": globalStore.scenarioIsOpen}') Мои курсы
-    .company-name {{ companyName + ' | ' + divisionName}}
+    .company-name(v-if="companyName") {{ companyName + ' | ' + divisionName}}
     
 </template>
 
@@ -12,7 +12,7 @@ import {useGlobalStore} from '@/stores/globalStore'
 
 const globalStore = useGlobalStore()
 
-const companyName = ref()
+const companyName = ref(false)
 const divisionName = ref()
 const getCompany = async () => {
   try {

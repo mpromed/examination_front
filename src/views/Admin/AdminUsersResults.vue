@@ -7,8 +7,9 @@
         el-breadcrumb-item(:to="{ name: 'GroupResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}") {{ route.query.group_name }}
         el-breadcrumb-item {{route.query.login}}
     div(v-for="course in globalStore.allCourses")
-        .module-title {{ course.name }}
-        UserCourseResults(:group_id="route.params.group_id" :course_id="course.id" :login="route.query.login")
+        .course-wrapper 
+            .module-title {{ course.name }}
+            UserCourseResults(:group_id="route.params.group_id" :course_id="course.id" :login="route.query.login")
         //- div(v-for="item in course.modules" :key="item.id")
         //-     div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
         //-         .module-title {{ item.name }}
@@ -56,3 +57,10 @@ const toggleTestTable = (index) => {
 }
 
 </script>
+<style scoped>
+.course-wrapper {
+    background: rgb(248, 248, 248);
+    padding: 2vh;
+    margin-top: 4vh;
+}
+</style>

@@ -1,5 +1,5 @@
 <template lang="pug">
-.item_wrapper
+div(class="item_wrapper" :class="{'item-wrapper-end': (props.buttonText == 'Завершен')}")
   img(:src="image_url" alt="Scenario Image" class="scenario-image")
   //- .scenario-image
   .scenario_info 
@@ -7,8 +7,8 @@
     .scenario_text {{ text }}
     //- button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
     button(
-      :class="{'button-end': (props.buttonText != 'Начать заново' && props.buttonText != 'Начать')}"
-      :disabled="(props.buttonText != 'Начать заново' && props.buttonText != 'Начать') && !props.canRetest" 
+      :class="{'button-end': (props.buttonText == 'Завершен'), 'button-not-avaliable': (props.buttonText == 'Пройдите предыдущий')}"
+      :disabled="(props.buttonText != 'Начать заново' && props.buttonText != 'Начать') && !props.can_retest" 
       class="scenario-button" 
       @click="clickScenario()") {{buttonText}}
 </template>
@@ -20,8 +20,7 @@ import scenarious from '@/Services/scenarious'
 
 const globalStore = useGlobalStore()
 
-const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus', 'canRetest'])
-
+const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus', 'can_retest'])
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
   const token_uuid = response.data.data.token_uuid
@@ -35,6 +34,9 @@ const clickScenario = async () => {
 .item_wrapper {
     background: $light-blue;
     display: flex;
+}
+.item-wrapper-end{
+  background: #EDFEE5;
 }
 .scenario-image{
   height: 20vh;
@@ -71,6 +73,10 @@ const clickScenario = async () => {
   color: #F0F6FF;
 }
 .button-end{
+  cursor: default;
+  background: #00532D;
+}
+.button-not-avaliable{
   cursor: default;
   background: #44546b;
 }

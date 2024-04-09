@@ -14,12 +14,12 @@
             ScenarioItem(
               :image_url="item.image_url",
               :text="item.text",
-              :buttonText="getButtonText(item.id, moduleTests[index - 1]?.id)"
+              :buttonText="item.buttonText"
               :title="item.title"
               :link="item.link"
               :testStatus="item.status"
               :scenarioId="item.id"
-              :canRetest="item.can_retest"
+              :can_retest="moduleInfo.can_retest"
             )
 </template>
 
@@ -28,14 +28,27 @@ import { useRoute } from 'vue-router'
 import ScenarioItem from "@/components/ScenarioItem.vue"
 import {useGlobalStore} from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
+import statistics from '@/Services/statistics'
 import { ref, onBeforeMount } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import { defineProps } from 'vue'
+import { EventBus } from '@/Services/eventBus'
+
+EventBus.on('close-scenario', () => {
+  getModuleTests()
+  getRequiredModuleStatus()
+  addButtonTextToModuleTests(moduleTests.value)
+});
+
 
 const globalStore = useGlobalStore()
 
 const props = defineProps({
   moduleId: {
+    type: Number,
+    required: true
+  },
+  group_id: {
     type: Number,
     required: true
   }
@@ -51,81 +64,103 @@ const testStatuses = globalStore.currentCourse.statuses.test_status
 const complitionRequiredModule = globalStore.currentCourse.course.modules.find(item => item.seq_no === moduleInfo.required_completed_module_seq_no)
 const requiredModuleStatus = ref()
 const getModuleTests = () => {
-
   moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
     .module_tests
     .sort((a, b) => a.test.test_seq_no - b.test.test_seq_no)
     .map(item => ({ 
           image_url: item.test.image_url_1, 
-          text: item.test.description,      
+          text: item.test.text_body,      
           title: item.test.name,         
           // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
-          link: `https://averjahn.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
+          link: `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
           id: item.test.id,
           status: globalStore.currentCourse.statuses.test_status[item.test.id]
         }));
 }
-getModuleTests()
 const getRequiredModuleStatus = () => {
   if(complitionRequiredModule && complitionRequiredModule.id){
     requiredModuleStatus.value = globalStore.currentCourse.statuses.module_status[complitionRequiredModule.id]
   }
 }
+getModuleTests()
 getRequiredModuleStatus()
-const getButtonText = (index, previousIndex) => {
-  if(moduleInfo.is_tests_sequence){
 
-    if(previousIndex === undefined ){
-      switch (testStatuses[index]) {
-          case 0:
-            return 'Начать';
-        
-          case 1:
-            return 'Начать заново';
-        
-          case 2:
-            return 'Завершен';
-        }
-    }
-
-    switch (testStatuses[previousIndex]) {
-      case 2:
-        switch (testStatuses[index]) {
-          case 0:
-            return 'Начать';
-        
-          case 1:
-            return 'Начать заново';
-        
-          case 2:
-            return 'Завершен';
-        }
-    
-      case 1:
-        return 'Пройдите предыдущий';
-    
-      case 0:
-        return 'Пройдите предыдущий';
-    }
-    
-  } else {
-      if(testStatuses){
-        switch (testStatuses[index]) {
-          case 0:
-            return 'Начать';
-        
-          case 1:
-            return 'Начать заново';
-        
-          case 2:
-            return 'Завершен';
-        }
-    }
+const getButtonText = (status) => {
+  switch(status) {
+    case 0: return 'Начать';
+    case 1: return 'Начать заново';
+    case 2: return 'Завершен';
+    default: return 'Статус неопределен';
   }
+};
 
+const addButtonTextToModuleTests = (moduleTests) => {
+  moduleTests.forEach((test, index) => {
+    if(moduleInfo.is_tests_sequence){
+      test.buttonText = (index === 0 || moduleTests[index - 1].status === 2) 
+        ? getButtonText(test.status) 
+        : 'Пройдите предыдущий'
+    } else {
+      test.buttonText = getButtonText(test.status)
+        
+    }
+  });
+};
 
+// Теперь, когда функция определена, вы можете вызвать её для вашего списка тестов:
+addButtonTextToModuleTests(moduleTests.value)
+
+// const getButtonText = (index, previousIndex) => {
+//   if(moduleInfo.is_tests_sequence){
+
+//     if(previousIndex === undefined ){
+//       switch (testStatuses[index]) {
+//           case 0:
+//             return 'Начать';
+        
+//           case 1:
+//             return 'Начать заново';
+        
+//           case 2:
+//             return 'Завершен';
+//         }
+//     }
+
+//     switch (testStatuses[previousIndex]) {
+//       case 2:
+//         switch (testStatuses[index]) {
+//           case 0:
+//             return 'Начать';
+        
+//           case 1:
+//             return 'Начать заново';
+        
+//           case 2:
+//             return 'Завершен';
+//         }
     
-}
+//       case 1:
+//         return 'Пройдите предыдущий';
+    
+//       case 0:
+//         return 'Пройдите предыдущий';
+//     }
+    
+//   } else {
+//       if(testStatuses){
+//         switch (testStatuses[index]) {
+//           case 0:
+//             return 'Начать';
+        
+//           case 1:
+//             return 'Начать заново';
+        
+//           case 2:
+//             return 'Завершен';
+//         }
+//     }
+//   }
+// }
 
 </script>
 

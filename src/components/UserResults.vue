@@ -1,9 +1,11 @@
 <template lang="pug">
 main
-  div(class="table-header" @click="showTestTable = !showTestTable")
+  div(class="table-header" @click="showTestTable = !showTestTable" v-if="singleResult")
       .table-title {{ props.testInfo.name }}
       el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
       el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
+  div(class="table-header" @click="showTestTable = !showTestTable" v-if="!singleResult")
+    .table-title {{ props.testInfo.name }} Нет данных
   div( class="content-block-transition")
 
 //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
@@ -18,7 +20,7 @@ el-table(
   v-if="singleResult && showTestTable"
 )
   //- el-table-column(prop="id" label="№" sortable width="65")
-  el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
+  el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="80")
   el-table-column(label="Ответ" sortable min-width="80")
       template(#default="scope")
         div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
@@ -31,59 +33,46 @@ import scenarious from '@/Services/scenarious'
 import { useGlobalStore } from '@/stores/globalStore'
 import { defineProps } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import statistics from '../Services/statistics'
 
 const props = defineProps({
   testInfo: {
     type: Object,
     required: true
-  }
+  },
+  group_id: {
+    type: Number,
+    required: true
+  },
+
 })
 
 const globalStore = useGlobalStore()
 const summary = ref(0)
 const singleResult = ref(false)
-const scenarioStatus = ref()
-const singleCourse = ref(false)
 const showTestTable = ref(false)
-
-// const getCourse = async () => {
-//   try {
-//       const response = await scenarious.getCourse(props.testid)
-//       singleCourse.value = response.data.data
-//       console.log(singleCourse.value)
-//     } catch (error) {
-//       console.error(error);
-//     }
-// }
 
 const getResults = async () => {
   try {
-    const response = await scenarious.getSingleResult(props.testInfo.id);
-
-    singleResult.value = response.data.data.filter((item) => item.body.isRight != undefined).map(item => {
-      return {
-        body: {
-          ...item.body,
-          isRight: item.body.isRight === true ? 'Верно' : 'Неверно',
-          answersFormatted: formatAnswers(item.body.answers)
-        }
-      };
-    })
-
+    const response = await statistics.getUserStatistics(props.group_id, globalStore.currentCourse.course.id, props.testInfo.id);
+    console.log(response)
+    if(Array.isArray(response.data.data)){
+      singleResult.value = response.data.data.filter((item) => item.body.isRight != undefined).map(item => {
+        return {
+          body: {
+            ...item.body,
+            question_text: item.body.question_text,
+            isRight: item.body.isRight === true ? 'Верно' : 'Неверно',
+            answersFormatted: formatAnswers(item.body.answers)
+          }
+        };
+      })
+    }
+    console.log(singleResult.value)
+    if(singleResult.value.length == 0){
+      singleResult.value = false
+    }
     calculateAccuracy()
-  } catch (error) {
-    console.log(error);
-  }
-}
-
-
-const getStatus = async () => {
-  try {
-    const status = {
-      "test_ids": [props.scenarioId]
-    };
-    const response = await scenarious.getStatuses(status);
-    scenarioStatus.value = response.data.data.test_status
   } catch (error) {
     console.log(error);
   }
@@ -115,7 +104,6 @@ const formatAnswers = (answers) => {
 
 onMounted(() => {
   getResults()
-  // getCourse()
 })
 </script>
 

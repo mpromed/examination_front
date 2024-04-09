@@ -29,7 +29,6 @@ const getCourse = async (id) => {
     try {
         const response = await scenarious.getCourse(id)
         course.value = response.data.data.course
-        console.log(course.value)
     } catch (error) {
         
     }

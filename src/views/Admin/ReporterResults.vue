@@ -1,6 +1,6 @@
 <template lang="pug">
 .content-wrapper
-    .section-title  Результаты групп
+    .section-title  Выберите группу пользователей для просмотра их статистики
         //- .subtitle Группы
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Общие результаты

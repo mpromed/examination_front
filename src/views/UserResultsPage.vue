@@ -1,11 +1,11 @@
 <template lang="pug">
 .content-wrapper 
-    .section-title  Результаты курсов
+    .section-title  Выберите курс
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Результаты
     //- .subtitle Курсы
-    div(v-for="item in globalStore.allCourses")
-        RouterLink(:to="{ name: 'CourseResults'}" class="link")
+    div(v-for="item in globalStore.allCourses" v-if="groups")
+        RouterLink(:to="{ name: 'CourseResults', params: { group_id: groups.id }}" class="link")
             div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
                 .table-title {{ item.name }}
 
@@ -15,18 +15,28 @@
 import { ArrowRight } from '@element-plus/icons-vue'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import CourseResults from "@/views/CourseResults.vue";
-import scenarious from '@/Services/scenarious'
+import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
-
+const groups = ref()
 
 const toggleTestTable = (index) => {
     showTestTable.value[index] = !showTestTable.value[index]
 }
+
+const getGroup = async () => {
+    try {
+        const response = await statistics.getGroup();
+        groups.value = response.data.data[0]
+    } catch(error){
+        console.log(error);
+    }
+}
+
 onMounted(() => {
-    
+    getGroup()
 })
 
 </script>

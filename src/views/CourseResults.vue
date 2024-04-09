@@ -9,20 +9,22 @@
             .module-title {{ item.name }}
                 el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
                 el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="null" v-if="!item.showResults" @click.stop)
+            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="route.params.group_id" v-if="!item.showResults" @click.stop)
 
 </template>
 
 <script setup>
 import ModuleResults from '@/components/ModuleResults.vue'
 import { ArrowRight } from '@element-plus/icons-vue'
+import { useRoute } from 'vue-router'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import scenarious from '@/Services/scenarious'
 import {useGlobalStore} from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 
+const route = useRoute()
 const globalStore = useGlobalStore()
-
+console.log(route.params.group_id)
 const toggleModule = (moduleId) => {
     let module = globalStore.currentCourse.course.modules.find(m => m.id === moduleId);
     if (module) {

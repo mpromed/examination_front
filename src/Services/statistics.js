@@ -13,14 +13,17 @@ export default {
   getUserTests(group_id, course_id, login) {
     return api().get(`report/user-tests?group_id=${group_id}&course_id=${course_id}&login=${login}`)
   },
-  getUserTest(login, id) {
-    return api().get(`report/user-test?login=${login}&test_id=${id}`)
+  getUserTest(group_id, course_id, id, login) {
+    return api().get(`report/user-test?group_id=${group_id}&course_id=${course_id}&test_id=${id}&login=${login}`)
   },
   getUserTestAnswers(group_id, course_id, test_id, login) {
     return api().get(`report/user-test-answers?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}&login=${login}`)
   },
   getGroup() {
     return api().get(`user/groups`)
+  },
+  getUserStatistics(group_id, course_id, test_id) {
+    return api().get(`user/answers?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}`)
   },
   getGroupStats() {
     return api().get(`report/group-stats`)

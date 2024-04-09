@@ -1,11 +1,17 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ElMessage, ElMessageBox  } from 'element-plus';
+import {useGlobalStore} from '@/stores/globalStore'
 
 export const useLoginInfo = defineStore('loginInfo', () => {
 
-  const serverURL = "https://dev1.med-game.ru/api/v1"
-  const authServer = "https://dev1.med-game.ru"
+  // const serverURL = "https://dev1.med-game.ru/api/v1"
+  // const authServer = "https://dev1.med-game.ru"
+
+  const serverURL = "https://tech2.med-game.ru/api/v1"
+  const authServer = "https://tech2.med-game.ru"
+
+  const globalStore = useGlobalStore();
   const isAuth = ref(false)
   const userLogin = ref("")
   const userName = ref("")
@@ -21,7 +27,18 @@ export const useLoginInfo = defineStore('loginInfo', () => {
 
   const clearAuthorization = () => {
     isAuth.value = false
+    userLogin.value = ""
     userName.value = ""
+    isReporter.value = false
+
+    globalStore.allCourses = null
+    globalStore.currentCourse = null
+    globalStore.currentModuleTests = null
+    globalStore.testTitles = []
+    globalStore.scenarioLink = ""
+    globalStore.testStatuses = null
+    globalStore.scenarioIsOpen = false
+    globalStore.currentCourseId = null
   }
 
   const errorHandler = (error) => {

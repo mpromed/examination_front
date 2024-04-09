@@ -54,7 +54,6 @@ const props = defineProps({
     required: true
   }
 })
-console.log(props.login)
 
 const singleCourse = ref(false)
 const globalStore = useGlobalStore()
@@ -77,7 +76,6 @@ const getCourse = async (id) => {
   try {
       const response = await scenarious.getCourse(id)
       singleCourse.value = response.data.data
-      console.log(singleCourse.value)
     } catch (error) {
       console.error(error);
     }
@@ -137,3 +135,9 @@ const formatAnswers = (answers) => {
     }
 };
 </script>
+<style scoped>
+.module-links{
+    width: 74vw !important;
+    background: rgb(243, 243, 243) !important;
+}
+</style>

@@ -42,6 +42,7 @@
             userName: authData.data.data.name,
           }
         )
+        console.log(authData.data.data.token.auth_token)
         localStorage.setItem('token', authData.data.data.token.auth_token)
         setAuthorizationHeader(authData.data.data.token.auth_token)
       })

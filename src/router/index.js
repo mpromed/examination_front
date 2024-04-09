@@ -45,7 +45,7 @@ const router = createRouter({
       props: true
     },
     {
-      path: '/CourseResults',
+      path: '/CourseResults/:group_id',
       name: 'CourseResults',
       component: CourseResults,
       props: true
