@@ -4,9 +4,13 @@ import UserResultsPage from '@/views/UserResultsPage.vue'
 import GroupResults from '@/views/Admin/GroupResults.vue'
 import AdminUsersResults from '@/views/Admin/AdminUsersResults.vue'
 import CoursePage from '@/views/CoursePage.vue'
+import MobileMenu from '@/views/MobileMenu.vue'
+import UserInfo from '@/views/UserInfo.vue'
 import CourseResults from '@/views/CourseResults.vue'
 import ReporterResults from '@/views/Admin/ReporterResults.vue'
 import AdminCourseResults from "@/views/Admin/AdminCourseResults.vue";
+import AdminDivisions from "@/views/Admin/AdminDivisions.vue";
+import DivisionResults from "@/views/Admin/DivisionResults.vue";
 
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
@@ -22,10 +26,26 @@ const router = createRouter({
       component: UserResultsPage
     },
     {
+      path: '/MobileMenu',
+      name: 'MobileMenu',
+      component: MobileMenu
+    },
+    {
+      path: '/UserInfo',
+      name: 'UserInfo',
+      component: UserInfo
+    },
+    {
       path: '/GroupResults/:group_id',
       name: 'GroupResults',
       component: GroupResults,
       props: route => ({ ...route.params, group_name: route.params.group_name })
+    },
+    {
+      path: '/DivisionResults/:division_id/group/:group_id',
+      name: 'DivisionResults',
+      component: DivisionResults,
+      props: route => ({ ...route.params, division_name: route.params.division_name })
     },
     {
       path: '/ReporterResults',
@@ -33,7 +53,13 @@ const router = createRouter({
       component: ReporterResults
     },
     {
-      path: '//GroupResults/:group_id/AdminUsersResults',
+      path: '/AdminDivisions/group/:group_id',
+      name: 'AdminDivisions',
+      component: AdminDivisions,
+      props: route => ({ ...route.params, group_name: route.params.group_name })
+    },
+    {
+      path: '/DivisionResults/:division_id/group/:group_id/AdminUsersResults',
       name: 'AdminUsersResults',
       component: AdminUsersResults,
       props: true
@@ -51,7 +77,7 @@ const router = createRouter({
       props: true
     },
     {
-      path: '/GroupResults/:group_id/AdminCourseResults/:course_id',
+      path: '/DivisionResults/:division_id/group/:group_id/AdminCourseResults/:course_id',
       name: 'AdminCourseResults',
       component: AdminCourseResults,
       props: true

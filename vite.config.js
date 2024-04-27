@@ -10,7 +10,7 @@ export default defineConfig({
     preprocessorOptions: {
       scss: {
         additionalData: `
-          @import "./src/styles/variables.scss";
+          @import "./src/styles/mobile.scss";
         `
       }
     }

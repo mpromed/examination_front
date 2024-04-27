@@ -5,10 +5,10 @@
         .module-disabled(v-if="requiredModuleStatus === (0 || 1)") Пройдите предыдущий
         el-button(type="primary" :icon="ArrowUpBold" plain v-if="showModule == true" class="header-button")
         el-button(type="primary" :icon="ArrowDownBold" plain v-if="showModule == false" class="header-button")
-    div(:class="{'disabled-wrapper': requiredModuleStatus === (0 || 1)}" v-show="showModule === true")
+    div(:class="{'disabled-wrapper': requiredModuleStatus === (0 || 1)}" v-show="showModule == true")
       .title_wrapper(:class="{'disabled-module': requiredModuleStatus === (0 || 1)}")
-        .section-subtitle {{moduleInfo.subtitle}}
-        .section-text {{moduleInfo.text_body}}
+        .section-subtitle(v-if="moduleInfo.subtitle") {{moduleInfo.subtitle}}
+        .section-text(v-if="moduleInfo.text_body") {{moduleInfo.text_body}}
         .grid-container
           div(v-for="(item, index) in moduleTests")
             ScenarioItem(
@@ -55,7 +55,7 @@ const props = defineProps({
 })
 
 const moduleTests = ref()
-const showModule = ref(true)
+const showModule = ref(globalStore.isMobile ? false : true);
 const moduleInfo = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
 
 const moduleStatus = globalStore.currentCourse.statuses.module_status[props.moduleId]
@@ -63,27 +63,6 @@ const testStatuses = globalStore.currentCourse.statuses.test_status
 
 const complitionRequiredModule = globalStore.currentCourse.course.modules.find(item => item.seq_no === moduleInfo.required_completed_module_seq_no)
 const requiredModuleStatus = ref()
-const getModuleTests = () => {
-  moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
-    .module_tests
-    .sort((a, b) => a.test.test_seq_no - b.test.test_seq_no)
-    .map(item => ({ 
-          image_url: item.test.image_url_1, 
-          text: item.test.text_body,      
-          title: item.test.name,         
-          // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
-          link: `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
-          id: item.test.id,
-          status: globalStore.currentCourse.statuses.test_status[item.test.id]
-        }));
-}
-const getRequiredModuleStatus = () => {
-  if(complitionRequiredModule && complitionRequiredModule.id){
-    requiredModuleStatus.value = globalStore.currentCourse.statuses.module_status[complitionRequiredModule.id]
-  }
-}
-getModuleTests()
-getRequiredModuleStatus()
 
 const getButtonText = (status) => {
   switch(status) {
@@ -95,20 +74,44 @@ const getButtonText = (status) => {
 };
 
 const addButtonTextToModuleTests = (moduleTests) => {
-  moduleTests.forEach((test, index) => {
-    if(moduleInfo.is_tests_sequence){
-      test.buttonText = (index === 0 || moduleTests[index - 1].status === 2) 
-        ? getButtonText(test.status) 
-        : 'Пройдите предыдущий'
-    } else {
-      test.buttonText = getButtonText(test.status)
-        
-    }
-  });
+  if(Array.isArray(moduleTests))
+    moduleTests.forEach((test, index) => {
+      if(moduleInfo.is_tests_sequence){
+        test.buttonText = (index === 0 || moduleTests[index - 1].status === 2) 
+          ? getButtonText(test.status) 
+          : 'Пройдите предыдущий'
+      } else {
+        test.buttonText = getButtonText(test.status)
+          
+      }
+    });
 };
 
-// Теперь, когда функция определена, вы можете вызвать её для вашего списка тестов:
-addButtonTextToModuleTests(moduleTests.value)
+const getModuleTests = () => {
+  if(props.group_id != undefined){
+    moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
+      .module_tests
+      .sort((a, b) => a.test.test_seq_no - b.test.test_seq_no)
+      .map(item => ({ 
+            image_url: item.test.image_url_1, 
+            text: item.test.text_body,      
+            title: item.test.name,         
+            // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
+            link: `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
+            id: item.test.id,
+            status: globalStore.currentCourse.statuses.test_status[item.test.id]
+          }))
+    addButtonTextToModuleTests(moduleTests.value)
+  }
+}
+const getRequiredModuleStatus = () => {
+  if(complitionRequiredModule && complitionRequiredModule.id){
+    requiredModuleStatus.value = globalStore.currentCourse.statuses.module_status[complitionRequiredModule.id]
+  }
+}
+getModuleTests()
+getRequiredModuleStatus()
+
 
 // const getButtonText = (index, previousIndex) => {
 //   if(moduleInfo.is_tests_sequence){
@@ -211,14 +214,14 @@ addButtonTextToModuleTests(moduleTests.value)
 }
 .section-subtitle{
     width: 68vw;
-    margin-bottom: 7vh;
+    padding-bottom: 7vh;
     text-align: left;
     font-family: 'Inter', sans-serif;
     font-size: 18px;
 }
 .section-text{
     width: 68vw;
-    margin-bottom: 7vh;
+    padding-bottom: 7vh;
     text-align: left;
     font-family: 'Inter', sans-serif;
     font-size: 16px;

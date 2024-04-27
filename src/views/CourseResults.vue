@@ -1,15 +1,24 @@
 <template lang="pug">
-.content-wrapper
-    .section-title Результаты курса "{{ globalStore.currentCourse.course.name }}"
-    el-breadcrumb(:separator-icon="ArrowRight")
-        el-breadcrumb-item(:to="{ path: '/Results' }") Результаты
-        el-breadcrumb-item {{ globalStore.currentCourse.course.name }}
+.results-wrapper
+    .desktop-results(v-if="!globalStore.isMobile")
+        .section-title Результаты курса "{{ globalStore.currentCourse.course.name }}"
+        el-breadcrumb(:separator-icon="ArrowRight")
+            el-breadcrumb-item(:to="{ path: '/Results' }") Результаты
+            el-breadcrumb-item {{ globalStore.currentCourse.course.name }}
+    .mobile-results(v-if="globalStore.isMobile")
+        .results-info
+            .my-results Мои результаты
+            .course Курс
+            .course-title {{ globalStore.currentCourse.course.name }}
+        RouterLink(:to="'/UserResultsPage'" class="back-btn")
+            el-button(type="plain" :icon="Back" plain)
     div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
         div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
-            .module-title {{ item.name }}
-                el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
-                el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="route.params.group_id" v-if="!item.showResults" @click.stop)
+            .module-results-header
+                .module-title {{ item.name }}
+                    el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
+                    el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
+            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="groups.id" v-if="!item.showResults && groups" @click.stop)
 
 </template>
 
@@ -19,12 +28,14 @@ import { ArrowRight } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import scenarious from '@/Services/scenarious'
+import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const globalStore = useGlobalStore()
-console.log(route.params.group_id)
+const groups = ref()
+
 const toggleModule = (moduleId) => {
     let module = globalStore.currentCourse.course.modules.find(m => m.id === moduleId);
     if (module) {
@@ -32,9 +43,26 @@ const toggleModule = (moduleId) => {
     }
   }
 
+  const getGroup = async () => {
+    try {
+        const response = await statistics.getGroup();
+        groups.value = response.data.data[0]
+    } catch(error){
+        console.log(error);
+    }
+}
+getGroup()
 
 </script>
 <style >
+.el-breadcrumb{
+    margin-top: 6vh !important;
+}
+.results-wrapper{
+        width: 79vw;
+        margin-right: auto;
+        margin-left: auto;
+    }
 .module-links{
     font-family: 'Open Sans', sans-serif;
     font-weight: 400;

@@ -10,20 +10,26 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const scenarioLink = ref("")
   const scenarioIsOpen = ref(false)
+  const isMobile = ref(false)
 
   const testStatuses = ref()
   const testTitles = ref([])
+  const companyDivisions = ref()
 
   const currentCourseId = ref()
+
+  const companyName = ref()
+  const divisionName = ref()
+  const currentDivisionId = ref()
 
   const allCourses = ref()
   const currentCourse = ref()
   const currentModuleTests = ref()
-  const getScenarious = async () => {
+  const getTestTitles = async () => {
     try {
       const response = await scenarious.getScenarious();
 
-      testTitles.value = response.data.data.filter(item => item.id < 200).map(item => ({    
+      testTitles.value = response.data.data.map(item => ({    
         title: item.name, 
         id: item.id        
       }));
@@ -38,6 +44,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const getCourse = async (id) => {
     try {
       currentCourseId.value = id
+
       const response = await scenarious.getCourse(id);
       currentCourse.value = response.data.data
       
@@ -67,5 +74,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getScenarious, openScenario, closeScenario }
+  return { currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
 })

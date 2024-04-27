@@ -7,8 +7,8 @@ export default {
   getTest(id) {
     return api().get(`/test/${id}`)
   },
-  getTestUsers(group_id, course_id, test_id) {
-    return api().get(`report/test-users?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}`)
+  getTestUsers(group_id, course_id, test_id, division_id) {
+    return api().get(`report/test-users?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}&company_division_id=${division_id}`)
   },
   getUserTests(group_id, course_id, login) {
     return api().get(`report/user-tests?group_id=${group_id}&course_id=${course_id}&login=${login}`)
@@ -28,8 +28,8 @@ export default {
   getGroupStats() {
     return api().get(`report/group-stats`)
   },
-  getGroupUsersStats(group_id, course_id) {
-    return api().get(`report/group-users-stats?group_id=${group_id}&course_id=${course_id}`)
+  getGroupUsersStats(group_id, course_id, division_id) {
+    return api().get(`report/group-users-stats?group_id=${group_id}&course_id=${course_id}&company_division_id=${division_id}`)
   },
 
   

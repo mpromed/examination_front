@@ -42,23 +42,26 @@ const getCourses = async () => {
     const response = await scenarious.getCourses();
     globalStore.allCourses = response.data.data.courses
     links.value =  mapCoursesToLinks(globalStore.allCourses);
+
     links.value.push({
       url: '/UserResultsPage',
-      index: globalStore.allCourses + 1, // Устанавливаем индекс следующим после курсов
+      index: globalStore.allCourses.length,
       title: 'Мои результаты'
-    })
-    if(loginInfo.isReporter){
-    links.value.push(
-      { url: '/ReporterResults', index: 4, icon: FolderOpened, title: 'Общие результаты' }
-    )
-  }
+    });
+
+    if(loginInfo.isReporter === true){
+
+      links.value.push(
+        { url: '/ReporterResults', index: globalStore.allCourses.length+1, icon: FolderOpened, title: 'Общие результаты' }
+      );
+    }
   } catch (error) {
     console.error(error);
-  }
+  } 
 }
 
 const mapCoursesToLinks = (courses) => {
-
+  
   return courses.map((course, index) => ({
     url: `/course/${course.id}`,
     index: index,
@@ -69,9 +72,6 @@ const mapCoursesToLinks = (courses) => {
 }
 
 onMounted(() => {
-  if(loginInfo.userLogin == 'Tumen-reporter1'){
-      loginInfo.isReporter = true
-    }
   getCourses().then(() => {
     router.push(links.value[0].url)
     globalStore.getCourse(links.value[0].id)
@@ -86,7 +86,7 @@ onMounted(() => {
   justify-content: center;
   align-items: center;
   padding-top: 15px;
-  min-width: 10vw;
+  width: 100%;
   min-height: 100px;
 }
 .left-menu {
@@ -104,6 +104,7 @@ onMounted(() => {
   word-break: keep-all;
   max-width: 100%;
   font-family: "Open sans",sans-serif;
+  width: 85%;
 }
 .left_subtitle{
   line-height: 20px;
@@ -130,6 +131,7 @@ onMounted(() => {
     align-items: center;
     min-height: 100px;
     border-bottom: 1px solid #c5c5c5;
+    padding: 0 !important;
   }
   &__item:last-child{
     background: #f0fff4;

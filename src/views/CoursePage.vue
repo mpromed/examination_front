@@ -1,12 +1,21 @@
 <template lang="pug">
 div(v-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
-  .section-title Курс {{ globalStore.currentCourse.course.title }}
-  div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
-      ModulePage(:moduleId="item.id" :group_id="group_id")
+    .course-wrapper 
+        .section-title(v-if="!globalStore.isMobile") Курс {{ globalStore.currentCourse.course.title }}
+        .course-header(v-if="globalStore.isMobile")
+            .course-info
+                .course Курс
+                .course-title {{ globalStore.currentCourse.course.title }}
+                .course-description {{ globalStore.currentCourse.course.description }}
+            RouterLink(:to="'/MobileMenu'")
+                el-button(type="plain" :icon="Back" plain)
+    div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
+        ModulePage(:moduleId="item.id" :group_id="group_id" v-if="group_id")
 </template>
 
 <script setup>
-import { defineProps, ref, onBeforeMount } from 'vue'
+import { Back } from '@element-plus/icons-vue'
+import { defineProps, ref, onBeforeMount, onMounted } from 'vue'
 import ModulePage from '@/components/ModulePage.vue'
 import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
@@ -17,12 +26,13 @@ const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         group_id.value = response.data.data[0].id
-        console.log(group_id.value)
     } catch(error){
         console.log(error);
     }
 }
-getGroup()
+onMounted(()=>{
+    getGroup()
+})
 </script>
 
 <style lang="scss">

@@ -1,6 +1,6 @@
 <template>
     <div class="login-modal-wrapper">
-      <el-form label-width="80px" class="login-container">
+      <el-form label-width="80px" class="login-container" v-if="!globalStore.isMobile">
         <div class="login-title">Вход</div>
         <el-form-item label="Логин" class="login-label">
           <el-input v-model="loginPassword.login" />
@@ -13,21 +13,60 @@
             Войти
           </el-button>
         </el-form-item>
-        
+        <el-form-item>
+          <div class="help-text">
+            Если вы забыли пароль или у вас возникли технические проблемы, напишите на адрес support@med-game.ru 
+          </div>
+        </el-form-item>
       </el-form>
+
+      <form class="login-container" v-if="globalStore.isMobile">
+        <div class="login-title">Вход</div>
+
+        <div class="form-item login-label">
+          <label class="label" for="login">Логин</label>
+          <input class="input" type="text" id="login" v-model="loginPassword.login" />
+        </div>
+
+        <div class="form-item login-label">
+          <label class="label" for="password">Пароль</label>
+          <input class="input" type="password" id="password" v-model="loginPassword.password" />
+        </div>
+
+        <div class="form-item">
+          <button class="login-button" @click="logining">
+            Войти
+          </button>
+        </div>
+
+        <div class="form-item">
+          <div class="help-text">
+            Если вы забыли пароль или у вас возникли технические проблемы, напишите на адрес support@med-game.ru 
+          </div>
+        </div>
+      </form>
+
     </div>
+    
+
+    
     
   </template>
   
   <script setup>
   import { ref } from 'vue'
   import {useLoginInfo} from '@/stores/logInfo'
+  import {useGlobalStore} from '@/stores/globalStore'
   import axios from 'axios'
   import { setAuthorizationHeader } from '@/Api/api.js'
+  import { useRouter } from 'vue-router'
+
+  const router = useRouter()
   
   const loginPassword = ref({login: "", password: ""})
   const loginInfo = useLoginInfo()
-  
+  const globalStore = useGlobalStore()
+  // console.log(globalStore.isMobile)
     const logining = () => {
       axios({
         method: 'post',
@@ -42,9 +81,11 @@
             userName: authData.data.data.name,
           }
         )
-        console.log(authData.data.data.token.auth_token)
+        loginInfo.isReporter = authData.data.data.roles.includes('report-viewer')
         localStorage.setItem('token', authData.data.data.token.auth_token)
+        localStorage.setItem('isReporter', loginInfo.isReporter)
         setAuthorizationHeader(authData.data.data.token.auth_token)
+        router.push('/MobileMenu')
       })
       .catch((error) => {
         console.log('Ошибка: не верный пароль.');
@@ -67,7 +108,7 @@
   }
   .login-container{
     width: 400px;
-    height: 200px;
+    height: 240px;
     background-color: #F8F8F8;
     padding: 20px;
   }
@@ -91,5 +132,12 @@
   .login-button{
     justify-self: center;
     border-radius: 10px;
+  }
+  .help-text{
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 14px;
+    color: #224A81;
   }
   </style>

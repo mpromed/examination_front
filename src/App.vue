@@ -1,18 +1,18 @@
 <template lang="pug">
 div.wrapper
   LoginModal(v-if="!loginInfo.isAuth")
-  el-container(v-if="loginInfo.isAuth")
+  el-container(v-if="showDisplay()")
     el-header(class="header" v-if="!globalStore.scenarioIsOpen")
       TopHeader(@click="closeScenarioDisplay")
-    CompanyInfo(v-if="!globalStore.scenarioIsOpen")
+    CompanyInfo(v-if="!globalStore.scenarioIsOpen && loginInfo.isAuth")
     el-container
-      LeftMenu(@click="closeScenarioDisplay" v-if="!globalStore.scenarioIsOpen")
+      LeftMenu(@click="closeScenarioDisplay" v-if="!globalStore.scenarioIsOpen && !globalStore.isMobile")
       el-main
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
         iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
         //- iframe(v-if="false" :src="globalStore.scenarioLink" class="scenario_display")
-        Router-view
+        Router-view(v-if="!globalStore.scenarioIsOpen")
 </template>
 
 <script setup>
@@ -21,7 +21,7 @@ import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
-import { onMounted } from 'vue'
+import { onMounted, onBeforeMount } from 'vue'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -49,12 +49,23 @@ const closeScenarioDisplay = () => {
   }
 }
 
-onMounted(async () => {
+onBeforeMount(async () => {
+  if(window.innerWidth <= 600){
+    globalStore.isMobile = true
+    // console.log(globalStore.isMobile)
+  }
   const token = localStorage.getItem('token')
+
   if (token) {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
     loginInfo.userName = localStorage.getItem('name')
+    loginInfo.isReporter = localStorage.getItem('isReporter')
+    if(loginInfo.isReporter == "false" || null){
+      loginInfo.isReporter = false
+    } else {
+      loginInfo.isReporter = true
+    }
     setAuthorizationHeader(token)
   }
 
@@ -65,26 +76,35 @@ onMounted(async () => {
       }
     })  
   })
-
+  // console.log
+  const showDisplay = () => {
+  return globalStore.isMobile || loginInfo.isAuth;
+};
 </script>
 
 <style lang="scss">
+
 .main {
   margin-top: 12px;
 }
 .header {
   background: #f0f6ff;
-  height: 103px !important;
+  // height: 103px !important;
+  height: 10vh !important;
 }
 .el-message-box {
   font-family: sans-serif;
 }
 .scenario_display {
-  width: 100vw;
-  height: 100vh;
+  width: calc(100vw );
+  height: calc(100vh - 4px);
+}
+iframe{
+  border: none;
 }
 .close-button {
   position: absolute;
+  z-index: 2;
   top: 25px;
   right: 25px;
 }

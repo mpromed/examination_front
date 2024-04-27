@@ -1,7 +1,7 @@
 <template lang="pug">
 .company_wrapper
-    el-text(class="my-course" :class='{"my-course-short": globalStore.scenarioIsOpen}') Мои курсы
-    .company-name(v-if="companyName") {{ companyName + ' | ' + divisionName}}
+    el-text(class="my-course" :class='{"my-course-short": globalStore.scenarioIsOpen}' v-if="!globalStore.isMobile") Мои курсы
+    .company-name(v-if="globalStore.companyName") {{ globalStore.companyName + ' | ' + globalStore.divisionName}}
     
 </template>
 
@@ -12,14 +12,12 @@ import {useGlobalStore} from '@/stores/globalStore'
 
 const globalStore = useGlobalStore()
 
-const companyName = ref(false)
-const divisionName = ref()
 const getCompany = async () => {
   try {
     const response = await scenarious.getCompany();
-
-    companyName.value = response.data.data.company.name
-    divisionName.value = response.data.data.company_division.name
+    globalStore.companyDivisions = response.data.data.company.divisions
+    globalStore.companyName = response.data.data.company.name
+    globalStore.divisionName = response.data.data.division.name
   } catch (error) {
     console.error(error);
   }

@@ -1,15 +1,15 @@
 <template lang="pug">
-.content-wrapper(v-if="!userTests && testTitles")
+.content-wrapper(v-if="!userResult")
     div(class="table-header")
-        .table-title {{ testTitles.title }} Нет данных
-.content-wrapper(v-if="userTests")
+        .table-title {{ props.testInfo.title }} Нет данных
+.content-wrapper(v-if="userResult")
     div(class="table-header" @click="showTestTable = !showTestTable")
-        .table-title {{ userTests.title }} Верных ответов: {{ userTests.accuracy }}
+        .table-title {{ props.testInfo.title }} Верных ответов: {{ summary }}
         el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
         el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
     div(v-show="showTestTable" class="content-block-transition")
         el-table(
-            :data="userTests.table"
+            :data="userResult.table"
             :default-sort="{ prop: 'index', order: 'ascending'}"
             style="width: 100%; height: 100%"
             border
@@ -52,8 +52,9 @@ const props = defineProps({
 
 const singleCourse = ref(false)
 const globalStore = useGlobalStore()
-const userTests = ref(false)
-const showTestTable =ref(false)
+const userResult = ref(false)
+const showTestTable = ref(false)
+const summary = ref()
 const testTitles = ref(false)
 
 
@@ -61,7 +62,7 @@ const getCourse = async (id) => {
     try {
         const response = await scenarious.getCourse(id)
         singleCourse.value = response.data.data
-        globalStore.getScenarious()
+        globalStore.getTestTitles()
         testTitles.value = globalStore.testTitles.find(item => item.id == props.testInfo.id)
     } catch (error) {
         console.error(error);
@@ -69,54 +70,69 @@ const getCourse = async (id) => {
 }
 getCourse(props.course_id)
 
-    const getUserTest = async () => {
-    try {
-        const response = await statistics.getUserTest(props.group_id, props.course_id, props.testInfo.id, props.login);
-        // console.log(response.data.data.find(item => item.test_id == props.testInfo.id))
-        if(Array.isArray(response.data.data)){
-            let userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, props.login);
-        
-            response.data.data[0].table = sortTableData(userQuestions.data.data)
-            userTests.value = response.data.data.map((item, index) => ({
-                index: index,
-                test_id: item.test_id,
-                accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
-                table: item.table 
-            }));
+const getUserTest = async () => {
+  try {
+      const response = await statistics.getUserTest(props.group_id, props.course_id, props.testInfo.id, props.login);
+      if(Array.isArray(response.data.data)){
+          let userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, props.login);
+          response.data.data[0].table = sortTableData(userQuestions.data.data)
+          
+          userResult.value = response.data.data.map((item, index) => ({
+              index: index,
+              test_id: item.test_id,
+              accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
+              table: item.table 
+          }));
 
-            userTests.value = userTests.value.filter(obj2 => {
-            const correspondingObj = globalStore.testTitles.find(obj1 => obj1.id === obj2.test_id);
-            if (correspondingObj) {
-                obj2.title = correspondingObj.title;
-                return true;
-            }
-            return false;
-            });
-            userTests.value = userTests.value[0]
-        }
-            
-    } catch(error){
-        console.log(error);
-    }
+          userResult.value = userResult.value[0]
+          calculateAccuracy()
+
+      }
+          
+  } catch(error){
+      console.log(error);
+  }
 }
     getUserTest()
-    const sortTableData = (data) => {
-    data = data
-    .filter(table => table.body && table.body.answers) // Фильтруем только объекты с ответами
-    .map((table, index) => {
-        return {
-        body: {
-            index: index+1,
-            answers: table.body.answers,
-            answersFormatted: formatAnswers(table.body.answers),
-            // isRight: table.isRight !== null ? (table.isRight ? 'Верно' : 'Неверно') : 'Не указано',
-            isRight: table.isRight ? 'Верно' : 'Неверно',
-            questionText: table.question_text
-        }
-        };
-    });
-    return data;
-}
+const sortTableData = (data) => {
+  // Сначала находим все ответы для подсказок
+  const hintAnswersSet = new Set(
+    data.filter(item => item.body && item.body.isHint)
+        .map(item => item.body.answers.toString())
+  );
+  
+  // Фильтруем данные, удаляя те, что имеют ответы совпадающие с подсказками, но не являются подсказками
+  data = data.filter(item => item.body && item.body.answers && 
+    (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
+    .map((item, index) => ({
+      body: {
+        index: index + 1,
+        answers: item.body.answers,
+        answersFormatted: formatAnswers(item.body.answers),
+        isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
+        questionText: item.question_text
+      }
+    }));
+  
+  return data;
+};
+const calculateAccuracy = () => {
+  const countedQuestions = userResult.value.table.filter(result => result.body.isRight !== "Подсказка")
+ 
+ if (countedQuestions.length > 0) {
+   const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
+   const totalQuestions = countedQuestions.length;
+
+   summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100) + "%";
+
+   userResult.value.table.push({
+     body: {
+       answersFormatted: "Итог:",
+       isRight: summary.value
+     }
+   });
+ }
+};
 const formatAnswers = (answers) => {
     if (answers.length > 0) {
     return answers.map(answer => `- ${answer}`).join(`\n`);

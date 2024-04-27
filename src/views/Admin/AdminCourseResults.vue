@@ -3,7 +3,7 @@
     .section-title Результаты курса "{{course.title}}"   
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-        el-breadcrumb-item(:to="{ name: 'GroupResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}") {{ route.query.group_name }}
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}") {{ route.query.division_name }}
         el-breadcrumb-item {{course.title}}
     div(v-for="item in course.modules" :key="item.id")
         div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
@@ -19,11 +19,14 @@ import ModuleResults from '@/components/ModuleResults.vue'
 import { ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import scenarious from '@/Services/scenarious'
 import { useRoute, useRouter } from 'vue-router';
+import {useGlobalStore} from '@/stores/globalStore'
 import { ref } from 'vue'
 
 const route = useRoute();
-
+const globalStore = useGlobalStore()
 const course = ref(false)
+
+globalStore.currentDivisionId = route.params.division_id
 
 const getCourse = async (id) => {
     try {

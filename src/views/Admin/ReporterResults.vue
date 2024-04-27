@@ -1,5 +1,5 @@
 <template lang="pug">
-.content-wrapper
+.content-wrapper(v-if="!globalStore.isMobile")
     .section-title  Выберите группу пользователей для просмотра их статистики
         //- .subtitle Группы
     el-breadcrumb(:separator-icon="ArrowRight")
@@ -7,6 +7,12 @@
     div(v-for="group in groups")
         RouterLink(:to="{ name: 'GroupResults', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
                 el-text(class="table-title") {{ group.name }}
+.total-wrapper(v-if="globalStore.isMobile")
+    .total-info
+        .total-results Общие результаты
+        RouterLink(:to="'/MobileMenu'")
+            el-button(type="plain" :icon="Back" plain)
+    .total-warning Общие результаты доступны только на компьютере
 </template>
 
 <script setup>
@@ -15,7 +21,7 @@ import { RouterLink, useRouter, useRoute } from 'vue-router'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 const router = useRouter()
@@ -26,8 +32,14 @@ const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         groups.value = response.data.data
+        if(groups.value.length == 1 && !globalStore.isMobile){
+            const group = groups.value[0];
+            router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
+        }
     } catch(error){
         console.log(error);
+    } finally {
+        
     }
 }
 

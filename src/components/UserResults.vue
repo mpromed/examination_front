@@ -1,11 +1,16 @@
 <template lang="pug">
 main
-  div(class="table-header" @click="showTestTable = !showTestTable" v-if="singleResult")
-      .table-title {{ props.testInfo.name }}
+  div(class="test-table-header" @click="showTestTable = !showTestTable" v-if="singleResult")
+      .table-title(v-if="!globalStore.isMobile") {{ props.testInfo.name }} Завершен. Процент верных ответов = {{ summary }}
+      .table-info(v-if="globalStore.isMobile")
+        .test-title {{ props.testInfo.name }}
+        .test-answers Верных ответов: {{ summary }}
       el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
       el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
-  div(class="table-header" @click="showTestTable = !showTestTable" v-if="!singleResult")
-    .table-title {{ props.testInfo.name }} Нет данных
+  div(class="test-table-header" @click="showTestTable = !showTestTable" v-if="!singleResult")
+    .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Нет начат
+    .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
+    //- .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Нет данных
   div( class="content-block-transition")
 
 //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
@@ -20,11 +25,11 @@ el-table(
   v-if="singleResult && showTestTable"
 )
   //- el-table-column(prop="id" label="№" sortable width="65")
-  el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="80")
+  el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
   el-table-column(label="Ответ" sortable min-width="80")
       template(#default="scope")
         div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-  el-table-column(prop="body.isRight" label="Результат" sortable min-width="30")
+  el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
 </template>
 
 <script setup>
@@ -51,24 +56,34 @@ const globalStore = useGlobalStore()
 const summary = ref(0)
 const singleResult = ref(false)
 const showTestTable = ref(false)
+const group_id = ref(props.group_id)
+const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
 
 const getResults = async () => {
   try {
-    const response = await statistics.getUserStatistics(props.group_id, globalStore.currentCourse.course.id, props.testInfo.id);
-    console.log(response)
+    const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
+    // console.log(response)
     if(Array.isArray(response.data.data)){
-      singleResult.value = response.data.data.filter((item) => item.body.isRight != undefined).map(item => {
+      // console.log(response.data.data)
+      const hintAnswersSet = new Set(
+        response.data.data.filter(item => item.body && item.body.isHint)
+            .map(item => item.body.answers.toString())
+      );
+
+      singleResult.value = response.data.data
+        .filter((item) => item.body.isRight != undefined && (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
+        .map(item => {
         return {
           body: {
             ...item.body,
-            question_text: item.body.question_text,
-            isRight: item.body.isRight === true ? 'Верно' : 'Неверно',
+            question_text: item.question_text,
+            answers: item.body.answers,
+            isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
             answersFormatted: formatAnswers(item.body.answers)
           }
         };
       })
     }
-    console.log(singleResult.value)
     if(singleResult.value.length == 0){
       singleResult.value = false
     }
@@ -79,18 +94,20 @@ const getResults = async () => {
 }
 
 const calculateAccuracy = () => {
-  if (singleResult.value.length > 0) {
-    const correctAnswers = singleResult.value.filter(result => result.body.isRight === "Верно").length;
-    const totalQuestions = singleResult.value.length;
+  const countedQuestions = singleResult.value.filter(result => result.body.isRight !== "Подсказка")
+ 
+  if (countedQuestions.length > 0) {
+    const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
+    const totalQuestions = countedQuestions.length;
 
-    summary.value = (correctAnswers / totalQuestions).toFixed(4) * 100 + "%"
+    summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100) + "%";
 
     singleResult.value.push({
       body: {
         answersFormatted: "Итог:",
         isRight: summary.value
       }
-    })
+    });
   }
 };
 
@@ -113,6 +130,15 @@ onMounted(() => {
   background: #fdfdfd;
   border: 2px solid #ebeef5;
 }
+.test-table-header{
+  display: flex;
+  justify-content: space-between;
+  padding: 2vh;
+  margin-top: 3vh;
+  background: #fdfdfd;
+  border: 2px solid #ebeef5;
+}
+
 .table{
   font-family: 'Inter', sans-serif;
 }

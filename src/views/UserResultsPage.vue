@@ -1,9 +1,15 @@
 <template lang="pug">
-.content-wrapper 
-    .section-title  Выберите курс
-    el-breadcrumb(:separator-icon="ArrowRight")
-        el-breadcrumb-item Результаты
-    //- .subtitle Курсы
+.stats-wrapper
+    .desktop-info(v-if="!globalStore.isMobile") 
+        .section-title  Выберите курс
+        el-breadcrumb(:separator-icon="ArrowRight")
+            el-breadcrumb-item Результаты
+    .mobile-info(v-if="globalStore.isMobile")
+        .page-info
+            .my-results Мои Результаты
+            .choose-course Выберите курс:
+        RouterLink(:to="'/MobileMenu'")
+            el-button(type="plain" :icon="Back" plain)
     div(v-for="item in globalStore.allCourses" v-if="groups")
         RouterLink(:to="{ name: 'CourseResults', params: { group_id: groups.id }}" class="link")
             div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
@@ -17,7 +23,7 @@ import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import CourseResults from "@/views/CourseResults.vue";
 import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { Back } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 const groups = ref()
@@ -70,6 +76,11 @@ onMounted(() => {
 }
 .link{
     text-decoration: none;
+}
+.stats-wrapper{
+   width: 79vw;
+   margin-right: auto;
+   margin-left: auto; 
 }
 </style>
     

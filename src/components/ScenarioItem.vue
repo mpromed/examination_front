@@ -7,7 +7,7 @@ div(class="item_wrapper" :class="{'item-wrapper-end': (props.buttonText == 'За
     .scenario_text {{ text }}
     //- button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
     button(
-      :class="{'button-end': (props.buttonText == 'Завершен'), 'button-not-avaliable': (props.buttonText == 'Пройдите предыдущий')}"
+      :class="{'button-end': (props.buttonText == 'Завершен'), 'button-clickable': (props.buttonText != 'Пройдите предыдущий' && props.can_retest), 'button-not-avaliable': (props.buttonText == 'Пройдите предыдущий')}"
       :disabled="(props.buttonText != 'Начать заново' && props.buttonText != 'Начать') && !props.can_retest" 
       class="scenario-button" 
       @click="clickScenario()") {{buttonText}}
@@ -24,8 +24,8 @@ const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', '
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
   const token_uuid = response.data.data.token_uuid
-  // console.log(props.link+'&token_uuid='+ token_uuid)
-  globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
+  console.log(props.link+'&token_uuid='+ token_uuid)
+  // globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 
 </script>
@@ -75,6 +75,9 @@ const clickScenario = async () => {
 .button-end{
   cursor: default;
   background: #00532D;
+}
+.button-clickable{
+  cursor: pointer;
 }
 .button-not-avaliable{
   cursor: default;

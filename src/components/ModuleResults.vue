@@ -2,7 +2,7 @@
 .module-results-wrapper
     div(v-for="item in moduleInfo.module_tests")
         UserResults(:testInfo="item.test" :group_id="props.group_id" v-if="!props.isReporter")
-        TestResults(:testInfo="item.test" :course_id="props.course.id" :group_id="props.group_id" v-if="props.isReporter && !props.login")
+        TestResults(:testInfo="item.test" :showStats="item.show_in_statistics" :course_id="props.course.id" :group_id="props.group_id" v-if="props.isReporter && !props.login")
         AdminUserResults(:testInfo="item.test" :course_id="props.course.id" :group_id="props.group_id" :login="props.login" v-if="props.isReporter && props.login")
 
 </template>
@@ -21,7 +21,6 @@ const route = useRoute()
 const globalStore = useGlobalStore()
 // const props = defineProps(['module_id', 'course', 'isReporter'])
 const props = defineProps(['module_id', 'course', 'group_id', 'login', 'isReporter'])
-console.log(props.group_id)
 
 const moduleInfo = props.course.modules.find((item) => item.id == props.module_id)
 
