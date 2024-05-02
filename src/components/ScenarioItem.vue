@@ -24,8 +24,8 @@ const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', '
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
   const token_uuid = response.data.data.token_uuid
-  console.log(props.link+'&token_uuid='+ token_uuid)
-  // globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
+  // console.log(props.link+'&token_uuid='+ token_uuid)
+  globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
 }
 
 </script>
