@@ -76,7 +76,7 @@ onBeforeMount(async () => {
       }
     })  
   })
-  // console.log
+
   const showDisplay = () => {
   return globalStore.isMobile || loginInfo.isAuth;
 };

@@ -2,7 +2,7 @@
 .content-wrapper
     div(class="content-block-transition" v-if="totalUsersData")
             div(v-for="(user, userIndex) in totalUsersData[0].users")
-                RouterLink(class="user-header" :to="{ name: 'AdminUsersResults', params: {group_id: route.params.group_id, division_id: props.division_id}, query: { login: user.name, group_name: route.query.group_name }}")
+                RouterLink(class="user-header" :to="{ name: 'AdminUsersResults', params: {group_id: route.params.group_id, division_id: props.division_id}, query: { login: user.name, division_name: props.division_name }}")
                     el-text(class="user-title") {{ userIndex + 1 }}.&nbsp;&nbsp;{{ user.name }}
                     el-text(class="table-answers" v-if="user.accuracy") Средний % верных ответов: {{ user.accuracy }}
                     el-text(class="table-answers" v-if="!user.accuracy") Нет данных
@@ -25,7 +25,8 @@ const totalUsersData = ref(false)
 const showUsers = ref(false)
 // globalStore.currentCourse = null
 
-const props = defineProps(['division_id'])
+const props = defineProps(['division_id', 'division_name'])
+
 const toggleUsers = () => {
     showUsers.value = !showUsers.value
 }

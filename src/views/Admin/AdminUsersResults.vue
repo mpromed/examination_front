@@ -4,7 +4,7 @@
     //- .subtitle Курсы
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-        el-breadcrumb-item(:to="{ name: 'GroupResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}") {{ route.query.group_name }}
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}") {{ route.query.division_name }}
         el-breadcrumb-item {{route.query.login}}
     div(v-for="course in globalStore.allCourses")
         .course-wrapper 

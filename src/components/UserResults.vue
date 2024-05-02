@@ -10,7 +10,7 @@ main
   div(class="test-table-header" @click="showTestTable = !showTestTable" v-if="!singleResult")
     .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Нет начат
     .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
-    //- .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Нет данных
+    .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Завершен
   div( class="content-block-transition")
 
 //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
@@ -39,6 +39,8 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { defineProps } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import statistics from '../Services/statistics'
+import { ElLoading } from 'element-plus'
+
 
 const props = defineProps({
   testInfo: {
@@ -49,6 +51,10 @@ const props = defineProps({
     type: Number,
     required: true
   },
+  showStats: {
+    type: Boolean,
+    required: true
+  }
 
 })
 

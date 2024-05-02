@@ -21,6 +21,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const companyName = ref()
   const divisionName = ref()
   const currentDivisionId = ref()
+  const currentDivisionName = ref()
 
   const allCourses = ref()
   const currentCourse = ref()
@@ -74,5 +75,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
+  return { currentDivisionName, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
 })

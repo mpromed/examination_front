@@ -17,7 +17,7 @@
                     el-text(class="table-title") {{ course.title }}
 
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
-            DivisionUsers(:division_id="route.params.division_id")
+            DivisionUsers(:division_id="route.params.division_id" :division_name="route.query.division_name")
 
 </template>
 
@@ -38,6 +38,8 @@ const groupCourses = ref(false)
 const totalUsersData = ref()
 
 const testsIds = ref([0, 1])
+
+globalStore.currentDivisionName = route.query.division_name
 
 const showDivisionTable = ref(globalStore.companyDivisions.map((item) => {return item.id})
 .reduce((accumulator, id) => {

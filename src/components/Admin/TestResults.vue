@@ -1,10 +1,10 @@
 <template lang="pug">
 main
-    div(class="table-header" @click="showUsers = !showUsers" v-if="usersData")
+    div(class="table-header" @click="showUsers = !showUsers" v-if="usersData != false")
         .table-title {{ props.testInfo.name }}
         el-button(type="primary" :icon="Minus" plain v-if="showUsers == true")
         el-button(type="primary" :icon="Plus" plain v-if="showUsers == false")
-    div(class="table-header" @click="showUsers = !showUsers" v-if="!usersData")
+    div(class="table-header" @click="showUsers = !showUsers" v-if="usersData === false")
       .table-title(v-if="props.showStats") {{ props.testInfo.name }} Нет данных
       .table-title(v-if="!props.showStats") {{ props.testInfo.name }} Тест без статистики
     div( class="content-block-transition")
@@ -16,7 +16,8 @@ main
             .user-container(v-if="user != undefined" @click="toggleUserTable(user.index)")
                 el-text(class="user_info user_index") {{ user.index + 1 }}
                 el-text(class="user_info") {{ user.name }}
-                el-text(class="user_info user_accuracy") {{ user.accuracy }}
+                el-text(class="user_info user_accuracy" v-if="user.accuracy") {{ user.accuracy }} 
+                el-text(class="user_info user_accuracy" v-if="!user.accuracy") Не пройден
                 el-button(type="primary" :icon="ArrowUpBold" plain v-if="showUserTable[user.index] == true && props.showStats")
                 el-button(type="primary" :icon="ArrowDownBold" plain v-if="showUserTable[user.index] == false && props.showStats")
 
@@ -44,6 +45,8 @@ import statistics from '@/Services/statistics'
 import { useGlobalStore } from '@/stores/globalStore'
 import { defineProps } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { ElLoading } from 'element-plus'
+
 
 const props = defineProps({
   group_id: {
@@ -78,8 +81,17 @@ const groups = ref()
 const usersData = ref(false)
 const userNumber = 1
 
+const loading = ElLoading.service({
+    lock: true,
+    text: 'Загрузка',
+    background: 'rgba(0, 0, 0, 0.8)',
+  })
+
+
 const toggleUserTable = (index) => {
+  if(props.showStats){
     showUserTable.value[index] = !showUserTable.value[index]
+  }
 }
 
 const getGroup = async () => {
@@ -113,11 +125,16 @@ const getTestUsers = async () => {
 
         table: item.table 
       }));
+      // console.log(usersData.value)
       
       showUserTable.value = usersData.value.map(() => {
       return false
       }, {})
     }
+
+    setTimeout(() => {
+      loading.close()
+    }, 500)
 
   } catch(error){
     console.log(error);
@@ -126,6 +143,7 @@ const getTestUsers = async () => {
 
 const sortTableData = (data) => {
   // Сначала находим все ответы для подсказок
+
   const hintAnswersSet = new Set(
     data.filter(item => item.body && item.body.isHint)
         .map(item => item.body.answers.toString())
@@ -143,25 +161,29 @@ const sortTableData = (data) => {
         questionText: item.question_text
       }
     }));
-  
+    // console.log("Сортировка ")
   return data;
 };
 
 const calculateAccuracy = (singleResult) => {
-  const countedQuestions = singleResult.filter(result => result.body.isRight !== "Подсказка")
- 
-  if (countedQuestions.length > 0) {
-    const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
-    const totalQuestions = countedQuestions.length;
+  // console.log("Просчитываем процент верных ответов ")
+  // console.log(singleResult)
+  if(singleResult != undefined){
+    const countedQuestions = singleResult.filter(result => result.body.isRight !== "Подсказка")
+  
+    if (countedQuestions.length > 0) {
+      const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
+      const totalQuestions = countedQuestions.length;
 
-    let summary = ((correctAnswers / totalQuestions).toFixed(4) * 100).toFixed(1) + "%";
-    return summary
-    // singleResult.value.push({
-    //   body: {
-    //     answersFormatted: "Итог:",
-    //     isRight: summary.value
-    //   }
-    // });
+      let summary = ((correctAnswers / totalQuestions).toFixed(4) * 100).toFixed(1) + "%";
+      return summary
+      // singleResult.value.push({
+      //   body: {
+      //     answersFormatted: "Итог:",
+      //     isRight: summary.value
+      //   }
+      // });
+    }
   }
 };
 

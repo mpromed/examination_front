@@ -4,7 +4,8 @@
         .table-title {{ props.testInfo.title }} Нет данных
 .content-wrapper(v-if="userResult")
     div(class="table-header" @click="showTestTable = !showTestTable")
-        .table-title {{ props.testInfo.title }} Верных ответов: {{ summary }}
+        .table-title(v-if="summary != false") {{ props.testInfo.title }} Верных ответов: {{ summary }}
+        .table-title(v-if="summary == false") {{ props.testInfo.title }} Тест без статистики
         el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
         el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
     div(v-show="showTestTable" class="content-block-transition")
@@ -30,6 +31,13 @@ import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
 import scenarious from '@/Services/scenarious'
+import { ElLoading } from 'element-plus'
+
+const loading = ElLoading.service({
+    lock: true,
+    text: 'Загрузка',
+    background: 'rgba(0, 0, 0, 0.8)',
+  })
 
 const props = defineProps({
     testInfo: {
@@ -54,7 +62,7 @@ const singleCourse = ref(false)
 const globalStore = useGlobalStore()
 const userResult = ref(false)
 const showTestTable = ref(false)
-const summary = ref()
+const summary = ref(false)
 const testTitles = ref(false)
 
 
@@ -88,6 +96,9 @@ const getUserTest = async () => {
           calculateAccuracy()
 
       }
+      setTimeout(() => {
+      loading.close()
+    }, 500)
           
   } catch(error){
       console.log(error);
