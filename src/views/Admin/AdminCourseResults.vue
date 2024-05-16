@@ -3,7 +3,7 @@
     .section-title Результаты курса "{{course.title}}"   
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}") {{ route.query.division_name }}
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}") {{ globalStore.currentDivisionName }}
         el-breadcrumb-item {{course.title}}
     div(v-for="item in course.modules" :key="item.id")
         div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")

@@ -1,12 +1,15 @@
 <template lang="pug">
-main
-    div(class="table-header" @click="showUsers = !showUsers" v-if="usersData != false")
-        .table-title {{ props.testInfo.name }}
+main(v-loading="usersData == false && showUsers")
+    div(class="table-header" @click="toggleShowUsers" v-if="usersData != false")
+        //- .table-title(v-if="usersData.length = 0") {{ props.testInfo.name }}
+        .table-title(v-if="props.showStats") {{ props.testInfo.name }}
+        .table-title(v-if="!props.showStats") {{ props.testInfo.name }} Тест без статистики
         el-button(type="primary" :icon="Minus" plain v-if="showUsers == true")
         el-button(type="primary" :icon="Plus" plain v-if="showUsers == false")
-    div(class="table-header" @click="showUsers = !showUsers" v-if="usersData === false")
-      .table-title(v-if="props.showStats") {{ props.testInfo.name }} Нет данных
-      .table-title(v-if="!props.showStats") {{ props.testInfo.name }} Тест без статистики
+    div(class="table-header" @click="toggleShowUsers" v-if="usersData == false")
+      .table-title(v-if="props.showStats") {{ props.testInfo.name }}
+      el-button(type="primary" :icon="Minus" plain v-if="showUsers == true")
+      el-button(type="primary" :icon="Plus" plain v-if="showUsers == false")
     div( class="content-block-transition")
 
             //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
@@ -16,19 +19,34 @@ main
             .user-container(v-if="user != undefined" @click="toggleUserTable(user.index)")
                 el-text(class="user_info user_index") {{ user.index + 1 }}
                 el-text(class="user_info") {{ user.name }}
-                el-text(class="user_info user_accuracy" v-if="user.accuracy") {{ user.accuracy }} 
-                el-text(class="user_info user_accuracy" v-if="!user.accuracy") Не пройден
-                el-button(type="primary" :icon="ArrowUpBold" plain v-if="showUserTable[user.index] == true && props.showStats")
-                el-button(type="primary" :icon="ArrowDownBold" plain v-if="showUserTable[user.index] == false && props.showStats")
+                //- el-text(class="user_info user_accuracy" v-if="user.status == 2 && props.detailedStats") {{ user.accuracy }}
 
-            div(v-show="showUserTable[user.index] === true && props.showStats" class="content-block-transition")
+                el-text(class="user_info user_accuracy" v-if="user.status == 0") Не начат
+                el-text(class="user_info user_accuracy" v-if="user.status == 1") Не завершен
+                el-text(class="user_info user_accuracy" v-if="user.status == 2") Пройден.
+                el-text(class="user_info user_total_accuracy" v-if="user.status == 2 && props.detailedStats") Успешность прохождений: {{ user.summary }}
+
+                //- el-text(class="user_info user_accuracy" v-if="!user.isFinished") Не пройден
+                //- el-text(class="user_info user_accuracy" v-if="!user.isStarted") Не начат
+                //- el-text(class="user_info user_accuracy" v-if="user.isFinished && !props.detailedStats") Пройден
+                el-button(type="primary" 
+                          class="table-btn"
+                          :icon="ArrowUpBold" plain 
+                          v-if="showUserTable[user.index] == true && props.detailedStats && user.status == 2")
+
+                el-button(type="primary"
+                          class="table-btn"
+                          :icon="ArrowDownBold" plain 
+                          v-if="showUserTable[user.index] == false && props.detailedStats && user.status == 2")
+
+            div(v-show="showUserTable[user.index] === true && props.detailedStats && user.status == 2" class="content-block-transition")
                 el-table(
                 :data="user.table"
                 :default-sort="{ prop: 'index', order: 'ascending'}"
                 style="width: 100%; height: 100%"
                 border
                 class="table"
-                
+                v-loading="!user.table"
                 )
                     el-table-column(prop="body.index" label="№" sortable width="65")
                     el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
@@ -64,6 +82,10 @@ const props = defineProps({
   showStats: {
     type: Boolean,
     required: true
+  }, 
+  detailedStats: {
+    type: Boolean,
+    required: true
   }
 })
 
@@ -80,25 +102,72 @@ const showUserTable = ref(false)
 const groups = ref()
 const usersData = ref(false)
 const userNumber = 1
+// const status = ref(false)
 
-const loading = ElLoading.service({
-    lock: true,
-    text: 'Загрузка',
-    background: 'rgba(0, 0, 0, 0.8)',
-  })
+// const loading = ElLoading.service({
+//     lock: true,
+//     text: 'Загрузка',
+//     background: 'rgba(0, 0, 0, 0.8)',
+//   })
+
+// const getStatus = () => {
+//     if(usersData.value === undefined){
+//       status.value = 'Пройден'
+//     } else {
+//       status.value = 'Не пройден'
+//     }
+  
+// }
 
 
-const toggleUserTable = (index) => {
-  if(props.showStats){
-    showUserTable.value[index] = !showUserTable.value[index]
+const toggleShowUsers = () => {
+  if(!showUsers.value && !usersData.value){
+    getTestUsers()
   }
+  showUsers.value = !showUsers.value
 }
+
+// const toggleUserTable = (index) => {
+//   if(props.showStats){
+//     showUserTable.value[index] = !showUserTable.value[index]
+//   }
+// }
+
+const toggleUserTable = async (index) => {
+  if (props.showStats) {
+    const shouldLoadData = !showUserTable.value[index];
+    showUserTable.value[index] = !showUserTable.value[index];
+
+    if (shouldLoadData && showUserTable.value[index] === true && props.detailedStats && usersData.value[index].status == 2) {
+      await loadUserTableData(index);
+    }
+  }
+};
+
+const loadUserTableData = async (index) => {
+  // Предполагая, что usersData.value[index].login содержит идентификатор пользователя
+  const login = usersData.value[index].name;
+  try {
+    const userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, login);
+    if (userQuestions.data.data) {
+      usersData.value[index].table = sortTableData(userQuestions.data.data);
+      usersData.value[index].table.push({
+        body:{
+          answersFormatted: "Итог:",
+          isRight: calculateAccuracy(usersData.value[index].table)
+        }
+      })
+    }
+  } catch (error) {
+    console.error(error);
+  }
+};
 
 const getGroup = async () => {
     try {
       const response = await statistics.getGroup();
       groups.value = response.data.data
-      getTestUsers()
+      // getTestUsers()
     } catch(error){
       console.log(error);
     }
@@ -109,32 +178,37 @@ const getTestUsers = async () => {
     const response = await statistics.getTestUsers(props.group_id, props.course_id, props.testInfo.id, globalStore.currentDivisionId);
 
     if(Array.isArray(response.data.data)){
-      for (const item of response.data.data) {
-        const userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, item.login);
-        if(userQuestions.data.data){
-          item.table = sortTableData(userQuestions.data.data)
-        }
-      }
-      usersData.value = response.data.data.map((item, index) => ({
-        index: index,
-        name: item.login,
-        // accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
-        accuracy: calculateAccuracy(item.table),
-        right_answers: item.right_answers,
-        wrong_answers: item.wrong_answers,
 
-        table: item.table 
-      }));
-      // console.log(usersData.value)
+      usersData.value = response.data.data.map((item, index) => {
+        // Определяем статус пользователя
+        let status;
+        if (item.completed_count == null) {
+          // Если completed_count равно null, игра не начата
+          status = 0;
+        } else if (item.completed_count > 0) {
+          // Если completed_count больше 0, игра завершена
+          status = 2;
+        } else {
+          // Иначе игра начата, но не завершена
+          status = 1;
+        }
+
+        return {
+          index: index,
+          name: item.login,
+          // accuracy: calculateAccuracy(item.table),
+          status: status, 
+          summary: ((item.right_answers / (item.right_answers + item.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%",
+          right_answers: item.right_answers,
+          wrong_answers: item.wrong_answers,
+          table: null 
+        };
+      });
       
       showUserTable.value = usersData.value.map(() => {
       return false
       }, {})
     }
-
-    setTimeout(() => {
-      loading.close()
-    }, 500)
 
   } catch(error){
     console.log(error);
@@ -143,7 +217,6 @@ const getTestUsers = async () => {
 
 const sortTableData = (data) => {
   // Сначала находим все ответы для подсказок
-
   const hintAnswersSet = new Set(
     data.filter(item => item.body && item.body.isHint)
         .map(item => item.body.answers.toString())
@@ -166,8 +239,7 @@ const sortTableData = (data) => {
 };
 
 const calculateAccuracy = (singleResult) => {
-  // console.log("Просчитываем процент верных ответов ")
-  // console.log(singleResult)
+
   if(singleResult != undefined){
     const countedQuestions = singleResult.filter(result => result.body.isRight !== "Подсказка")
   
@@ -177,12 +249,6 @@ const calculateAccuracy = (singleResult) => {
 
       let summary = ((correctAnswers / totalQuestions).toFixed(4) * 100).toFixed(1) + "%";
       return summary
-      // singleResult.value.push({
-      //   body: {
-      //     answersFormatted: "Итог:",
-      //     isRight: summary.value
-      //   }
-      // });
     }
   }
 };
@@ -196,8 +262,7 @@ const formatAnswers = (answers) => {
 };
 
 onMounted(() => {
-    // getGroup()
-    getTestUsers()
+
 })
 </script>
 
@@ -237,10 +302,18 @@ onMounted(() => {
   min-width: 10vw;
 }
 .user_accuracy{
-  justify-self: start;
+  // justify-self: start;
+  min-width: 9vw !important;
+}
+.user_total_accuracy{
+  min-width: 20vw;
 }
 .user_index{
   min-width: 3vw;
+}
+.table-btn{
+  display: flex;
+  // margin-left: 2vw;
 }
 .table{
   font-family: "Inter", sans-serif !important;

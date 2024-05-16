@@ -1,28 +1,28 @@
 <template lang="pug">
-main
-  div(class="test-table-header" @click="showTestTable = !showTestTable" v-if="singleResult")
-      .table-title(v-if="!globalStore.isMobile") {{ props.testInfo.name }} Завершен. Процент верных ответов = {{ summary }}
+main(v-loading="testStatus === false")
+  div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats && testStatus == 2")
+      .table-title(v-if="!globalStore.isMobile") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
       .table-info(v-if="globalStore.isMobile")
         .test-title {{ props.testInfo.name }}
         .test-answers Верных ответов: {{ summary }}
       el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
       el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
-  div(class="test-table-header" @click="showTestTable = !showTestTable" v-if="!singleResult")
+  div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats || (testStatus != 2)")
     .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Нет начат
     .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
-    .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Завершен
+    .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Пройден
   div( class="content-block-transition")
 
 //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
 //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 1") Тест не пройден
 el-table(
-  v-loading="loading"
+  v-loading="!singleResult"
   :data="singleResult"
   :default-sort="{ prop: 'id', order: 'ascending'}"
   style="width: 100%; height: 100%"
   border
   class="table"
-  v-if="singleResult && showTestTable"
+  v-if="showTestTable && props.detailedStats && testStatus == 2"
 )
   //- el-table-column(prop="id" label="№" sortable width="65")
   el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
@@ -54,6 +54,10 @@ const props = defineProps({
   showStats: {
     type: Boolean,
     required: true
+  },
+  detailedStats: {
+    type: Boolean,
+    required: true
   }
 
 })
@@ -63,14 +67,13 @@ const summary = ref(0)
 const singleResult = ref(false)
 const showTestTable = ref(false)
 const group_id = ref(props.group_id)
-const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
+const testStatus = ref(false)
+// const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
 
 const getResults = async () => {
   try {
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
-    // console.log(response)
     if(Array.isArray(response.data.data)){
-      // console.log(response.data.data)
       const hintAnswersSet = new Set(
         response.data.data.filter(item => item.body && item.body.isHint)
             .map(item => item.body.answers.toString())
@@ -99,6 +102,40 @@ const getResults = async () => {
   }
 }
 
+const getSummary = async () => {
+  try {
+    const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
+
+    if(Array.isArray(response.data.data)){
+      const summaryStats = response.data.data[response.data.data.length - 1]
+
+      if (summaryStats.is_complete) {
+        testStatus.value = 2;
+        } else if (!summaryStats.is_complete && (summaryStats.wrong_answers > 0 || summaryStats.right_answers > 0)) {
+          testStatus.value = 1;
+        } else {
+          testStatus.value = 0;
+      }
+      summary.value = ((summaryStats.right_answers / (summaryStats.right_answers + summaryStats.wrong_answers)).toFixed(4) * 100) + "%";
+      // singleResult.value = {
+      //   status: testStatus.value,
+      // }
+    } else {
+      testStatus.value = 0;
+    }
+  } catch (error) {
+    
+  }
+}
+getSummary()
+
+const toggleShowTable = () => {
+  if(!showTestTable.value && !singleResult.value){
+    getResults()
+  }
+  showTestTable.value = !showTestTable.value
+}
+
 const calculateAccuracy = () => {
   const countedQuestions = singleResult.value.filter(result => result.body.isRight !== "Подсказка")
  
@@ -106,7 +143,7 @@ const calculateAccuracy = () => {
     const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
     const totalQuestions = countedQuestions.length;
 
-    summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100) + "%";
+    // summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100) + "%";
 
     singleResult.value.push({
       body: {
@@ -126,7 +163,8 @@ const formatAnswers = (answers) => {
 };
 
 onMounted(() => {
-  getResults()
+  // getResults()
+  getSummary()
 })
 </script>
 

@@ -60,6 +60,7 @@
   import axios from 'axios'
   import { setAuthorizationHeader } from '@/Api/api.js'
   import { useRouter } from 'vue-router'
+  import { ElMessage } from 'element-plus'
 
   const router = useRouter()
   
@@ -90,6 +91,7 @@
       .catch((error) => {
         console.log('Ошибка: не верный пароль.');
         console.log(error)
+        ElMessage.error('Неверный логин или пароль.')
         return error
       })  
     }

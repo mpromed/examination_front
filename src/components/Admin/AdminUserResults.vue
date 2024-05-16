@@ -1,28 +1,31 @@
 <template lang="pug">
-.content-wrapper(v-if="!userResult")
-    div(class="table-header")
-        .table-title {{ props.testInfo.title }} Нет данных
-.content-wrapper(v-if="userResult")
-    div(class="table-header" @click="showTestTable = !showTestTable")
-        .table-title(v-if="summary != false") {{ props.testInfo.title }} Верных ответов: {{ summary }}
-        .table-title(v-if="summary == false") {{ props.testInfo.title }} Тест без статистики
-        el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
-        el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
-    div(v-show="showTestTable" class="content-block-transition")
-        el-table(
-            :data="userResult.table"
-            :default-sort="{ prop: 'index', order: 'ascending'}"
-            style="width: 100%; height: 100%"
-            border
-            class="table"
-            
-            )
-            el-table-column(prop="body.index" label="№" sortable width="65")
-            el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
-            el-table-column(label="Ответ" sortable min-width="80")
-                template(#default="scope")
-                    div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-            el-table-column(prop="body.isRight" label="Результат" sortable min-width="30")
+main(v-loading="summaryStats === false")
+  .content-wrapper(v-if="!summaryStats")
+      div(class="table-header")
+          .table-title {{ props.testInfo.title }} Нет данных
+  .content-wrapper(v-if="summaryStats")
+      div(class="table-header" @click="toggleShowTable")
+          .table-title(v-if="testStatus == 2 && props.detailedStats") {{ props.testInfo.title }} Верных ответов: {{ summary }}
+          .table-title(v-if="testStatus == 2 && !props.detailedStats") {{ props.testInfo.title }} Пройден
+          .table-title(v-if="testStatus == 1") {{ props.testInfo.title }} Не завершен
+          .table-title(v-if="testStatus == 0") {{ props.testInfo.title }} Не начат
+          el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true && props.detailedStats && testStatus == 2")
+          el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false && props.detailedStats && testStatus == 2")
+      div(v-show="showTestTable && props.detailedStats && testStatus == 2" class="content-block-transition")
+          el-table(
+              :data="userResult.table"
+              :default-sort="{ prop: 'index', order: 'ascending'}"
+              style="width: 100%; height: 100%"
+              border
+              class="table"
+              v-loading="!userResult"
+              )
+              el-table-column(prop="body.index" label="№" sortable width="65")
+              el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
+              el-table-column(label="Ответ" sortable min-width="80")
+                  template(#default="scope")
+                      div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
+              el-table-column(prop="body.isRight" label="Результат" sortable min-width="30")
 </template>
 <script setup>
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
@@ -33,29 +36,37 @@ import statistics from '@/Services/statistics'
 import scenarious from '@/Services/scenarious'
 import { ElLoading } from 'element-plus'
 
-const loading = ElLoading.service({
-    lock: true,
-    text: 'Загрузка',
-    background: 'rgba(0, 0, 0, 0.8)',
-  })
+// const loading = ElLoading.service({
+//     lock: true,
+//     text: 'Загрузка',
+//     background: 'rgba(0, 0, 0, 0.8)',
+//   })
 
 const props = defineProps({
-    testInfo: {
+  testInfo: {
     type: Object,
     required: true
-    },
-    course_id: {
+  },
+  course_id: {
     type: Number,
     required: true
-    },
-    group_id: {
+  },
+  group_id: {
     type: Number,
     required: true
-    },
-    login: {
+  },
+  login: {
     type: String,
     required: true
-    }
+  },
+  showStats: {
+    type: Boolean,
+    required: true
+  },
+  detailedStats: {
+    type: Boolean,
+    required: true
+  }
 })
 
 const singleCourse = ref(false)
@@ -64,6 +75,15 @@ const userResult = ref(false)
 const showTestTable = ref(false)
 const summary = ref(false)
 const testTitles = ref(false)
+const summaryStats = ref(false)
+const testStatus = ref(false)
+
+const toggleShowTable = () => {
+  if(!showTestTable.value && !userResult.value){
+    getUserTest()
+  }
+  showTestTable.value = !showTestTable.value
+}
 
 
 const getCourse = async (id) => {
@@ -80,69 +100,102 @@ getCourse(props.course_id)
 
 const getUserTest = async () => {
   try {
-      const response = await statistics.getUserTest(props.group_id, props.course_id, props.testInfo.id, props.login);
-      if(Array.isArray(response.data.data)){
+      if(summaryStats.value){
           let userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, props.login);
-          response.data.data[0].table = sortTableData(userQuestions.data.data)
+          summaryStats.value.table = sortTableData(userQuestions.data.data)
           
-          userResult.value = response.data.data.map((item, index) => ({
-              index: index,
-              test_id: item.test_id,
-              accuracy: `${((item.right_answers / (item.right_answers + item.wrong_answers))*100).toFixed(1)}%`,
-              table: item.table 
-          }));
 
-          userResult.value = userResult.value[0]
+          userResult.value = {
+            test_id: summaryStats.value.test_id,
+            accuracy: `${((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4)*100).toFixed(1)}%`,
+            table: summaryStats.value.table 
+          }
+
           calculateAccuracy()
+  
 
+      } else {
+        userResult.value = {status: 0}
       }
-      setTimeout(() => {
-      loading.close()
-    }, 500)
-          
+
   } catch(error){
       console.log(error);
   }
 }
-    getUserTest()
+
+
+
+
+const getSummary = async () => {
+  try {
+    const response = await statistics.getUserTest(props.group_id, props.course_id, props.testInfo.id, props.login);
+    summaryStats.value = true
+    if(Array.isArray(response.data.data)){
+      summaryStats.value = response.data.data[response.data.data.length - 1]
+
+      if (summaryStats.value.is_complete) {
+        testStatus.value = 2;
+        } else if (!summaryStats.value.is_complete && (summaryStats.value.wrong_answers > 0 || summaryStats.value.right_answers > 0)) {
+          testStatus.value = 1;
+        } else {
+          testStatus.value = 0;
+      }
+      summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100) + "%";
+    } else {
+      testStatus.value = 0;
+    }
+  } catch (error) {
+    
+  }
+}
+
+
+getSummary()
+
+// getUserTest()
 const sortTableData = (data) => {
   // Сначала находим все ответы для подсказок
-  const hintAnswersSet = new Set(
-    data.filter(item => item.body && item.body.isHint)
-        .map(item => item.body.answers.toString())
-  );
-  
-  // Фильтруем данные, удаляя те, что имеют ответы совпадающие с подсказками, но не являются подсказками
-  data = data.filter(item => item.body && item.body.answers && 
-    (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
-    .map((item, index) => ({
-      body: {
-        index: index + 1,
-        answers: item.body.answers,
-        answersFormatted: formatAnswers(item.body.answers),
-        isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
-        questionText: item.question_text
-      }
-    }));
-  
-  return data;
+  if(Array.isArray(data)){
+    const hintAnswersSet = new Set(
+      data.filter(item => item.body && item.body.isHint)
+          .map(item => item.body.answers.toString())
+    );
+    // if(Array.isArray(data))
+      // Фильтруем данные, удаляя те, что имеют ответы совпадающие с подсказками, но не являются подсказками
+      data = data.filter(item => item.body && item.body.answers && 
+        (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
+        .map((item, index) => ({
+          body: {
+            index: index + 1,
+            answers: item.body.answers,
+            answersFormatted: formatAnswers(item.body.answers),
+            isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
+            questionText: item.question_text
+          }
+        }));
+      
+    return data;
+  }
 };
 const calculateAccuracy = () => {
-  const countedQuestions = userResult.value.table.filter(result => result.body.isRight !== "Подсказка")
- 
- if (countedQuestions.length > 0) {
-   const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
-   const totalQuestions = countedQuestions.length;
+  if(Array.isArray(userResult.value.table)){
 
-   summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100) + "%";
+    const countedQuestions = userResult.value.table.filter(result => result.body.isRight !== "Подсказка")
+    if (countedQuestions.length > 0) {
+      const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
+      const totalQuestions = countedQuestions.length;
 
-   userResult.value.table.push({
-     body: {
-       answersFormatted: "Итог:",
-       isRight: summary.value
-     }
-   });
- }
+      summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100).toFixed(1) + "%";
+
+      userResult.value.table.push({
+        body: {
+          answersFormatted: "Итог:",
+          isRight: summary.value
+        }
+      });
+    }
+
+  }
 };
 const formatAnswers = (answers) => {
     if (answers.length > 0) {

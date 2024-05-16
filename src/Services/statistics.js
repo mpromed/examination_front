@@ -16,6 +16,9 @@ export default {
   getUserTest(group_id, course_id, id, login) {
     return api().get(`report/user-test?group_id=${group_id}&course_id=${course_id}&test_id=${id}&login=${login}`)
   },
+  getTestSummary(group_id, course_id, id) {
+    return api().get(`user/report/user-test?group_id=${group_id}&course_id=${course_id}&test_id=${id}`)
+  },
   getUserTestAnswers(group_id, course_id, test_id, login) {
     return api().get(`report/user-test-answers?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}&login=${login}`)
   },

@@ -39,8 +39,6 @@ const totalUsersData = ref()
 
 const testsIds = ref([0, 1])
 
-globalStore.currentDivisionName = route.query.division_name
-
 const showDivisionTable = ref(globalStore.companyDivisions.map((item) => {return item.id})
 .reduce((accumulator, id) => {
     accumulator[id] = false;
@@ -58,6 +56,13 @@ const toggleDivisionTable = (index) => {
     showDivisionTable.value[index] = !showDivisionTable.value[index]
 }
 
+const setDivisionName = () => {
+    if(route.query.division_name){
+        globalStore.currentDivisionName = route.query.division_name
+        console.log(globalStore.currentDivisionName)
+    }
+}
+setDivisionName()
 
 // const getGroupUsersStats = async () => {
 //   try {

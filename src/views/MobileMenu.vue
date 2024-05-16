@@ -72,9 +72,9 @@ const mapCoursesToLinks = (courses) => {
 }
 
 onMounted(() => {
-    if(loginInfo.userLogin == 'Tumen-reporter1'){
-        loginInfo.isReporter = true
-    }
+    // if(loginInfo.userLogin == 'Tumen-reporter1'){
+    //     loginInfo.isReporter = true
+    // }
     getCourses()
 })
 </script>

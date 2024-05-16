@@ -4,6 +4,7 @@ div(class="item_wrapper" :class="{'item-wrapper-end': (props.buttonText == 'За
   //- .scenario-image
   .scenario_info 
     .scenario_title {{ title }}
+    //- .scenario_text {{props.link}}
     .scenario_text {{ text }}
     //- button(:class="{'button-end': props.testStatus === 2}" :disabled="props.testStatus === 2" class="scenario-button" @click="clickScenario()") {{buttonText}}
     button(
