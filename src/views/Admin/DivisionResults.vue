@@ -36,8 +36,9 @@ const router = useRouter()
 const groups = ref()
 const groupCourses = ref(false)
 const totalUsersData = ref()
-
 const testsIds = ref([0, 1])
+
+console.log(route.params)
 
 const showDivisionTable = ref(globalStore.companyDivisions.map((item) => {return item.id})
 .reduce((accumulator, id) => {

@@ -34,7 +34,9 @@ export default {
   getGroupUsersStats(group_id, course_id, division_id) {
     return api().get(`report/group-users-stats?group_id=${group_id}&course_id=${course_id}&company_division_id=${division_id}`)
   },
-
+  getFeedback(group_id, course_id) {
+    return api().get(`report/feedback?group_id=${group_id}&course_id=${course_id}`)
+  },
   
   
 }

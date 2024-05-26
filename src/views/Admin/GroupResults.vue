@@ -22,7 +22,7 @@
               .division-name() Подразделение {{ division.name }}:
               el-button(type="primary" :icon="Minus" plain v-if="showDivisionTable[division.id] == true")
               el-button(type="primary" :icon="Plus" plain v-if="showDivisionTable[division.id] == false")
-            DivisionUsers(:division="division" v-if="showDivisionTable[division.id] == true")
+            DivisionUsers(:division_name="division.name" :division_id="division.id" v-if="showDivisionTable[division.id] == true")
 
 </template>
 

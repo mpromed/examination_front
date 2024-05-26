@@ -27,6 +27,7 @@ const globalStore = useGlobalStore()
 const router = useRouter()
 const groups = ref()
 
+const route = useRoute();
 
 const getGroup = async () => {
     try {

@@ -11,6 +11,8 @@ import ReporterResults from '@/views/Admin/ReporterResults.vue'
 import AdminCourseResults from "@/views/Admin/AdminCourseResults.vue";
 import AdminDivisions from "@/views/Admin/AdminDivisions.vue";
 import DivisionResults from "@/views/Admin/DivisionResults.vue";
+import UsersFeedback from "@/views/Admin/Feedback/UsersFeedback.vue";
+import FeedbackGroups from "@/views/Admin/Feedback/FeedbackGroups.vue";
 
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
@@ -51,6 +53,17 @@ const router = createRouter({
       path: '/ReporterResults',
       name: 'ReporterResults',
       component: ReporterResults
+    },
+    {
+      path: '/FeedbackGroups',
+      name: 'FeedbackGroups',
+      component: FeedbackGroups
+    },
+    {
+      path: '/UsersFeedback/:group_id',
+      name: 'UsersFeedback',
+      component: UsersFeedback,
+      props: route => ({ ...route.params, group_name: route.params.group_name })
     },
     {
       path: '/AdminDivisions/group/:group_id',

@@ -54,6 +54,9 @@ const getCourses = async () => {
       links.value.push(
         { url: '/ReporterResults', index: globalStore.allCourses.length+1, icon: FolderOpened, title: 'Общие результаты' }
       );
+      links.value.push(
+        { url: '/FeedbackGroups', index: globalStore.allCourses.length+2, icon: FolderOpened, title: 'Обратная связь' }
+      );
     }
   } catch (error) {
     console.error(error);
@@ -121,6 +124,7 @@ onMounted(() => {
   max-width: 100%;
   // max-width: 10vw;
   min-height: calc(100vh - 203px);
+  height: 100vh;
   background: #f9fafc;
   border-bottom: 1px solid #c5c5c5;
   &__item {
@@ -132,9 +136,6 @@ onMounted(() => {
     min-height: 100px;
     border-bottom: 1px solid #c5c5c5;
     padding: 0 !important;
-  }
-  &__item:last-child{
-    background: #f0fff4;
   }
 }
 .el-icon svg {
@@ -159,6 +160,7 @@ li.is-active {
   font-style: normal;
   font-weight: 400;
   font-size: 14px;
+  background: #f0fff4;
 }
 .el-menu-item.is-active i {
   color: darkblue;

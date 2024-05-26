@@ -73,6 +73,7 @@ const testStatus = ref(false)
 const getResults = async () => {
   try {
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
+    // console.log(response.data.data)
     if(Array.isArray(response.data.data)){
       const hintAnswersSet = new Set(
         response.data.data.filter(item => item.body && item.body.isHint)
@@ -105,7 +106,8 @@ const getResults = async () => {
 const getSummary = async () => {
   try {
     const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
-
+    console.log(props.testInfo.name)
+    console.log(response.data.data)
     if(Array.isArray(response.data.data)){
       const summaryStats = response.data.data[response.data.data.length - 1]
 
@@ -168,7 +170,7 @@ onMounted(() => {
 })
 </script>
 
-<style scoped lang="scss">
+<style lang="scss">
 .table-header{
   margin-top: 3vh;
   background: #fdfdfd;
