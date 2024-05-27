@@ -3,12 +3,14 @@
     .section-title  Обратная связь
         //- .subtitle Тесты
         el-breadcrumb(:separator-icon="ArrowRight")
-            el-breadcrumb-item(:to="{ path: '/FeedbackGroups' }") Обратная связь
+            el-breadcrumb-item(:to="{ path: '/FeedbackGroups' }") Выбор группы
             el-breadcrumb-item {{ route.query.division_name }}
     div(v-for="item in usersFeedbacks")
-        .test-table-header 
+        .test-table-header(@click="toggleFeedback(item.user_login)")
           .table-title {{ item.user_login }}
-        div(v-show="showUserTable === true" class="content-block-transition")
+          el-button(type="primary" :icon="Minus" plain v-if="item.showResults")
+          el-button(type="primary" :icon="Plus" plain v-if="!item.showResults")
+        div(v-show="item.showResults === true" class="content-block-transition")
                 el-table(
                 :data="item.feedback"
                 :default-sort="{ prop: 'index', order: 'ascending'}"
@@ -17,9 +19,9 @@
                 class="table"
                 v-loading="!item.feedback"
                 )
-                    el-table-column(prop="date" label="Дата" sortable width="90")
-                    el-table-column(prop="courseTestTitles" label="Курс, Сценарий" sortable min-width="60")
-                    el-table-column(prop="feedbackRating" label="Оценка" sortable min-width="20")
+                    el-table-column(prop="date" label="Дата" sortable min-width="17" align="center" )
+                    el-table-column(prop="courseTestTitles" label="Курс, Сценарий" sortable min-width="45")
+                    el-table-column(prop="feedbackRating" label="Оценка" sortable min-width="15" align="center" )
                     el-table-column(prop="feedbackText" label="Информация" sortable min-width="90")
 </template>
 
@@ -40,13 +42,19 @@ const showUserTable = ref(true)
 const groupCourses = ref()
 const usersFeedbacks = ref()
 
+const toggleFeedback = (login) => {
+    let feedback = usersFeedbacks.value.find(f => f.user_login === login);
+    if (feedback) {
+      feedback.showResults = !feedback.showResults;
+    }
+  }
+
 
 const getGroupCourses = async () => {
     try {
         const response = await scenarious.getGroupCourses(route.params.group_id);
         groupCourses.value = response.data.data
         processFeedback()
-        console.log(groupCourses.value)
     } catch(error){
         console.log(error);
     }
@@ -57,8 +65,6 @@ const getFeedback = async (courseId) => {
   try {
     if(courseId != undefined){
         const response = await statistics.getFeedback(route.params.group_id, courseId)
-        console.log("feedback:")
-        console.log(response.data.data)
         return response.data.data
     }
   } catch (error) {
@@ -95,7 +101,6 @@ const processFeedback = async () => {
   const feedbackResults = await Promise.all(feedbackPromises);
   const allFeedbacks = feedbackResults.flat();
   usersFeedbacks.value = organizeFeedback(allFeedbacks);
-  console.log(usersFeedbacks.value)
 };
 
 onBeforeMount(() => {

@@ -5,7 +5,7 @@
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Общие результаты
     div(v-for="group in groups")
-        RouterLink(:to="{ name: 'GroupResults', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
+        RouterLink(:to="{ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
                 el-text(class="table-title") {{ group.name }}
 .total-wrapper(v-if="globalStore.isMobile")
     .total-info

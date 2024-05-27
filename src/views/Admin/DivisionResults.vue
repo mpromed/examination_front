@@ -38,7 +38,6 @@ const groupCourses = ref(false)
 const totalUsersData = ref()
 const testsIds = ref([0, 1])
 
-console.log(route.params)
 
 const showDivisionTable = ref(globalStore.companyDivisions.map((item) => {return item.id})
 .reduce((accumulator, id) => {
@@ -60,69 +59,9 @@ const toggleDivisionTable = (index) => {
 const setDivisionName = () => {
     if(route.query.division_name){
         globalStore.currentDivisionName = route.query.division_name
-        console.log(globalStore.currentDivisionName)
     }
 }
 setDivisionName()
-
-// const getGroupUsersStats = async () => {
-//   try {
-//     const allCoursesStatsPromises = groupCourses.value.courses.map(course =>
-//       statistics.getGroupUsersStats(route.params.group_id, course.id)
-//     );
-//     const allCoursesStatsResponses = await Promise.all(allCoursesStatsPromises);
-//     const allUsersStats = {};
-//     allCoursesStatsResponses.forEach(response => {
-
-//       if (Array.isArray(response.data.data)) {
-//         response.data.data.forEach(userStats => {
-//           if (!allUsersStats[userStats.user_login]) {
-//             // console.log(globalStore.companyDivisions.find((item) => item.id == userStats.company_division_id).name)
-//             allUsersStats[userStats.user_login] = {
-//               right_answers: 0,
-//               wrong_answers: 0,
-//               company_division_id: userStats.company_division_id
-//             };
-//           }
-//           allUsersStats[userStats.user_login].right_answers += userStats.right_answers;
-//           allUsersStats[userStats.user_login].wrong_answers += userStats.wrong_answers;
-//         });
-//       }
-//     });
-
-//     totalUsersData.value = Object.keys(allUsersStats).map((login, index) => {
-//       const stats = allUsersStats[login];
-//       // console.log(stats)
-//       const totalAnswers = stats.right_answers + stats.wrong_answers;
-//       const accuracy = totalAnswers > 0 ? ((stats.right_answers / totalAnswers) * 100).toFixed(1) : '0.0';
-//       return {
-//         index: index + 1,
-//         name: login,
-//         accuracy: `${accuracy}%`,
-//         company_division_id: stats.company_division_id
-//       };
-//     });
-    
-//     const divisionStats = {}
-//     totalUsersData.value.forEach(user => {
-//       const divisionName = globalStore.companyDivisions.find(item => item.id == user.company_division_id).name;
-//       if (!divisionStats[divisionName]) {
-//         divisionStats[divisionName] = {
-//           name: divisionName, // Имя отдела
-//           users: [] // Список пользователей в отделе
-//         };
-//       }
-//       divisionStats[divisionName].users.push(user);
-//     });
-
-//     totalUsersData.value = Object.values(divisionStats); // Массив с отделами и их пользователями
-//     // console.log(totalUsersData.value)
-//   } catch (error) {
-//     console.error(error);
-//   }
-// }
-
-// getGroupUsersStats();
 
 const getGroupCourses = async () => {
     try {

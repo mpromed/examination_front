@@ -3,7 +3,7 @@
     .section-title  Выберите группу пользователей для просмотра их обратной связи
         //- .subtitle Группы
     el-breadcrumb(:separator-icon="ArrowRight")
-        el-breadcrumb-item Обратная связь
+        el-breadcrumb-item Выбор группы
     div(v-for="group in groups")
         RouterLink(:to="{ name: 'UsersFeedback', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
                 el-text(class="table-title") {{ group.name }}

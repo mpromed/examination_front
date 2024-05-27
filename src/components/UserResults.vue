@@ -106,8 +106,7 @@ const getResults = async () => {
 const getSummary = async () => {
   try {
     const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
-    console.log(props.testInfo.name)
-    console.log(response.data.data)
+
     if(Array.isArray(response.data.data)){
       const summaryStats = response.data.data[response.data.data.length - 1]
 
