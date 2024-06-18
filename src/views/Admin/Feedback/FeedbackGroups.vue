@@ -5,7 +5,7 @@
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Выбор группы
     div(v-for="group in groups")
-        RouterLink(:to="{ name: 'UsersFeedback', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
+        RouterLink(:to="{ name: 'UsersFeedback', params: { group_id: group.id }, query: { group_name: group.name, isSingleGroup: false }}" class="table-header")
                 el-text(class="table-title") {{ group.name }}
 .total-wrapper(v-if="globalStore.isMobile")
     .total-info
@@ -35,7 +35,7 @@ const getGroup = async () => {
         groups.value = response.data.data
         if(groups.value.length == 1 && !globalStore.isMobile){
             const group = groups.value[0];
-            router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
+            router.push({ name: 'UsersFeedback', params: { group_id: group.id }, query: { group_name: group.name, isSingleGroup: true } });
         }
     } catch(error){
         console.log(error);

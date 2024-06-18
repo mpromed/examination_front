@@ -2,12 +2,15 @@
 .content-wrapper
     .section-title  Обратная связь
         //- .subtitle Тесты
-        el-breadcrumb(:separator-icon="ArrowRight")
+        el-breadcrumb(:separator-icon="ArrowRight" v-if="route.query.isSingleGroup")
+        el-breadcrumb(:separator-icon="ArrowRight" v-if="!route.query.isSingleGroup")
             el-breadcrumb-item(:to="{ path: '/FeedbackGroups' }") Выбор группы
             el-breadcrumb-item {{ route.query.division_name }}
     div(v-for="item in usersFeedbacks")
         .test-table-header(@click="toggleFeedback(item.user_login)")
-          .table-title {{ item.user_login }}
+          .feedback-info
+            .user-login {{ item.user_login }}
+            .feedback-amount {{ item.feedback.length }}
           el-button(type="primary" :icon="Minus" plain v-if="item.showResults")
           el-button(type="primary" :icon="Plus" plain v-if="!item.showResults")
         div(v-show="item.showResults === true" class="content-block-transition")
@@ -115,6 +118,26 @@ onBeforeMount(() => {
   margin-top: 3vh;
   background: #fdfdfd;
   border: 2px solid #ebeef5;
+}
+.feedback-info{
+  display: flex;
+}
+.user-login{
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  color: #274470;
+  font-size: 20px;
+  margin-left: 0.5vw;
+  margin-top: 0.5vh;
+  min-width: 220px;
+}
+.feedback-amount{
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  color: #274470;
+  font-size: 20px;
+  margin-left: 0.5vw;
+  margin-top: 0.5vh;
 }
 .test-table-header{
   display: flex;

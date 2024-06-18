@@ -50,7 +50,10 @@ const router = createRouter({
       path: '/UsersFeedback/:group_id',
       name: 'UsersFeedback',
       component: UsersFeedback,
-      props: route => ({ ...route.params, group_name: route.params.group_name })
+      props: true
+      // props: route => ({ ...route.params, 
+      //                       group_name: route.params.group_name, 
+      //                       isSingleGroup: route.params.isSingleGroup})
     },
     {
       path: '/AdminDivisions/group/:group_id',

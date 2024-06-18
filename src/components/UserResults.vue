@@ -8,7 +8,7 @@ main(v-loading="testStatus === false")
       el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
       el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
   div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats || (testStatus != 2)")
-    .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Нет начат
+    .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
     .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
     .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Пройден
   div( class="content-block-transition")
@@ -106,7 +106,6 @@ const getResults = async () => {
 const getSummary = async () => {
   try {
     const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
-
     if(Array.isArray(response.data.data)){
       const summaryStats = response.data.data[response.data.data.length - 1]
 
