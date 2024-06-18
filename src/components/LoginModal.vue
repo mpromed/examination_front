@@ -86,6 +86,7 @@
         localStorage.setItem('token', authData.data.data.token.auth_token)
         localStorage.setItem('isReporter', loginInfo.isReporter)
         setAuthorizationHeader(authData.data.data.token.auth_token)
+        router.push('/')
         router.push('/MobileMenu')
       })
       .catch((error) => {
