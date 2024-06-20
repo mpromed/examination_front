@@ -107,6 +107,12 @@ iframe{
   z-index: 2;
   top: 25px;
   right: 25px;
+  background-color: red;
+}
+
+.close-button .el-icon {
+  color: white;
+  font-size: 20px;
 }
 .title {
   margin-top: 16px;

@@ -3,10 +3,10 @@
       <el-form label-width="80px" class="login-container" v-if="!globalStore.isMobile">
         <div class="login-title">Вход</div>
         <el-form-item label="Логин" class="login-label">
-          <el-input v-model="loginPassword.login" />
+          <el-input v-model="loginPassword.login" @keydown.enter="logining"/>
         </el-form-item>
         <el-form-item label="Пароль" class="login-label">
-          <el-input type="password" v-model="loginPassword.password" />
+          <el-input type="password" v-model="loginPassword.password" @keydown.enter="logining"/>
         </el-form-item>
         <el-form-item>
           <el-button class="login-button" @click="logining" color="#224A81">

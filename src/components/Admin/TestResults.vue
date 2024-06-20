@@ -239,16 +239,27 @@ const sortTableData = (data) => {
 };
 
 const calculateAccuracy = (singleResult) => {
+  if (singleResult != undefined) {
+    // Используем Set для отслеживания уникальных questionText
+    const seenQuestions = new Set();
+    
+    // Фильтруем результаты, чтобы включить только уникальные questionText и isRight !== "Подсказка"
+    const countedQuestions = singleResult.filter(result => {
+      const question = result.body.questionText;
+      const isHint = result.body.isRight === "Подсказка";
+      if (!isHint && !seenQuestions.has(question)) {
+        seenQuestions.add(question);
+        return true;
+      }
+      return false;
+    });
 
-  if(singleResult != undefined){
-    const countedQuestions = singleResult.filter(result => result.body.isRight !== "Подсказка")
-  
     if (countedQuestions.length > 0) {
       const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
       const totalQuestions = countedQuestions.length;
 
       let summary = ((correctAnswers / totalQuestions).toFixed(4) * 100).toFixed(1) + "%";
-      return summary
+      return summary;
     }
   }
 };
