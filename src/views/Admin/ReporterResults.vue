@@ -33,6 +33,9 @@ const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         groups.value = response.data.data
+        if(globalStore.companyName == 'СМП Нижегородская обл.' || globalStore.companyName === 'ГБПОУ «Уральский медицинский колледж»'){
+            groups.value = response.data.data.reverse();
+        }
         if(groups.value.length == 1 && !globalStore.isMobile){
             const group = groups.value[0];
             router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
