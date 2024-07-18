@@ -4,7 +4,10 @@
         //- .subtitle Тесты
         el-breadcrumb(:separator-icon="ArrowRight")
             el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-            el-breadcrumb-item {{ route.query.division_name }}
+            el-breadcrumb-item(v-if="route.params.group_id == 16") СМП Дзержинск
+            el-breadcrumb-item(v-if="route.params.group_id == 15") СМП НН. Подстанция 1
+            el-breadcrumb-item(v-if="route.params.group_id == 14") СМП НН. Подстанция 1
+            el-breadcrumb-item(v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ route.query.division_name }}
     div(v-for="item in testStats1")
         div(class="table-header" @click="toggleTestTable(item.id)")
             .table-title {{ item.title }}
@@ -62,6 +65,7 @@ const setDivisionName = () => {
     }
 }
 setDivisionName()
+console.log(route.params)
 
 const getGroupCourses = async () => {
     try {

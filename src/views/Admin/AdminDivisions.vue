@@ -18,5 +18,16 @@ const router = useRouter()
 const route = useRoute()
 const groups = ref()
 
+onBeforeMount(() => {
+  if (globalStore.companyDivisions.length === 1) {
+    const division = globalStore.companyDivisions[0]
+    router.push({
+      name: 'DivisionResults',
+      params: { division_id: division.id, group_id: route.params.group_id },
+      query: { division_name: division.name }
+    })
+  }
+})
+
 
 </script>

@@ -24,7 +24,7 @@ main(v-loading="usersData == false && showUsers")
                 el-text(class="user_info user_accuracy" v-if="user.status == 0") Не начат
                 el-text(class="user_info user_accuracy" v-if="user.status == 1") Не завершен
                 el-text(class="user_info user_accuracy" v-if="user.status == 2") Пройден.
-                el-text(class="user_info user_total_accuracy" v-if="user.status == 2 && props.detailedStats") Успешность прохождений: {{ user.summary }}
+                el-text(class="user_info user_total_accuracy" v-if="user.status == 2 && props.detailedStats") Успешность прохождения (результат всех попыток): {{ user.summary }}
 
                 //- el-text(class="user_info user_accuracy" v-if="!user.isFinished") Не пройден
                 //- el-text(class="user_info user_accuracy" v-if="!user.isStarted") Не начат
@@ -153,7 +153,7 @@ const loadUserTableData = async (index) => {
       usersData.value[index].table = sortTableData(userQuestions.data.data);
       usersData.value[index].table.push({
         body:{
-          answersFormatted: "Итог:",
+          answersFormatted: "Итог (результат последней попытки):",
           isRight: calculateAccuracy(usersData.value[index].table)
         }
       })
@@ -317,7 +317,7 @@ onMounted(() => {
   min-width: 9vw !important;
 }
 .user_total_accuracy{
-  min-width: 20vw;
+  min-width: 35vw;
 }
 .user_index{
   min-width: 3vw;
