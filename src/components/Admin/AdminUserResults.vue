@@ -140,7 +140,7 @@ const getSummary = async () => {
         } else {
           testStatus.value = 0;
       }
-      summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100) + "%";
+      summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%";
     } else {
       testStatus.value = 0;
     }
@@ -180,7 +180,20 @@ const sortTableData = (data) => {
 const calculateAccuracy = () => {
   if(Array.isArray(userResult.value.table)){
 
-    const countedQuestions = userResult.value.table.filter(result => result.body.isRight !== "Подсказка")
+    const seenQuestions = new Set();
+    
+    // Фильтруем результаты, чтобы включить только уникальные questionText и isRight !== "Подсказка"
+    const countedQuestions = userResult.value.table.filter(result => {
+      const question = result.body.questionText;
+      const isHint = result.body.isRight === "Подсказка";
+      if (!isHint && !seenQuestions.has(question)) {
+        seenQuestions.add(question);
+        return true;
+      }
+      return false;
+    });
+  
+    // const countedQuestions = userResult.value.table.filter(result => result.body.isRight !== "Подсказка")
     if (countedQuestions.length > 0) {
       const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
       const totalQuestions = countedQuestions.length;

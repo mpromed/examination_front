@@ -3,7 +3,13 @@
     .section-title Результаты курса "{{course.title}}"   
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}") {{ globalStore.currentDivisionName }}
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" 
+                            v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.currentDivisionName }}
+
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" v-if="route.params.group_id == 16") СМП Дзержинск
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" v-if="route.params.group_id == 15") СМП НН. Подстанция 1
+        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" v-if="route.params.group_id == 14") СМП НН. Подстанция 1
+
         el-breadcrumb-item {{course.title}}
     div(v-for="item in course.modules" :key="item.id")
         div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")

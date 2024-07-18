@@ -1,7 +1,8 @@
 <template lang="pug">
 .company_wrapper
     el-text(class="my-course" :class='{"my-course-short": globalStore.scenarioIsOpen}' v-if="!globalStore.isMobile") Мои курсы
-    .company-name(v-if="globalStore.companyName") {{ globalStore.companyName + ' | ' + globalStore.divisionName}}
+    .company-name(v-if="globalStore.companyName && !(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.companyName + ' | ' + globalStore.divisionName}}
+    .company-name(v-else) {{ globalStore.companyName }}
     
 </template>
 
@@ -11,10 +12,13 @@ import { ref, watchEffect, onMounted } from 'vue'
 import {useGlobalStore} from '@/stores/globalStore'
 
 const globalStore = useGlobalStore()
+const company_id = ref()
 
 const getCompany = async () => {
   try {
     const response = await scenarious.getCompany();
+    console.log(response.data.data)
+    company_id.value = response.data.data.id
     globalStore.companyDivisions = response.data.data.company.divisions
     globalStore.companyName = response.data.data.company.name
     globalStore.divisionName = response.data.data.division.name
