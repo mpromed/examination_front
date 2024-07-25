@@ -2,7 +2,7 @@
 el-aside(class="left-menu" :class='{"wide-menu": !globalStore.scenarioIsOpen}')
   el-row
     el-col
-      el-menu(:default-active="1" class="menu")   
+      el-menu(:default-active="activeIndex" class="menu")   
         el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id)")
           RouterLink(:to="link.url" class="menu-links")
             el-text(class="left_title") {{link.title}}
@@ -76,8 +76,13 @@ const mapCoursesToLinks = (courses) => {
 
 onMounted(() => {
   getCourses().then(() => {
-    router.push(links.value[0].url)
-    globalStore.getCourse(links.value[0].id)
+    if(globalStore.currentCourseId){
+      globalStore.getCourse(globalStore.currentCourseId)
+    } else {
+      router.push(links.value[0].url)
+      globalStore.getCourse(links.value[0].id)
+    }
+    
   });
 })
 </script>

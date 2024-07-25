@@ -107,7 +107,7 @@ iframe{
   z-index: 2;
   top: 25px;
   right: 25px;
-  background-color: red;
+  background-color: red !important;
 }
 
 .close-button .el-icon {

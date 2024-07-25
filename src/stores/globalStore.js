@@ -75,5 +75,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { currentDivisionName, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
+  return { currentDivisionName, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
 })
