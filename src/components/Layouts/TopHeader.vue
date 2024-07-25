@@ -25,6 +25,7 @@ el-row(:gutter="24")
 </template>
 
 <script setup>
+import { useRouter } from 'vue-router'
 import { UserFilled } from '@element-plus/icons-vue'
 import mProLogo from "@/assets/images/mPro_logo.svg";
 import {useGlobalStore} from '@/stores/globalStore'
@@ -32,6 +33,7 @@ import {useLoginInfo} from '@/stores/logInfo'
 import { ref } from 'vue'
 
 const globalStore = useGlobalStore()
+const router = useRouter()
 
 const loginInfo = useLoginInfo()
 if(loginInfo.userLogin){
@@ -43,6 +45,7 @@ if(loginInfo.userName){
 
 
 const logOut = () => {
+    router.push('/')
     loginInfo.clearAuthorization()
     localStorage.removeItem('login')
     localStorage.removeItem('name')
