@@ -83,7 +83,6 @@ const setDivisionName = () => {
     }
 }
 setDivisionName()
-console.log(route.params)
 
 const getGroupCourses = async () => {
     try {

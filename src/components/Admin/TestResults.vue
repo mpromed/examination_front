@@ -8,6 +8,7 @@ main(v-loading="usersData == false && showUsers")
         el-button(type="primary" :icon="Plus" plain v-if="showUsers == false")
     div(class="table-header" @click="toggleShowUsers" v-if="usersData == false")
       .table-title(v-if="props.showStats") {{ props.testInfo.name }}
+      .table-title(v-if="!props.showStats") {{ props.testInfo.name }} Тест без статистики
       el-button(type="primary" :icon="Minus" plain v-if="showUsers == true")
       el-button(type="primary" :icon="Plus" plain v-if="showUsers == false")
     div( class="content-block-transition")
