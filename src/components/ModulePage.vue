@@ -98,7 +98,8 @@ const getModuleTests = () => {
             title: item.test.name,         
             // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
             // link: `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
-            link: `https://mpromed.github.io/scenarios_front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
+            // link: 'https://med-game.ru/sites/default/files/vp/dtp/3/index.html',
+            link: item.test.test_type_id == 40 ? item.test.subtitle : `https://mpromed.github.io/scenarios_front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
             id: item.test.id,
             status: globalStore.currentCourse.statuses.test_status[item.test.id]
           }))
