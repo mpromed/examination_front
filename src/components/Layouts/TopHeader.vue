@@ -31,9 +31,7 @@ import mProLogo from "@/assets/images/mPro_logo.svg";
 import {useGlobalStore} from '@/stores/globalStore'
 import {useLoginInfo} from '@/stores/logInfo'
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 
-const router = useRouter()
 const globalStore = useGlobalStore()
 const router = useRouter()
 

@@ -21,13 +21,17 @@ import scenarious from '@/Services/scenarious'
 
 const globalStore = useGlobalStore()
 
-const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus', 'can_retest'])
+const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus', 'can_retest', 'isExternal'])
 const clickScenario = async () => {
   const response = await scenarious.createUUIDToken()
   const token_uuid = response.data.data.token_uuid
   // console.log(props.link+'&token_uuid='+ token_uuid)
   // globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
-  globalStore.openScenario(props.link)
+  if(props.isExternal) {
+    globalStore.openScenario(props.link)
+  } else {
+    globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
+  }
 }
 
 </script>
