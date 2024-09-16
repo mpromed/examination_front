@@ -22,5 +22,5 @@ export default defineConfig({
     }
   },
   base: '' // для сервера
-  // base: '/platform/'
+  // base: '/examination_front/'
 })
