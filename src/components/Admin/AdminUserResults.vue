@@ -5,7 +5,7 @@ main(v-loading="summaryStats === false")
           .table-title {{ props.testInfo.title }} Нет данных
   .content-wrapper(v-if="summaryStats")
       div(class="table-header" @click="toggleShowTable")
-          .table-title(v-if="testStatus == 2 && props.detailedStats") {{ props.testInfo.title }} Верных ответов: {{ summary }}
+          .table-title(v-if="testStatus == 2 && props.detailedStats") {{ props.testInfo.title }} Верных ответов: {{ summary }} 
           .table-title(v-if="testStatus == 2 && !props.detailedStats") {{ props.testInfo.title }} Пройден
           .table-title(v-if="testStatus == 1") {{ props.testInfo.title }} Не завершен
           .table-title(v-if="testStatus == 0") {{ props.testInfo.title }} Не начат
