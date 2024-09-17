@@ -36,7 +36,6 @@ el-table(
 import { ref, onMounted } from 'vue'
 import scenarious from '@/Services/scenarious'
 import { useGlobalStore } from '@/stores/globalStore'
-import { defineProps, defineEmits } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import statistics from '../Services/statistics'
 import { ElLoading } from 'element-plus'

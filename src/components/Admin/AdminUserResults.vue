@@ -29,7 +29,7 @@ main(v-loading="summaryStats === false")
 </template>
 <script setup>
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
-import { defineAsyncComponent, ref, watch, onMounted, defineEmits } from 'vue'
+import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
