@@ -29,7 +29,7 @@ main(v-loading="summaryStats === false")
 </template>
 <script setup>
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
-import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
+import { defineAsyncComponent, ref, watch, onMounted, defineEmits } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
@@ -72,7 +72,7 @@ const props = defineProps({
   },
 })
 
-const summaryRef = ref(props.summary)
+const emit = defineEmits(['update-summary'])
 
 const singleCourse = ref(false)
 const globalStore = useGlobalStore()
@@ -146,9 +146,7 @@ const getSummary = async () => {
           testStatus.value = 0;
       }
       summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%";
-      console.log('before  ' + props.summary)
-      props.summary = summary.value !== 'NaN%' ? summary.value : null
-      console.log('after   ' + props.summary)
+      emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
     } else {
       testStatus.value = 0;
     }

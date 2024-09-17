@@ -58,9 +58,9 @@ const getCourse = async (id) => {
       const response = await scenarious.getCourse(id)
       singleCourse.value = response.data.data
       singleCourse.value.course.modules.forEach(module => {
-        module.summary = ref(null)
+        module.summary = null
         module.module_tests.forEach(moduleTest => {
-          moduleTest.summary = ref(null)
+          moduleTest.summary = null
         })
       })
     } catch (error) {
@@ -73,13 +73,16 @@ watch(
   (newVal, oldVal) => {
     singleCourse.value.course.modules.forEach(module => {
       const nonNullModuleTests = module.module_tests.filter(moduleTest => moduleTest.summary !== null)
-      console.log("nonNullModuleTests")
-      console.log(nonNullModuleTests)
-      const sum = nonNullModuleTests.reduce((acc, moduleTest) => acc + moduleTest.summary, 0)
-      module.summary = nonNullModuleTests.length > 0 ? sum / nonNullModuleTests.length : null
+      const sum = nonNullModuleTests.reduce((acc, moduleTest) => {
+        const numericValue = parseFloat(moduleTest.summary.replace('%', '')) 
+        return acc + numericValue
+      }, 0)
+      module.summary = nonNullModuleTests.length > 0 ? `${(sum / nonNullModuleTests.length).toFixed(1)}%` : null
     })
   }
 )
+
+
 
 getCourse(props.course_id)
 const averageAccuracyValue = ref()

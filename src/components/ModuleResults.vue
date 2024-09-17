@@ -4,7 +4,9 @@
         UserResults(:testInfo="item.test" 
                     :showStats="item.show_in_statistics" 
                     :detailedStats="item.need_track_stats"
-                    :group_id="props.group_id" v-if="!props.isReporter")
+                    :group_id="props.group_id" v-if="!props.isReporter"
+                    :summary="item.summary"
+                    @update:summary="updateSummary([$event, item.id])")
 
         TestResults(:testInfo="item.test" 
                     :showStats="item.show_in_statistics"
@@ -18,7 +20,8 @@
                         :course_id="props.course.id" 
                         :group_id="props.group_id" 
                         :login="props.login" v-if="props.isReporter && props.login"
-                        :summary="item.summary")
+                        :summary="item.summary"
+                        @update:summary="updateSummary([$event, item.id])")
 
 </template>
 
@@ -38,6 +41,12 @@ const globalStore = useGlobalStore()
 const props = defineProps(['module_id', 'course', 'group_id', 'login', 'isReporter'])
 
 const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
+const updateSummary = ([newSummary, id]) => {
+    moduleInfo.value.module_tests.find((item) => item.id == id).summary = newSummary
+    globalStore.currentCourse.course.modules
+        .find((item) => item.id == props.module_id).module_tests
+        .find((item) => item.id == id).summary = newSummary
+}
 // console.log(moduleInfo)
 
 // const moduleInfo = globalStore.currentCourse.course.modules.find((item) => item.id == props.module_id)
