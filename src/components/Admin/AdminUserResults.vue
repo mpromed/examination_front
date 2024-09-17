@@ -66,8 +66,13 @@ const props = defineProps({
   detailedStats: {
     type: Boolean,
     required: true
-  }
+  },
+  summary: {
+    required: true
+  },
 })
+
+const summaryRef = ref(props.summary)
 
 const singleCourse = ref(false)
 const globalStore = useGlobalStore()
@@ -141,6 +146,9 @@ const getSummary = async () => {
           testStatus.value = 0;
       }
       summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%";
+      console.log('before  ' + props.summary)
+      props.summary = summary.value !== 'NaN%' ? summary.value : null
+      console.log('after   ' + props.summary)
     } else {
       testStatus.value = 0;
     }
