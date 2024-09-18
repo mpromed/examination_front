@@ -79,7 +79,7 @@ onMounted(() => {
     if(globalStore.currentCourseId){
       globalStore.getCourse(globalStore.currentCourseId)
     } else {
-      router.push(links.value[0].url)
+      router.push(links.value[0]?.url)
       globalStore.getCourse(links.value[0].id)
     }
     
