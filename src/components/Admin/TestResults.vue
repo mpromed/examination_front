@@ -201,12 +201,14 @@ const getTestUsers = async () => {
           status = 1;
         }
 
+        let summary = ((item.right_answers / (item.right_answers + item.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%"
+
         return {
           index: index,
           name: item.login,
           // accuracy: calculateAccuracy(item.table),
           status: status, 
-          summary: ((item.right_answers / (item.right_answers + item.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%",
+          summary: summary,
           right_answers: item.right_answers,
           wrong_answers: item.wrong_answers,
           table: null 

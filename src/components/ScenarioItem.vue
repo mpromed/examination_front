@@ -33,7 +33,6 @@ const clickScenario = async () => {
     globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
   }
 }
-
 </script>
 
 <style lang="scss">

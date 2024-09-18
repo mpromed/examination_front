@@ -15,7 +15,7 @@
     div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
         div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
             .module-results-header
-                .module-title {{ item.name }}
+                .module-title {{ item.name }} Верных ответов: {{ item.summary !== null ? item.summary : ''}}
                     el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
                     el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
             ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="groups.id" v-if="!item.showResults && groups" @click.stop)
@@ -51,6 +51,21 @@ const toggleModule = (moduleId) => {
         console.log(error);
     }
 }
+
+watch(
+  () => globalStore.currentCourse.course?.modules?.flatMap(module => module.module_tests.map(test => test.summary)),
+  (newVal, oldVal) => {
+    globalStore.currentCourse.course.modules.forEach(module => {
+      const nonNullModuleTests = module.module_tests.filter(moduleTest => moduleTest.summary !== null)
+      const sum = nonNullModuleTests.reduce((acc, moduleTest) => {
+        const numericValue = parseFloat(moduleTest.summary.replace('%', '')) 
+        return acc + numericValue
+      }, 0)
+      module.summary = nonNullModuleTests.length > 0 ? `${(sum / nonNullModuleTests.length).toFixed(1)}%` : null
+    })
+  }
+)
+
 getGroup()
 
 </script>

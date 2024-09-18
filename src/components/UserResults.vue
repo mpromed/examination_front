@@ -36,7 +36,6 @@ el-table(
 import { ref, onMounted } from 'vue'
 import scenarious from '@/Services/scenarious'
 import { useGlobalStore } from '@/stores/globalStore'
-import { defineProps } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import statistics from '../Services/statistics'
 import { ElLoading } from 'element-plus'
@@ -61,6 +60,8 @@ const props = defineProps({
   }
 
 })
+
+const emit = defineEmits(['update-summary'])
 
 const globalStore = useGlobalStore()
 const summary = ref(0)
@@ -117,6 +118,7 @@ const getSummary = async () => {
           testStatus.value = 0;
       }
       summary.value = ((summaryStats.right_answers / (summaryStats.right_answers + summaryStats.wrong_answers)).toFixed(4) * 100) + "%";
+      emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
       // singleResult.value = {
       //   status: testStatus.value,
       // }

@@ -5,7 +5,7 @@ main(v-loading="summaryStats === false")
           .table-title {{ props.testInfo.title }} Нет данных
   .content-wrapper(v-if="summaryStats")
       div(class="table-header" @click="toggleShowTable")
-          .table-title(v-if="testStatus == 2 && props.detailedStats") {{ props.testInfo.title }} Верных ответов: {{ summary }}
+          .table-title(v-if="testStatus == 2 && props.detailedStats") {{ props.testInfo.title }} Верных ответов: {{ summary }} 
           .table-title(v-if="testStatus == 2 && !props.detailedStats") {{ props.testInfo.title }} Пройден
           .table-title(v-if="testStatus == 1") {{ props.testInfo.title }} Не завершен
           .table-title(v-if="testStatus == 0") {{ props.testInfo.title }} Не начат
@@ -66,8 +66,13 @@ const props = defineProps({
   detailedStats: {
     type: Boolean,
     required: true
-  }
+  },
+  summary: {
+    required: true
+  },
 })
+
+const emit = defineEmits(['update-summary'])
 
 const singleCourse = ref(false)
 const globalStore = useGlobalStore()
@@ -141,6 +146,7 @@ const getSummary = async () => {
           testStatus.value = 0;
       }
       summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%";
+      emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
     } else {
       testStatus.value = 0;
     }

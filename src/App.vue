@@ -114,12 +114,6 @@ iframe{
   color: white;
   font-size: 20px;
 }
-
-.close-button .el-icon {
-  color: white;
-  font-size: 20px;
-}
-
 .title {
   margin-top: 16px;
   &__font {

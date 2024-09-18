@@ -48,6 +48,12 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
       const response = await scenarious.getCourse(id);
       currentCourse.value = response.data.data
+      currentCourse.value.course.modules.forEach(module => {
+        module.summary = null
+        module.module_tests.forEach(moduleTest => {
+          moduleTest.summary = null
+        })
+      })
       
       // currentModuleTests.value = currentCourse.value.course.tests.map(item => ({
       //     image_url: item.image_url_1, 
