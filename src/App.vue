@@ -58,11 +58,11 @@ watch(
   () => iframeRef.value,
   (newVal) => {
     if (newVal) {
-      // iframeStore.setIframeRef(iframeRef.value)
-      const token = localStorage.getItem('token')
-      console.log(token)
-      console.log(iframeRef.value.contentWindow)
-      iframeRef.value.contentWindow.postMessage(token);
+      iframeRef.value.onload = function () {
+        const token = localStorage.getItem('token')
+        iframeRef.value.contentWindow.postMessage(token);
+        console.log("token posted")
+      }
     }
   }
 )

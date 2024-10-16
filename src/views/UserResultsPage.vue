@@ -11,9 +11,9 @@
         RouterLink(:to="'/MobileMenu'")
             el-button(type="plain" :icon="Back" plain)
     div(v-for="item in globalStore.allCourses" v-if="globalStore.group_id")
-        RouterLink(:to="{ name: 'CourseResults', params: { group_id: groups.id }}" class="link")
-            div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
-                .table-title {{ item.name }}
+        RouterLink(:to="{ name: 'CourseResults', params: { group_id: item.group_id }}" class="link")
+            div(class="table-header" v-if="item.title" @click="globalStore.getCourse(item.id, item.group_id, item.division_id)")
+                .table-title {{ item.title }}
 
 </template>
 

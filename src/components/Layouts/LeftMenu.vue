@@ -44,7 +44,7 @@ const getCourses = async () => {
 
 
     globalStore.group_courses = response.data.data.group_courses
-    // globalStore.allCourses = response.data.data.group_courses[0].courses
+    globalStore.allCourses = getAllCourses(globalStore.group_courses)
 
     links.value = mapCoursesToLinks(globalStore.group_courses);
 
@@ -81,13 +81,18 @@ const mapCoursesToLinks = (group_courses) => {
     }));
   });
 }
-  //     courses.map((course, index) => ({
-  //   url: `/course/${course.id}`,
-  //   index: index,
-  //   id: course.id,
-  //   title: course.title,
-  //   subtitle: course.subtitle
-  // }));
+
+const getAllCourses = (group_courses) => {
+  return group_courses.flatMap((group_course) => {
+    return group_course.courses.map((course, index) => ({
+      index: index,
+      id: course.id,
+      title: course.title,
+      group_id: group_course.group_id,
+      division_id: group_course.division_id
+    }));
+  });
+}
 
 
 onMounted(() => {
