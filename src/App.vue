@@ -10,7 +10,7 @@ div.wrapper
       el-main
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
-        iframe(v-if="globalStore.scenarioIsOpen" ref="iframeRef" name="iframe" :src="globalStore.scenarioLink" class="scenario_display")
+        iframe(v-if="globalStore.scenarioIsOpen" ref="iframeRef" :src="globalStore.scenarioLink" class="scenario_display")
         //- iframe(v-if="false" :src="globalStore.scenarioLink" class="scenario_display")
         Router-view(v-if="!globalStore.scenarioIsOpen")
   
