@@ -10,9 +10,10 @@ div.wrapper
       el-main
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
-        iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
+        iframe(v-if="globalStore.scenarioIsOpen" ref="iframeRef" name="iframe" :src="globalStore.scenarioLink" class="scenario_display")
         //- iframe(v-if="false" :src="globalStore.scenarioLink" class="scenario_display")
         Router-view(v-if="!globalStore.scenarioIsOpen")
+  
 </template>
 
 <script setup>
@@ -21,7 +22,8 @@ import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
-import { onMounted, onBeforeMount } from 'vue'
+import { useIframeStore } from '@/stores/iframeStore'
+import { onMounted, onBeforeMount, ref, watch } from 'vue'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -30,6 +32,9 @@ import { Close } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
+const iframeStore = useIframeStore()
+
+const iframeRef = ref(null)
 
 const closeScenarioDisplay = () => {
   if (globalStore.scenarioIsOpen) {
@@ -48,6 +53,19 @@ const closeScenarioDisplay = () => {
       .catch(() => {})
   }
 }
+
+watch(
+  () => iframeRef.value,
+  (newVal) => {
+    if (newVal) {
+      // iframeStore.setIframeRef(iframeRef.value)
+      const token = localStorage.getItem('token')
+      console.log(token)
+      console.log(iframeRef.value.contentWindow)
+      iframeRef.value.contentWindow.postMessage(token);
+    }
+  }
+)
 
 onBeforeMount(async () => {
   if(window.innerWidth <= 600){

@@ -10,7 +10,7 @@ div(v-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
             RouterLink(:to="'/MobileMenu'")
                 el-button(type="plain" :icon="Back" plain)
     div(v-for="item in globalStore.currentCourse.course.modules" :key="item.id")
-        ModulePage(:moduleId="item.id" :group_id="group_id" v-if="group_id")
+        ModulePage(:moduleId="item.id" :group_id="globalStore.group_id" v-if="globalStore.group_id")
 </template>
 
 <script setup>
@@ -21,11 +21,10 @@ import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
 
 const globalStore = useGlobalStore()
-const group_id = ref()
 const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
-        group_id.value = response.data.data[0].id
+        globalStore.group_id = response.data.data.groups[0].id
     } catch(error){
         console.log(error);
     }

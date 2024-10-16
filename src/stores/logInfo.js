@@ -5,8 +5,8 @@ import {useGlobalStore} from '@/stores/globalStore'
 
 export const useLoginInfo = defineStore('loginInfo', () => {
 
-  const serverURL = "https://dev1.med-game.ru/api/v1"
-  const authServer = "https://dev1.med-game.ru"
+  const serverURL = "https://dev2.med-game.ru/api/v1"
+  const authServer = "https://dev2.med-game.ru"
 
   // const serverURL = "https://tech2.med-game.ru/api/v1"
   // const authServer = "https://tech2.med-game.ru"

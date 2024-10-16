@@ -3,7 +3,7 @@ el-aside(class="left-menu" :class='{"wide-menu": !globalStore.scenarioIsOpen}')
   el-row
     el-col
       el-menu(:default-active="activeIndex" class="menu")   
-        el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id)")
+        el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id, link.group_id, link.division_id)")
           RouterLink(:to="link.url" class="menu-links")
             el-text(class="left_title") {{link.title}}
             el-text(class="left_subtitle" v-if="!globalStore.scenarioIsOpen") {{link.subtitle}}
@@ -22,6 +22,7 @@ const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
 const activeIndex = ref()
 
+
 const links = ref([])
 
 watchEffect(() => {
@@ -31,31 +32,35 @@ watchEffect(() => {
   }
 })
 
-const updateCourse = (id) => {
+const updateCourse = (id, group_id, division_id) => {
   if (id) {
-    globalStore.getCourse(id)
+    globalStore.getCourse(id, group_id, division_id)
   }
 }
 
 const getCourses = async () => {
   try {
     const response = await scenarious.getCourses();
-    globalStore.allCourses = response.data.data.courses
-    links.value =  mapCoursesToLinks(globalStore.allCourses);
+
+
+    globalStore.group_courses = response.data.data.group_courses
+    // globalStore.allCourses = response.data.data.group_courses[0].courses
+
+    links.value = mapCoursesToLinks(globalStore.group_courses);
 
     links.value.push({
       url: '/UserResultsPage',
-      index: globalStore.allCourses.length,
+      index: links.value.length,
       title: 'Мои результаты'
     });
 
     if(loginInfo.isReporter === true){
 
       links.value.push(
-        { url: '/ReporterResults', index: globalStore.allCourses.length+1, icon: FolderOpened, title: 'Общие результаты' }
+        { url: '/ReporterResults', index: links.value.length+1, icon: FolderOpened, title: 'Общие результаты' }
       );
       links.value.push(
-        { url: '/FeedbackGroups', index: globalStore.allCourses.length+2, icon: FolderOpened, title: 'Обратная связь' }
+        { url: '/FeedbackGroups', index: links.value.length+2, icon: FolderOpened, title: 'Обратная связь' }
       );
     }
   } catch (error) {
@@ -63,16 +68,27 @@ const getCourses = async () => {
   } 
 }
 
-const mapCoursesToLinks = (courses) => {
-  
-  return courses.map((course, index) => ({
-    url: `/course/${course.id}`,
-    index: index,
-    id: course.id,
-    title: course.title,
-    subtitle: course.subtitle
-  }));
+const mapCoursesToLinks = (group_courses) => {
+  return group_courses.flatMap((group_course) => {
+    return group_course.courses.map((course, index) => ({
+      url: `/course/${course.id}`,
+      index: index,
+      id: course.id,
+      title: course.title,
+      subtitle: course.subtitle,
+      group_id: group_course.group_id,
+      division_id: group_course.division_id
+    }));
+  });
 }
+  //     courses.map((course, index) => ({
+  //   url: `/course/${course.id}`,
+  //   index: index,
+  //   id: course.id,
+  //   title: course.title,
+  //   subtitle: course.subtitle
+  // }));
+
 
 onMounted(() => {
   getCourses().then(() => {
@@ -80,7 +96,7 @@ onMounted(() => {
       globalStore.getCourse(globalStore.currentCourseId)
     } else {
       router.push(links.value[0]?.url)
-      globalStore.getCourse(links.value[0].id)
+      globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
     }
     
   });
