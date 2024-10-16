@@ -51,6 +51,12 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
       const response = await scenarious.getCourse(id, group_id, division_id);
       currentCourse.value = response.data.data
+      currentCourse.value.course.modules.forEach(module => {
+        module.summary = null
+        module.module_tests.forEach(moduleTest => {
+          moduleTest.summary = null
+        })
+      })
       
       currentCourse.value.course.modules.forEach(module => {
         module.summary = null

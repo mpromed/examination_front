@@ -20,6 +20,7 @@ import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
 import scenarious from '@/Services/scenarious'
+import UniversalAnswerCheckboxVue from '../../../../medtest15/src/components/game/UniversalAnswerCheckbox.vue'
 
 const props = defineProps({
   course_id: {

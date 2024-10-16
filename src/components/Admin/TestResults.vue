@@ -49,6 +49,8 @@ main(v-loading="usersData == false && showUsers")
                 class="table"
                 v-loading="!user.table"
                 )
+                    template(#empty)
+                      div Нет данных
                     el-table-column(prop="body.index" label="№" sortable width="65")
                     el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="80")
                     el-table-column(label="Ответ" sortable min-width="80")
@@ -151,13 +153,18 @@ const loadUserTableData = async (index) => {
   try {
     const userQuestions = await statistics.getUserTestAnswers(props.group_id, props.course_id, props.testInfo.id, login);
     if (userQuestions.data.data) {
+
       usersData.value[index].table = sortTableData(userQuestions.data.data);
-      usersData.value[index].table.push({
-        body:{
-          answersFormatted: "Итог (результат последней попытки):",
-          isRight: calculateAccuracy(usersData.value[index].table)
-        }
-      })
+
+      if(Array.isArray(userQuestions.data.data)){
+        usersData.value[index].table.push({
+          body:{
+            answersFormatted: "Итог (результат последней попытки):",
+            isRight: calculateAccuracy(usersData.value[index].table)
+          }
+        })
+      }
+        
     }
   } catch (error) {
     console.error(error);
@@ -220,23 +227,28 @@ const getTestUsers = async () => {
 
 const sortTableData = (data) => {
   // Сначала находим все ответы для подсказок
-  const hintAnswersSet = new Set(
-    data.filter(item => item.body && item.body.isHint)
-        .map(item => item.body.answers.toString())
-  );
-  
-  // Фильтруем данные, удаляя те, что имеют ответы совпадающие с подсказками, но не являются подсказками
-  data = data.filter(item => item.body && item.body.answers && 
-    (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
-    .map((item, index) => ({
-      body: {
-        index: index + 1,
-        answers: item.body.answers,
-        answersFormatted: formatAnswers(item.body.answers),
-        isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
-        questionText: item.question_text
-      }
-    }));
+  if(Array.isArray(data)){
+
+    const hintAnswersSet = new Set(
+      data.filter(item => item.body && item.body.isHint)
+          .map(item => item.body.answers.toString())
+    );
+    
+    // Фильтруем данные, удаляя те, что имеют ответы совпадающие с подсказками, но не являются подсказками
+    data = data.filter(item => item.body && item.body.answers && 
+      (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
+      .map((item, index) => ({
+        body: {
+          index: index + 1,
+          answers: item.body.answers,
+          answersFormatted: formatAnswers(item.body.answers),
+          isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
+          questionText: item.question_text
+        }
+      }));
+  } else {
+    data = []
+  }
     // console.log("Сортировка ")
   return data;
 };
