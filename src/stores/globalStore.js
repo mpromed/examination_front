@@ -65,7 +65,6 @@ export const useGlobalStore = defineStore('globalStore', () => {
           moduleTest.summary = null
         })
       })
-      console.log(currentCourse.value)
       
       // currentModuleTests.value = currentCourse.value.course.tests.map(item => ({
       //     image_url: item.image_url_1, 

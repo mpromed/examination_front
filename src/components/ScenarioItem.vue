@@ -18,26 +18,17 @@ div(class="item_wrapper" :class="{'item-wrapper-end': (props.buttonText == 'За
 import {useGlobalStore} from '@/stores/globalStore'
 import { ref, onMounted, watch  } from 'vue'
 import scenarious from '@/Services/scenarious'
-import { useIframeStore } from '@/stores/iframeStore'
 
-const iframeStore = useIframeStore()
 const globalStore = useGlobalStore()
 
 const props = defineProps(['image_url', 'text', 'title', 'buttonText', 'link', 'testStatus', 'can_retest', 'isExternal'])
 
 const clickScenario = async () => {
-  // const response = await scenarious.createUUIDToken()
-  // const token_uuid = response.data.data.token_uuid
-  const token_uuid = localStorage.getItem('token')
-  // await globalStore.openScenario(props.link)
-  console.log(props.link)
-  // iframeStore.postMessageToIframe(token_uuid)
 
-  // if(props.isExternal) {
-  //   globalStore.openScenario(props.link)
-  // } else {
-  //   globalStore.openScenario(props.link+'&token_uuid='+ token_uuid)
-  // }
+  const token_uuid = localStorage.getItem('token')
+  await globalStore.openScenario(props.link)
+  // console.log(props.link)
+
 }
 </script>
 

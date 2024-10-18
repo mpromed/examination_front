@@ -22,7 +22,6 @@ import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
-import { useIframeStore } from '@/stores/iframeStore'
 import { onMounted, onBeforeMount, ref, watch } from 'vue'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
@@ -32,7 +31,6 @@ import { Close } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
-const iframeStore = useIframeStore()
 
 const iframeRef = ref(null)
 

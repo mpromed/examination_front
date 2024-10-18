@@ -108,7 +108,6 @@ const getModuleTests = () => {
           }))
     addButtonTextToModuleTests(moduleTests.value)
   }
-  console.log(moduleTests.value)
 }
 const getRequiredModuleStatus = () => {
   if(complitionRequiredModule && complitionRequiredModule.id){
