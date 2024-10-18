@@ -51,6 +51,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
       const response = await scenarious.getCourse(id, group_id, division_id);
       currentCourse.value = response.data.data
+
       currentCourse.value.course.modules.forEach(module => {
         module.summary = null
         module.module_tests.forEach(moduleTest => {
@@ -81,13 +82,13 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const openScenario = (link) => {
     scenarioLink.value = link
     scenarioIsOpen.value = true
-    console.log("open scenario")
   }
 
 
   const closeScenario = () => {
     scenarioIsOpen.value = false
-    getCourse(currentCourseId.value).finally(() => {
+    const course = allCourses.value.find(item => item.id === currentCourseId.value)
+    getCourse(course.id, course.group_id, course.division_id).finally(() => {
       EventBus.emit('close-scenario');
     });
   }

@@ -11,7 +11,7 @@ div.wrapper
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
         iframe(v-if="globalStore.scenarioIsOpen" ref="iframeRef" :src="globalStore.scenarioLink" class="scenario_display")
-        //- iframe(v-if="false" :src="globalStore.scenarioLink" class="scenario_display")
+
         Router-view(v-if="!globalStore.scenarioIsOpen")
   
 </template>
@@ -48,9 +48,12 @@ const closeScenarioDisplay = () => {
       }
     )
       .then(() => {
+        globalStore.currentCourse = null
         globalStore.closeScenario()
       })
-      .catch(() => {})
+      .catch((error) => {
+        console.error(error)
+      })
   }
 }
 
@@ -60,8 +63,8 @@ watch(
     if (newVal) {
       iframeRef.value.onload = function () {
         const token = localStorage.getItem('token')
-        iframeRef.value.contentWindow.postMessage(token);
-        console.log("token posted")
+        let tokenObject = {type: 'token', token: token}
+        iframeRef.value.contentWindow.postMessage(tokenObject);
       }
     }
   }
@@ -70,10 +73,9 @@ watch(
 onBeforeMount(async () => {
   if(window.innerWidth <= 600){
     globalStore.isMobile = true
-    // console.log(globalStore.isMobile)
   }
   const token = localStorage.getItem('token')
-
+  // console.log(token)
   if (token) {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
@@ -90,6 +92,7 @@ onBeforeMount(async () => {
   //Прослушка сообщений для того чтобы закрыть фрейм
   window.addEventListener("message", (event) => {
       if (event.data === "closeFrame") {
+        globalStore.currentCourse = null
         globalStore.closeScenario()
       }
     })  

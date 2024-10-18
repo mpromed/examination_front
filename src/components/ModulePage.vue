@@ -35,11 +35,6 @@ import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@e
 import { defineProps } from 'vue'
 import { EventBus } from '@/Services/eventBus'
 
-EventBus.on('close-scenario', () => {
-  getModuleTests()
-  getRequiredModuleStatus()
-  addButtonTextToModuleTests(moduleTests.value)
-});
 
 
 const globalStore = useGlobalStore()
@@ -55,7 +50,7 @@ const props = defineProps({
   }
 })
 
-const moduleTests = ref()
+const moduleTests = ref(null)
 const showModule = ref(globalStore.isMobile ? false : true);
 const moduleInfo = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
 
@@ -64,6 +59,12 @@ const testStatuses = globalStore.currentCourse.statuses.test_status
 
 const complitionRequiredModule = globalStore.currentCourse.course.modules.find(item => item.seq_no === moduleInfo.required_completed_module_seq_no)
 const requiredModuleStatus = ref()
+
+EventBus.on('close-scenario', () => {
+  getModuleTests()
+  getRequiredModuleStatus()
+  addButtonTextToModuleTests(moduleTests.value)
+});
 
 const getButtonText = (status) => {
   switch(status) {
@@ -107,6 +108,7 @@ const getModuleTests = () => {
           }))
     addButtonTextToModuleTests(moduleTests.value)
   }
+  console.log(moduleTests.value)
 }
 const getRequiredModuleStatus = () => {
   if(complitionRequiredModule && complitionRequiredModule.id){
@@ -116,58 +118,6 @@ const getRequiredModuleStatus = () => {
 getModuleTests()
 getRequiredModuleStatus()
 
-
-// const getButtonText = (index, previousIndex) => {
-//   if(moduleInfo.is_tests_sequence){
-
-//     if(previousIndex === undefined ){
-//       switch (testStatuses[index]) {
-//           case 0:
-//             return 'Начать';
-        
-//           case 1:
-//             return 'Начать заново';
-        
-//           case 2:
-//             return 'Завершен';
-//         }
-//     }
-
-//     switch (testStatuses[previousIndex]) {
-//       case 2:
-//         switch (testStatuses[index]) {
-//           case 0:
-//             return 'Начать';
-        
-//           case 1:
-//             return 'Начать заново';
-        
-//           case 2:
-//             return 'Завершен';
-//         }
-    
-//       case 1:
-//         return 'Пройдите предыдущий';
-    
-//       case 0:
-//         return 'Пройдите предыдущий';
-//     }
-    
-//   } else {
-//       if(testStatuses){
-//         switch (testStatuses[index]) {
-//           case 0:
-//             return 'Начать';
-        
-//           case 1:
-//             return 'Начать заново';
-        
-//           case 2:
-//             return 'Завершен';
-//         }
-//     }
-//   }
-// }
 
 </script>
 

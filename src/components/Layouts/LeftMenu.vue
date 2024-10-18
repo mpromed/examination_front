@@ -33,7 +33,7 @@ watchEffect(() => {
 })
 
 const updateCourse = (id, group_id, division_id) => {
-  if (id) {
+  if (id && group_id && division_id) {
     globalStore.getCourse(id, group_id, division_id)
   }
 }
@@ -98,11 +98,17 @@ const getAllCourses = (group_courses) => {
 onMounted(() => {
   getCourses().then(() => {
     if(globalStore.currentCourseId){
-      globalStore.getCourse(globalStore.currentCourseId)
+      const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId)
+      globalStore.getCourse(course.id, course.group_id, course.division_id)
     } else {
       router.push(links.value[0]?.url)
       globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
     }
+
+    // if(!globalStore.currentCourseId){
+    //   router.push(links.value[0]?.url)
+    //   globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
+    // }
     
   });
 })
@@ -150,7 +156,7 @@ onMounted(() => {
   max-width: 100%;
   // max-width: 10vw;
   min-height: calc(100vh - 203px);
-  height: 100vh;
+  height: 100% !important;
   background: #f9fafc;
   border-bottom: 1px solid #c5c5c5;
   &__item {
