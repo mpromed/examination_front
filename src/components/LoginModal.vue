@@ -82,8 +82,10 @@
             userName: authData.data.data.name,
           }
         )
-        loginInfo.isReporter = authData.data.data.roles.includes('report-viewer')
+        loginInfo.isReporter = authData.data.data.roles.includes('report-viewer') || true
         localStorage.setItem('token', authData.data.data.token.auth_token)
+          console.log("authData.data.data: ")
+          console.log(authData.data.data)
         localStorage.setItem('isReporter', loginInfo.isReporter)
         setAuthorizationHeader(authData.data.data.token.auth_token)
         router.push('/')

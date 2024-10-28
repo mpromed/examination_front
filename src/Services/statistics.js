@@ -37,6 +37,12 @@ export default {
   getFeedback(group_id, course_id) {
     return api().get(`report/feedback?group_id=${group_id}&course_id=${course_id}`)
   },
+
+  ///////////// НОВАЯ СТАТИСТИКА //////////////
+
+  getDivisionsStats() {
+    return api().get(`report/divisions`)
+  },
   
   
 }
