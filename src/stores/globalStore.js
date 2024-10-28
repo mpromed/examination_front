@@ -49,7 +49,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const getCourse = async (id, group_id, division_id) => {
     try {
       currentCourseId.value = id
-
+      console.log("get course " + ' id:' +id + ' group_id:' + group_id + ' division_id:'  + division_id)
       const response = await scenarious.getCourse(id, group_id, division_id);
       currentCourse.value = response.data.data
 

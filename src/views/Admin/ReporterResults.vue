@@ -26,13 +26,15 @@ import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } fr
 const globalStore = useGlobalStore()
 const router = useRouter()
 const groups = ref()
-
+const divisionsStats = ref()
 const route = useRoute();
 
 const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         groups.value = response.data.data
+console.log('groups.value: ')        
+console.log(groups.value)
         if(groups.value.length == 1 && !globalStore.isMobile){
             const group = groups.value[0];
             router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
@@ -44,8 +46,25 @@ const getGroup = async () => {
     }
 }
 
+const getDivisionsStats = async () => {
+    try {
+        const response = await statistics.getDivisionsStats();
+        divisionsStats.value = response.data.data
+        console.log(divisionsStats.value)
+        // if(groups.value.length == 1 && !globalStore.isMobile){
+        //     const group = groups.value[0];
+        //     router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
+        // }
+    } catch(error){
+        console.log(error);
+    } finally {
+        
+    }
+}
+
 
 onBeforeMount(() => {
+    getDivisionsStats()
     getGroup()
 })
 </script>
