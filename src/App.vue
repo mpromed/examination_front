@@ -10,9 +10,10 @@ div.wrapper
       el-main
         el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
             
-        iframe(v-if="globalStore.scenarioIsOpen" :src="globalStore.scenarioLink" class="scenario_display")
-        //- iframe(v-if="false" :src="globalStore.scenarioLink" class="scenario_display")
+        iframe(v-if="globalStore.scenarioIsOpen" ref="iframeRef" :src="globalStore.scenarioLink" class="scenario_display")
+
         Router-view(v-if="!globalStore.scenarioIsOpen")
+  
 </template>
 
 <script setup>
@@ -21,7 +22,8 @@ import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
-import { onMounted, onBeforeMount } from 'vue'
+import { useIframeStore } from '@/stores/iframeStore'
+import { onMounted, onBeforeMount, ref, watch } from 'vue'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -30,6 +32,9 @@ import { Close } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
+const iframeStore = useIframeStore()
+
+const iframeRef = ref(null)
 
 const closeScenarioDisplay = () => {
   if (globalStore.scenarioIsOpen) {
@@ -43,19 +48,34 @@ const closeScenarioDisplay = () => {
       }
     )
       .then(() => {
+        globalStore.currentCourse = null
         globalStore.closeScenario()
       })
-      .catch(() => {})
+      .catch((error) => {
+        console.error(error)
+      })
   }
 }
+
+watch(
+  () => iframeRef.value,
+  (newVal) => {
+    if (newVal) {
+      iframeRef.value.onload = function () {
+        const token = localStorage.getItem('token')
+        let tokenObject = {type: 'token', token: token}
+        iframeRef.value.contentWindow.postMessage(tokenObject);
+      }
+    }
+  }
+)
 
 onBeforeMount(async () => {
   if(window.innerWidth <= 600){
     globalStore.isMobile = true
-    // console.log(globalStore.isMobile)
   }
   const token = localStorage.getItem('token')
-
+  // console.log(token)
   if (token) {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
@@ -72,6 +92,7 @@ onBeforeMount(async () => {
   //Прослушка сообщений для того чтобы закрыть фрейм
   window.addEventListener("message", (event) => {
       if (event.data === "closeFrame") {
+        globalStore.currentCourse = null
         globalStore.closeScenario()
       }
     })  
