@@ -6,7 +6,7 @@
                 .user Пользователь
                 .user-login  {{ loginInfo.userLogin }}
                 .company {{ globalStore.companyName }}
-                .division {{ globalStore.divisionName }}
+                .division {{ globalStore.divisionTitle }}
             RouterLink(:to="'/MobileMenu'" class="back-btn")
                 el-button(type="plain" :icon="Back" plain)
         el-button(size="info" color="#274470" class="exit-button" @click="logOut") Выход

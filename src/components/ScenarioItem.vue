@@ -28,9 +28,11 @@
   const clickScenario = async () => {
     // const response = await scenarious.createUUIDToken()
     // const token_uuid = response.data.data.token_uuid
+
+
     const token_uuid = localStorage.getItem('token')
     await globalStore.openScenario(props.link)
-    // console.log(props.link)
+
     // iframeStore.postMessageToIframe(token_uuid)
   
     // if(props.isExternal) {

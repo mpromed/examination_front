@@ -7,7 +7,7 @@
             el-breadcrumb-item(v-if="route.params.group_id == 16") СМП Дзержинск
             el-breadcrumb-item(v-if="route.params.group_id == 15") СМП НН. Подстанция 1
             el-breadcrumb-item(v-if="route.params.group_id == 14") СМП НН. Подстанция 1
-            el-breadcrumb-item(v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ route.query.division_name }}
+            el-breadcrumb-item(v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ route.query.division_title }}
     div(v-for="item in testStats1")
         div(class="table-header" @click="toggleTestTable(item.id)")
             .table-title {{ item.title }}
@@ -16,11 +16,11 @@
 
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
             div(v-for="course in groupCourses.courses" v-if="groupCourses")
-                RouterLink(class="course-header" :to="{ name: 'AdminCourseResults', params: { group_id: route.params.group_id, division_id: route.params.division_id, course_id: course.id }, query: { division_name: route.query.division_name }}")
+                RouterLink(class="course-header" :to="{ name: 'AdminCourseResults', params: { group_id: route.params.group_id, division_id: route.params.division_id, course_id: course.id }, query: { division_title: route.query.division_title }}")
                     el-text(class="table-title") {{ course.title }}
 
         div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
-            DivisionUsers(:division_id="route.params.division_id" :division_name="route.query.division_name")
+            DivisionUsers(:division_id="route.params.division_id" :division_title="route.query.division_title")
 
 </template>
 
@@ -59,13 +59,12 @@ const toggleDivisionTable = (index) => {
     showDivisionTable.value[index] = !showDivisionTable.value[index]
 }
 
-const setDivisionName = () => {
-    if(route.query.division_name){
-        globalStore.currentDivisionName = route.query.division_name
+const setDivisionTitle = () => {
+    if(route.query.division_title){
+        globalStore.currentDivisionTitle = route.query.division_title
     }
 }
-setDivisionName()
-console.log(route.params)
+setDivisionTitle()
 
 const getGroupCourses = async () => {
     try {

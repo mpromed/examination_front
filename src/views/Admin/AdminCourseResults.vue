@@ -4,7 +4,7 @@
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
         el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" 
-                            v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.currentDivisionName }}
+                            v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.currentDivisionTitle }}
 
         el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" v-if="route.params.group_id == 16") СМП Дзержинск
         el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }}" v-if="route.params.group_id == 15") СМП НН. Подстанция 1

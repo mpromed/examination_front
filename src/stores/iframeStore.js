@@ -7,15 +7,11 @@ export const useIframeStore = defineStore('iframeStore', () => {
     const iframeRef = ref(null)
 
     const setIframeRef = (ref) => {
-        console.log(ref)
       iframeRef.value = ref
     }
   
     const postMessageToIframe = (message) => {
         if (iframeRef.value && iframeRef.value.contentWindow) {
-              console.log(message)
-              console.log(globalStore.scenarioLink)
-              console.log(iframeRef)
               iframeRef.value.contentWindow.postMessage(message, "*");
         }
       }

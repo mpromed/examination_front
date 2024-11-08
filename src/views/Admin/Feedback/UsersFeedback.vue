@@ -5,7 +5,7 @@
         el-breadcrumb(:separator-icon="ArrowRight" v-if="route.query.isSingleGroup")
         el-breadcrumb(:separator-icon="ArrowRight" v-if="!route.query.isSingleGroup")
             el-breadcrumb-item(:to="{ path: '/FeedbackGroups' }") Выбор группы
-            el-breadcrumb-item {{ route.query.division_name }}
+            el-breadcrumb-item {{ route.query.division_title }}
     div(v-for="item in usersFeedbacks")
         .test-table-header(@click="toggleFeedback(item.user_login)")
           .feedback-info

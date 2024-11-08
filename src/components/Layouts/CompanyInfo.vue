@@ -1,7 +1,7 @@
 <template lang="pug">
 .company_wrapper
     el-text(class="my-course" :class='{"my-course-short": globalStore.scenarioIsOpen}' v-if="!globalStore.isMobile") Мои курсы
-    .company-name(v-if="globalStore.companyName && !(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.companyName + ' | ' + globalStore.divisionName}}
+    .company-name(v-if="globalStore.companyName && !(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.companyName + ' | ' + globalStore.divisionTitle}}
     .company-name(v-else) {{ globalStore.companyName }}
     
 </template>
@@ -20,7 +20,7 @@ const getCompany = async () => {
     company_id.value = response.data.data.id
     globalStore.companyDivisions = response.data.data.company.divisions
     globalStore.companyName = response.data.data.company.name
-    globalStore.divisionName = response.data.data.division.name
+    globalStore.divisionTitle = response.data.data.division.title
   } catch (error) {
     console.error(error);
   }

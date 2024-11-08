@@ -63,6 +63,7 @@ watch(
     if (newVal) {
       iframeRef.value.onload = function () {
         const token = localStorage.getItem('token')
+
         let tokenObject = {type: 'token', token: token}
         iframeRef.value.contentWindow.postMessage(tokenObject);
       }

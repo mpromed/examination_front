@@ -1,8 +1,8 @@
 <template lang="pug">
 .content-wrapper(v-if="!globalStore.isMobile")
     div(v-for="division in globalStore.companyDivisions")
-        RouterLink(:to="{ name: 'DivisionResults', params: { division_id: division.id, group_id: route.params.group_id }, query: { division_name: division.name }}" class="table-header")
-            .table-title Подразделение {{ division.name }}:
+        RouterLink(:to="{ name: 'DivisionResults', params: { division_id: division.id, group_id: route.params.group_id }, query: { division_title: division.title }}" class="table-header")
+            .table-title Подразделение {{ division.title }}:
 </template>
 
 <script setup>
@@ -24,7 +24,7 @@ onBeforeMount(() => {
     router.push({
       name: 'DivisionResults',
       params: { division_id: division.id, group_id: route.params.group_id },
-      query: { division_name: division.name }
+      query: { division_title: division.title }
     })
   }
 })

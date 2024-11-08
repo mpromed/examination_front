@@ -75,6 +75,9 @@
         data: loginPassword.value
       })
       .then((authData) => {
+        if (localStorage.getItem('token')) {
+          localStorage.removeItem('token');
+        }
         loginInfo.setAuthorization(
           {
             isAuth: true,
@@ -83,6 +86,7 @@
           }
         )
         loginInfo.isReporter = authData.data.data.roles.includes('report-viewer')
+
         localStorage.setItem('token', authData.data.data.token.auth_token)
         localStorage.setItem('isReporter', loginInfo.isReporter)
         setAuthorizationHeader(authData.data.data.token.auth_token)
