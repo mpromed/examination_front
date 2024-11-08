@@ -37,16 +37,20 @@ const globalStore = useGlobalStore()
 const groups = ref()
 
 const toggleModule = (moduleId) => {
-    let module = globalStore.currentCourse.course.modules.find(m => m.id === moduleId);
-    if (module) {
-      module.showResults = !module.showResults;
-    }
+
+    globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults = !globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults
+
+    // let module = globalStore.currentCourse.course.modules.find(m => m.id === moduleId);
+    // if (module) {
+    //   module.showResults = !module.showResults;
+    // }
   }
 
   const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
-        groups.value = response.data.data[0]
+
+        groups.value = response.data.data.groups[0]
     } catch(error){
         console.log(error);
     }
@@ -55,6 +59,7 @@ const toggleModule = (moduleId) => {
 watch(
   () => globalStore.currentCourse.course?.modules?.flatMap(module => module.module_tests.map(test => test.summary)),
   (newVal, oldVal) => {
+
     globalStore.currentCourse.course.modules.forEach(module => {
       const nonNullModuleTests = module.module_tests.filter(moduleTest => moduleTest.summary !== null)
       const sum = nonNullModuleTests.reduce((acc, moduleTest) => {
@@ -63,8 +68,13 @@ watch(
       }, 0)
       module.summary = nonNullModuleTests.length > 0 ? `${(sum / nonNullModuleTests.length).toFixed(1)}%` : null
     })
+
   }
 )
+
+onMounted({
+    
+})
 
 getGroup()
 

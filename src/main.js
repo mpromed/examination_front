@@ -9,6 +9,8 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/display.css'
 
+import PrimeVue from 'primevue/config';
+
 import './assets/main.css'
 
 const pinia = createPinia()
@@ -17,5 +19,6 @@ createApp(App)
   .use(router)
   .use(pinia)
   .use(ElementPlus)
+  .use(PrimeVue)
   .use(VueAxios, axios)
   .mount('#app')

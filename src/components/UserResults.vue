@@ -1,4 +1,5 @@
 <template lang="pug">
+  div {{props.testInfo}}
 main(v-loading="testStatus === false")
   div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats && testStatus == 2")
       .table-title(v-if="!globalStore.isMobile") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
@@ -74,7 +75,7 @@ const testStatus = ref(false)
 const getResults = async () => {
   try {
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
-    // console.log(response.data.data)
+    console.log(response)
     if(Array.isArray(response.data.data)){
       const hintAnswersSet = new Set(
         response.data.data.filter(item => item.body && item.body.isHint)
@@ -99,6 +100,7 @@ const getResults = async () => {
       singleResult.value = false
     }
     calculateAccuracy()
+    console.log(singleResult.value)
   } catch (error) {
     console.log(error);
   }
@@ -107,6 +109,7 @@ const getResults = async () => {
 const getSummary = async () => {
   try {
     const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
+    console.log(response)
     if(Array.isArray(response.data.data)){
       const summaryStats = response.data.data[response.data.data.length - 1]
 

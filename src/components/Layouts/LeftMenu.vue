@@ -33,9 +33,6 @@ watchEffect(() => {
 })
 
 const updateCourse = (id, group_id, division_id) => {
-console.log('id: ' + id)
-console.log('group_id: ' + group_id)
-  console.log('division_id: ' + division_id)
   if (id && group_id && division_id) {
     globalStore.getCourse(id, group_id, division_id)
   }
@@ -45,11 +42,8 @@ const getCourses = async () => {
   try {
     const response = await scenarious.getCourses();
 
-    console.log(response)
-
     globalStore.group_courses = response.data.data.group_courses
     globalStore.allCourses = getAllCourses(globalStore.group_courses)
-    console.log(globalStore.group_courses)
 
     links.value = mapCoursesToLinks(globalStore.group_courses);
 
@@ -106,9 +100,9 @@ onMounted(() => {
       const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId)
       globalStore.getCourse(course.id, course.group_id, course.division_id)
     } else {
-      router.push(links.value[0]?.url)
-      console.log(links.value[0])
-      globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
+      router.push(links.value[1]?.url)
+      // console.log(links.value[1])
+      globalStore.getCourse(links.value[1].id, links.value[1].group_id, links.value[1].division_id) // ЕДИНИЦЫ НА НУЛИ ПОМЕНЯТЬ
     }
 
     // if(!globalStore.currentCourseId){

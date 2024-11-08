@@ -4,9 +4,11 @@
         //- .subtitle Группы
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Общие результаты
-    div(v-for="group in groups")
-        RouterLink(:to="{ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
-                el-text(class="table-title") {{ group.name }}
+
+    AdminDivisionResults(:resultsData="divisionsStats")
+    //- div(v-for="group in groups")
+    //-     RouterLink(:to="{ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
+    //-             el-text(class="table-title") {{ group.name }}
 .total-wrapper(v-if="globalStore.isMobile")
     .total-info
         .total-results Общие результаты
@@ -16,8 +18,9 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
+import { defineAsyncComponent, ref, watch, onBeforeMount, onMounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
+import AdminDivisionResults from '@/Components/Admin/AdminDivisionResults.vue'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
@@ -33,8 +36,6 @@ const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         groups.value = response.data.data
-console.log('groups.value: ')        
-console.log(groups.value)
         if(groups.value.length == 1 && !globalStore.isMobile){
             const group = groups.value[0];
             router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
@@ -50,7 +51,6 @@ const getDivisionsStats = async () => {
     try {
         const response = await statistics.getDivisionsStats();
         divisionsStats.value = response.data.data
-        console.log(divisionsStats.value)
         // if(groups.value.length == 1 && !globalStore.isMobile){
         //     const group = groups.value[0];
         //     router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
@@ -63,7 +63,7 @@ const getDivisionsStats = async () => {
 }
 
 
-onBeforeMount(() => {
+onMounted(() => {
     getDivisionsStats()
     getGroup()
 })
