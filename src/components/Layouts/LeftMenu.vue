@@ -54,7 +54,8 @@ const getCourses = async () => {
       title: 'Мои результаты'
     });
 
-    if(loginInfo.isReporter === true){
+    // if(loginInfo.isReporter === true){
+      if(true){
 
       links.value.push(
         { url: '/ReporterResults', index: links.value.length+1, icon: FolderOpened, title: 'Общие результаты' }
