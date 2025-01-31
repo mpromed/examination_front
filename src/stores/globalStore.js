@@ -26,6 +26,12 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const divisionId = ref()
   const currentDivisionId = ref()
   const currentDivisionName = ref()
+  const currentCourseName = ref()
+
+  const currentReportData = ref()
+
+  const divisionsReport = ref()
+  const currentDivisionCourses = ref()
 
   const allCourses = ref()
   const currentCourse = ref()
@@ -47,37 +53,40 @@ export const useGlobalStore = defineStore('globalStore', () => {
     }
   }
   const getCourse = async (id, group_id, division_id) => {
-    try {
-      currentCourseId.value = id
-      console.log("get course " + ' id:' +id + ' group_id:' + group_id + ' division_id:'  + division_id)
-      const response = await scenarious.getCourse(id, group_id, division_id);
-      currentCourse.value = response.data.data
+    if(id)
+      try {
+        currentCourseId.value = id
+        // console.log("get course " + ' id:' +id + ' group_id:' + group_id + ' division_id:'  + division_id)
+        const response = await scenarious.getCourse(id, group_id, division_id);
+        currentCourse.value = response.data.data
 
-      currentCourse.value.course.modules.forEach(module => {
-        module.summary = null
-        module.module_tests.forEach(moduleTest => {
-          moduleTest.summary = null
+        currentCourse.value.course.modules.forEach(module => {
+          module.summary = null,
+          module.showResults = null
+          module.module_tests.forEach(moduleTest => {
+            moduleTest.summary = null
+          })
         })
-      })
-      
-      currentCourse.value.course.modules.forEach(module => {
-        module.summary = null
-        module.module_tests.forEach(moduleTest => {
-          moduleTest.summary = null
-        })
-      })
-      console.log(currentCourse.value)
-      
-      // currentModuleTests.value = currentCourse.value.course.tests.map(item => ({
-      //     image_url: item.image_url_1, 
-      //     text: item.description,      
-      //     title: item.name,         
-      //     link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
-      //     id: item.id 
-      //   }));
-    } catch (error) {
-      console.error(error);
-    }
+        console.log(currentCourse.value.course.modules)
+        
+        // currentCourse.value.course.modules.forEach(module => {
+        //   module.summary = null
+        //   module.module_tests.forEach(moduleTest => {
+        //     moduleTest.summary = null
+        //   })
+        // })
+        
+        // currentModuleTests.value = currentCourse.value.course.tests.map(item => ({
+        //     image_url: item.image_url_1, 
+        //     text: item.description,      
+        //     title: item.name,         
+        //     link: 'https://1305a.github.io/newfront/#/game/' + item.id + '?is_platform=true',
+        //     id: item.id 
+        //   }));
+
+      } catch (error) {
+        console.error(error);
+      }
   }
 
   const openScenario = (link) => {
@@ -95,5 +104,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { group_courses, group_id, currentDivisionName, divisionId, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
+  return { currentCourseName, currentReportData, currentDivisionCourses, divisionsReport, group_courses, group_id, currentDivisionName, divisionId, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
 })

@@ -17,8 +17,8 @@
             .module-results-header
                 .module-title {{ item.name }} Верных ответов: {{ item.summary !== null ? item.summary : ''}}
                     el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
-                    el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="groups.id" v-if="!item.showResults && groups" @click.stop)
+                    el-button(type="success" :icon="ArrowDownBold" plain v-else class="module-button")
+            ModuleResults(:module_id="item.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="groups.id" v-if="item.showResults && groups" @click.stop)
 
 </template>
 
@@ -35,10 +35,15 @@ import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } fr
 const route = useRoute()
 const globalStore = useGlobalStore()
 const groups = ref()
-
+console.log(globalStore.currentCourse.course.modules)
 const toggleModule = (moduleId) => {
-
-    globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults = !globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults
+    console.log( groups)
+    if(globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults === null) {
+        globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults = true
+    } else {
+        globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults = !globalStore.currentCourse.course.modules.find(m => m.id === moduleId).showResults
+    }
+    
 
     // let module = globalStore.currentCourse.course.modules.find(m => m.id === moduleId);
     // if (module) {
@@ -51,6 +56,7 @@ const toggleModule = (moduleId) => {
         const response = await statistics.getGroup();
 
         groups.value = response.data.data.groups[0]
+        
     } catch(error){
         console.log(error);
     }
@@ -71,10 +77,6 @@ watch(
 
   }
 )
-
-onMounted({
-    
-})
 
 getGroup()
 

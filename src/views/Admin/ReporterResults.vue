@@ -5,7 +5,7 @@
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Общие результаты
 
-    AdminDivisionResults(:resultsData="divisionsStats")
+    AdminDivisionsResults(:resultsData="divisionsStats")
     //- div(v-for="group in groups")
     //-     RouterLink(:to="{ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
     //-             el-text(class="table-title") {{ group.name }}
@@ -20,7 +20,7 @@
 <script setup>
 import { defineAsyncComponent, ref, watch, onBeforeMount, onMounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
-import AdminDivisionResults from '@/Components/Admin/AdminDivisionResults.vue'
+import AdminDivisionsResults from '@/Components/Admin/AdminDivisionsResults.vue'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
@@ -38,7 +38,7 @@ const getGroup = async () => {
         groups.value = response.data.data
         if(groups.value.length == 1 && !globalStore.isMobile){
             const group = groups.value[0];
-            router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
+            // router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
         }
     } catch(error){
         console.log(error);
@@ -51,6 +51,9 @@ const getDivisionsStats = async () => {
     try {
         const response = await statistics.getDivisionsStats();
         divisionsStats.value = response.data.data
+        // console.log(globalStore.currentReportData)
+        globalStore.currentReportData = transformReportObjects(divisionsStats.value)
+        // console.log(globalStore.currentReportData)
         // if(groups.value.length == 1 && !globalStore.isMobile){
         //     const group = groups.value[0];
         //     router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
@@ -62,10 +65,35 @@ const getDivisionsStats = async () => {
     }
 }
 
+const transformReportObjects = (reportData) => {
+  // Преобразуем courses в массив объектов
+  const coursesArray = Object.values(reportData.courses);
+  
+  // Преобразуем divisions в массив объектов
+  const divisionsArray = Object.values(reportData.divisions);
+  
+  // Преобразуем divisions_report в массив объектов
+  const divisionsReportArray = reportData.divisions_report.map(division => ({
+    division_id: division.division_id,
+    division_users_quantity: division.division_users_quantity,
+    courses: Object.values(division.courses) // Преобразуем курсы в массив объектов
+  }));
+
+  // Возвращаем новый объект с массивами
+  return {
+    ...reportData,
+    courses: coursesArray,
+    divisions: divisionsArray,
+    divisions_report: divisionsReportArray
+  };
+};
+
+
 
 onMounted(() => {
     getDivisionsStats()
     getGroup()
+    // router.push({ name: 'DivisionTestDetails', params: { course_id: 15,  division_id: 6, test_id: 334 } })
 })
 </script>
 

@@ -1,5 +1,8 @@
 <template lang="pug">
 .content-wrapper
+    //- el-breadcrumb(:separator-icon="ArrowRight")
+    //-   el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
+      //- el-breadcrumb-item() {{ divisionName }}
     //- div(v-for="item in globalStore.allCourses")
     //-     RouterLink(:to="{ name: 'CourseResults'}" class="link")
     //-         div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
@@ -14,13 +17,12 @@
 </template>
 <script setup>
 import ModuleResults from '@/components/ModuleResults.vue'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { Plus, Minus, Delete, Top, Bottom, ArrowRight, ArrowDownBold } from '@element-plus/icons-vue'
 import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import {useGlobalStore} from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
 import scenarious from '@/Services/scenarious'
-import UniversalAnswerCheckboxVue from '../../../../medtest15/src/components/game/UniversalAnswerCheckbox.vue'
 
 const props = defineProps({
   course_id: {

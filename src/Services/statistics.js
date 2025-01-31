@@ -16,9 +16,15 @@ export default {
   getUserTest(group_id, course_id, id, login) {
     return api().get(`report/user-test?group_id=${group_id}&course_id=${course_id}&test_id=${id}&login=${login}`)
   },
+  
   getTestSummary(group_id, course_id, id) {
-    return api().get(`user/report/user-test?group_id=${group_id}&course_id=${course_id}&test_id=${id}`)
+    return api().get(`user/report/answers?group_id=${group_id}&course_id=${course_id}&test_id=${id}`)
   },
+
+  // getTestSummary(group_id, course_id, id) {
+  //   return api().get(`user/answers?group_id=${group_id}&course_id=${course_id}&test_id=${id}`)
+  // },
+
   getUserTestAnswers(group_id, course_id, test_id, login) {
     return api().get(`report/user-test-answers?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}&login=${login}`)
   },
@@ -40,9 +46,31 @@ export default {
 
   ///////////// НОВАЯ СТАТИСТИКА //////////////
 
-  getDivisionsStats() {
-    return api().get(`report/divisions`)
-  },
+  getDivisionsStats(division_id, course_id, test_id, login, type) {
+    const params = new URLSearchParams();
+  
+    if (division_id !== undefined) {
+      params.append('division_id', division_id);
+    }
+  
+    if (course_id !== undefined) {
+      params.append('course_id', course_id);
+    }
+  
+    if (test_id !== undefined && test_id !== null) {
+      params.append('test_id', test_id);
+    }
+  
+    if (login !== undefined && login !== null) {
+      params.append('login', login);
+    }
+
+    if (type !== undefined && type !== null) {
+      params.append('type', type)
+    }
+  
+    return api().get(`report/divisions?${params.toString()}`);
+  }
   
   
 }

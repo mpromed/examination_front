@@ -46,6 +46,9 @@ const getCourses = async () => {
     globalStore.allCourses = getAllCourses(globalStore.group_courses)
 
     links.value = mapCoursesToLinks(globalStore.group_courses);
+    console.log(links.value)
+    
+    console.log(globalStore.group_courses)
 
     links.value.push({
       url: '/UserResultsPage',
@@ -105,10 +108,10 @@ onMounted(() => {
       globalStore.getCourse(links.value[1].id, links.value[1].group_id, links.value[1].division_id) // ЕДИНИЦЫ НА НУЛИ ПОМЕНЯТЬ
     }
 
-    // if(!globalStore.currentCourseId){
-    //   router.push(links.value[0]?.url)
-    //   globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
-    // }
+    if(!globalStore.currentCourseId){
+      router.push(links.value[0]?.url)
+      globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
+    }
     
   });
 })

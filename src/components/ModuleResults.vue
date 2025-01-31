@@ -8,10 +8,12 @@
                     :summary="item.summary"
                     @update:summary="updateSummary([$event, item.id])")
 
-        TestResults(:testInfo="item.test" 
+        TestResults(:name="item.name" 
+                    :test_id="item.test_id"
                     :showStats="item.show_in_statistics"
                     :detailedStats="item.need_track_stats" 
                     :course_id="props.course.id" 
+                    :division_id="props.division_id"
                     :group_id="props.group_id" v-if="props.isReporter && !props.login")
 
         AdminUserResults(:testInfo="item.test" 
@@ -38,8 +40,9 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const globalStore = useGlobalStore()
 // const props = defineProps(['module_id', 'course', 'isReporter'])
-const props = defineProps(['module_id', 'course', 'group_id', 'login', 'isReporter'])
-
+const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'login', 'isReporter'])
+console.log('module props:')
+console.log(props)
 const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
 const updateSummary = ([newSummary, id]) => {
     moduleInfo.value.module_tests.find((item) => item.id == id).summary = newSummary
@@ -47,7 +50,7 @@ const updateSummary = ([newSummary, id]) => {
         .find((item) => item.id == props.module_id).module_tests
         .find((item) => item.id == id).summary = newSummary
 }
-// console.log(moduleInfo)
+console.log(moduleInfo)
 
 // const moduleInfo = globalStore.currentCourse.course.modules.find((item) => item.id == props.module_id)
 

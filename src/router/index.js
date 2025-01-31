@@ -11,10 +11,52 @@ import AdminDivisions from "@/views/Admin/AdminDivisions.vue";
 import DivisionResults from "@/views/Admin/DivisionResults.vue";
 import UsersFeedback from "@/views/Admin/Feedback/UsersFeedback.vue";
 import FeedbackGroups from "@/views/Admin/Feedback/FeedbackGroups.vue";
+import DivisionDetails from "@/views/Admin/NewStats/DivisionDetails.vue";
+import DivisionCoursesDetails from "@/views/Admin/NewStats/DivisionCoursesDetails.vue";
+import DivisionTestDetails from "@/views/Admin/NewStats/DivisionTestDetails.vue";
+import DivisionUsersDetails from "@/views/Admin/NewStats/DivisionUsersDetails.vue";
+import UserDetails from "@/views/Admin/NewStats/UserDetails.vue"
 
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
   routes: [
+
+    {
+      path: '/DivisionDetails/:division_id/:division_name',
+      name: 'DivisionDetails',
+      component: DivisionDetails,
+      props: true
+    },
+
+    {
+      path: '/DivisionCoursesDetails/:course_id/:division_id/:division_name',
+      name: 'DivisionCoursesDetails',
+      component: DivisionCoursesDetails,
+      props: true
+    },
+
+    {
+      path: '/DivisionTestDetails/:course_id/:division_id/:test_id',
+      name: 'DivisionTestDetails',
+      component: DivisionTestDetails,
+      props: true
+    },
+
+    {
+      path: '/DivisionUsersDetails/:division_id/course/:course_id/:division_name',
+      name: 'DivisionUsersDetails',
+      component: DivisionUsersDetails,
+      props: true
+    },
+
+    {
+      path: '/UserDetails/:division_id/course/:course_id/:division_name/:login',
+      name: 'UserDetails',
+      component: UserDetails,
+      props: true
+    },
+
+    ////// НОВЫЕ СВЕРХУ
     {
       path: '/UserResultsPage',
       name: 'UserResultsPage',

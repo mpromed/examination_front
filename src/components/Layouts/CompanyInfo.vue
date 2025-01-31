@@ -17,6 +17,7 @@ const company_id = ref()
 const getCompany = async () => {
   try {
     const response = await scenarious.getCompany();
+
     company_id.value = response.data.data.id
     globalStore.companyDivisions = response.data.data.company.divisions
     globalStore.companyName = response.data.data.company.name

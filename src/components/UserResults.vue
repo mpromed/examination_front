@@ -1,36 +1,36 @@
 <template lang="pug">
-  div {{props.testInfo}}
-main(v-loading="testStatus === false")
-  div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats && testStatus == 2")
+  //- div {{props.testInfo}}
+main()
+  div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats")
       .table-title(v-if="!globalStore.isMobile") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
       .table-info(v-if="globalStore.isMobile")
         .test-title {{ props.testInfo.name }}
         .test-answers Верных ответов: {{ summary }}
       el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
       el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
-  div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats || (testStatus != 2)")
+  div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats || (testStatus == 2)")
     .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
     .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
     .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Пройден
   div( class="content-block-transition")
 
-//- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
-//- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 1") Тест не пройден
-el-table(
-  v-loading="!singleResult"
-  :data="singleResult"
-  :default-sort="{ prop: 'id', order: 'ascending'}"
-  style="width: 100%; height: 100%"
-  border
-  class="table"
-  v-if="showTestTable && props.detailedStats && testStatus == 2"
-)
-  //- el-table-column(prop="id" label="№" sortable width="65")
-  el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
-  el-table-column(label="Ответ" sortable min-width="80")
-      template(#default="scope")
-        div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-  el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
+  //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
+  //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 1") Тест не пройден
+  el-table(
+    v-loading="!singleResult"
+    :data="singleResult"
+    :default-sort="{ prop: 'id', order: 'ascending'}"
+    style="width: 100%; height: 100%"
+    border
+    class="table"
+    v-if="singleResult && showTestTable && props.detailedStats"
+  )
+    //- el-table-column(prop="id" label="№" sortable width="65")
+    el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
+    el-table-column(label="Ответ" sortable min-width="80")
+        template(#default="scope")
+          div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
+    el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
 </template>
 
 <script setup>
@@ -101,6 +101,9 @@ const getResults = async () => {
     }
     calculateAccuracy()
     console.log(singleResult.value)
+    console.log(props.detailedStats)
+    console.log(testStatus)
+    console.log(showTestTable)
   } catch (error) {
     console.log(error);
   }
@@ -108,6 +111,7 @@ const getResults = async () => {
 
 const getSummary = async () => {
   try {
+    console.log('Get Summary')
     const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
     console.log(response)
     if(Array.isArray(response.data.data)){
@@ -132,9 +136,9 @@ const getSummary = async () => {
     
   }
 }
-getSummary()
 
 const toggleShowTable = () => {
+
   if(!showTestTable.value && !singleResult.value){
     getResults()
   }
@@ -167,10 +171,13 @@ const formatAnswers = (answers) => {
   }
 };
 
-onMounted(() => {
-  // getResults()
-  getSummary()
-})
+// getSummary()
+getResults()
+
+// onMounted(() => {
+//   // getResults()
+//   getSummary()
+// })
 </script>
 
 <style lang="scss">

@@ -37,6 +37,7 @@ const iframeStore = useIframeStore()
 const iframeRef = ref(null)
 
 const closeScenarioDisplay = () => {
+
   if (globalStore.scenarioIsOpen) {
     ElMessageBox.confirm(
       'Закрыть сценарий ?',
