@@ -46,55 +46,82 @@ const getCourses = async () => {
     globalStore.allCourses = getAllCourses(globalStore.group_courses)
 
     links.value = mapCoursesToLinks(globalStore.group_courses);
-    console.log(links.value)
-    
-    console.log(globalStore.group_courses)
+
 
     links.value.push({
       url: '/UserResultsPage',
       index: links.value.length,
       title: 'Мои результаты'
     });
+    console.log(loginInfo.isReporter)
 
-    if(loginInfo.isReporter === true){
+    if(loginInfo.isReporter === 'division-reporter'){
 
       links.value.push(
         { url: '/ReporterResults', index: links.value.length+1, icon: FolderOpened, title: 'Общие результаты' }
       );
       links.value.push(
-        { url: '/FeedbackGroups', index: links.value.length+2, icon: FolderOpened, title: 'Обратная связь' }
+        { url: '/Feedback', index: links.value.length+2, icon: FolderOpened, title: 'Обратная связь' }
       );
     }
+    if(loginInfo.isReporter === 'group-reporter'){
+
+      links.value.push(
+        { url: '/GroupsResults', index: links.value.length+1, icon: FolderOpened, title: 'Общие результаты' }
+      );
+      links.value.push(
+        { url: '/Feedback', index: links.value.length+2, icon: FolderOpened, title: 'Обратная связь' }
+      );
+    }
+
   } catch (error) {
     console.error(error);
   } 
 }
 
 const mapCoursesToLinks = (group_courses) => {
-  return group_courses.flatMap((group_course) => {
-    return group_course.courses.map((course, index) => ({
-      url: `/course/${course.id}`,
-      index: index,
-      id: course.id,
-      title: course.title,
-      subtitle: course.subtitle,
-      group_id: group_course.group_id,
-      division_id: group_course.division_id
-    }));
+  const uniqueCourses = new Map();
+
+  group_courses.forEach((group_course) => {
+    group_course.courses.forEach((course, index) => {
+      if (!uniqueCourses.has(course.id)) {
+        uniqueCourses.set(course.id, {
+          url: `/course/${course.id}`,
+          index: index,
+          id: course.id,
+          title: course.title,
+          subtitle: course.subtitle,
+          group_id: group_course.group_id,
+          division_id: group_course.division_id
+        });
+      }
+    });
   });
-}
+
+  return Array.from(uniqueCourses.values());
+};
+
 
 const getAllCourses = (group_courses) => {
-  return group_courses.flatMap((group_course) => {
-    return group_course.courses.map((course, index) => ({
-      index: index,
-      id: course.id,
-      title: course.title,
-      group_id: group_course.group_id,
-      division_id: group_course.division_id
-    }));
+  const uniqueCourses = new Map();
+  
+  group_courses.forEach((group_course) => {
+    group_course.courses.forEach((course, index) => {
+      if (!uniqueCourses.has(course.id)) {
+        uniqueCourses.set(course.id, {
+          index: index,
+          id: course.id,
+          title: course.title,
+          group_id: group_course.group_id,
+          division_id: group_course.division_id
+        });
+      }
+    });
   });
-}
+
+  return Array.from(uniqueCourses.values());
+};
+
 
 
 onMounted(() => {

@@ -23,7 +23,7 @@ const getCompany = async () => {
     globalStore.companyName = response.data.data.company.name
     globalStore.divisionName = response.data.data.division.name
     globalStore.divisionId = response.data.data.division.id
-    console.log(response.data.data)
+    // console.log(response.data.data)
   } catch (error) {
     console.error(error);
   }

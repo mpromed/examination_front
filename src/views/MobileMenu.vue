@@ -1,82 +1,102 @@
 <template lang="pug">
-el-aside(class="mobile-menu")
-    el-row
-    el-col
-        el-menu(:default-active="1" class="menu")
-            .menu-title Мои курсы
-            el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" 
-              :index="link.index")
-                RouterLink(:to="link.url" class="menu-links" @click="updateCourse(link.id)")
-                    el-text(class="left_title") {{link.title}}
-                    el-text(class="left_subtitle") {{link.subtitle}}
-</template>
-
-<script setup>
-import { RouterLink, useRouter } from 'vue-router'
-import { Avatar, Film, FolderOpened} from '@element-plus/icons-vue'
-import { ref, watchEffect, onMounted } from 'vue'
-import {useLoginInfo} from '@/stores/logInfo'
-import {useGlobalStore} from '@/stores/globalStore'
-import scenarious from '@/Services/scenarious'
-
-const router = useRouter()
-const loginInfo = useLoginInfo()
-const globalStore = useGlobalStore()
-const activeIndex = ref()
-
-const links = ref([])
-
-watchEffect(() => {
-    const matchingLink = links.value.find(link => link.url === router.currentRoute.value.path)
-    if (matchingLink) {
-    activeIndex.value = matchingLink.index
-    }
-})
-
-const updateCourse = (id) => {
-  if (id) {
-    globalStore.getCourse(id)
-  }
-}
-
-const getCourses = async () => {
-    try {
-    const response = await scenarious.getCourses();
-    globalStore.allCourses = response.data.data.courses
-    links.value =  mapCoursesToLinks(globalStore.allCourses);
-    links.value.push({
-        url: '/UserResultsPage',
-        index: globalStore.allCourses + 1, // Устанавливаем индекс следующим после курсов
-        title: 'Мои результаты'
+    el-aside(class="mobile-menu")
+        el-row
+        el-col
+            el-menu(:default-active="activeIndex" class="menu")
+                .menu-title Мои курсы
+                el-menu-item( v-for="link in links" :key="link.url" class="menu__item" 
+                  :index="link.index" @click="updateCourse(link.id, link.group_id, link.division_id)")
+                    RouterLink(:to="link.url" class="menu-links")
+                        el-text(class="left_title") {{ link.title }}
+                        el-text(class="left_subtitle") {{ link.subtitle }}
+    </template>
+    
+    <script setup>
+    import { RouterLink, useRouter } from 'vue-router'
+    import { ref, watchEffect, onMounted } from 'vue'
+    import { useLoginInfo } from '@/stores/logInfo'
+    import { useGlobalStore } from '@/stores/globalStore'
+    import scenarious from '@/Services/scenarious'
+    
+    const router = useRouter()
+    const loginInfo = useLoginInfo()
+    const globalStore = useGlobalStore()
+    const activeIndex = ref()
+    const links = ref([])
+    
+    watchEffect(() => {
+        const matchingLink = links.value.find(link => link.url === router.currentRoute.value.path)
+        if (matchingLink) {
+            activeIndex.value = matchingLink.index
+        }
     })
-    if(loginInfo.isReporter){
-    links.value.push(
-        { url: '/ReporterResults', index: 4, icon: FolderOpened, title: 'Общие результаты' }
-    )
-    links.value.push(
-        { url: '/FeedbackGroups', index: globalStore.allCourses.length+2, icon: FolderOpened, title: 'Обратная связь' }
-      );
+    
+    const updateCourse = (id, group_id, division_id) => {
+        if (id && group_id && division_id) {
+            globalStore.getCourse(id, group_id, division_id)
+        }
     }
-    } catch (error) {
-    console.error(error);
+    
+    const getCourses = async () => {
+        try {
+            const response = await scenarious.getCourses();
+            globalStore.group_courses = response.data.data.group_courses;
+            globalStore.allCourses = getAllCourses(globalStore.group_courses);
+            
+            links.value = mapCoursesToLinks(globalStore.group_courses);
+            
+            links.value.push({
+                url: '/UserResultsPage',
+                index: links.value.length,
+                title: 'Мои результаты'
+            });
+            
+            if (loginInfo.isReporter) {
+                links.value.push(
+                    { url: '/ReporterResults', index: links.value.length + 1, title: 'Общие результаты' },
+                    { url: '/Feedback', index: links.value.length + 2, title: 'Обратная связь' }
+                );
+            }
+        } catch (error) {
+            console.error(error);
+        }
     }
-}
-
-const mapCoursesToLinks = (courses) => {
-
-    return courses.map((course, index) => ({
-    url: `/course/${course.id}`,
-    index: index,
-    id: course.id,
-    title: course.title,
-    subtitle: course.subtitle
-    }));
-}
-
-onMounted(() => {
-    // if(loginInfo.userLogin == 'Tumen-reporter1'){
-    //     loginInfo.isReporter = true
-    // }
-    getCourses()
-})
-</script>
+    
+    const mapCoursesToLinks = (group_courses) => {
+        return group_courses.flatMap((group_course) => {
+            return group_course.courses.map((course, index) => ({
+                url: `/course/${course.id}`,
+                index: index,
+                id: course.id,
+                title: course.title,
+                subtitle: course.subtitle,
+                group_id: group_course.group_id,
+                division_id: group_course.division_id
+            }));
+        });
+    }
+    
+    const getAllCourses = (group_courses) => {
+        return group_courses.flatMap((group_course) => {
+            return group_course.courses.map((course, index) => ({
+                index: index,
+                id: course.id,
+                title: course.title,
+                group_id: group_course.group_id,
+                division_id: group_course.division_id
+            }));
+        });
+    }
+    
+    onMounted(() => {
+        getCourses().then(() => {
+            if (globalStore.currentCourseId) {
+                const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId);
+                globalStore.getCourse(course.id, course.group_id, course.division_id);
+            } else {
+                router.push(links.value[0]?.url);
+                globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id);
+            }
+        });
+    })
+    </script>

@@ -4,19 +4,29 @@
             el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
             el-breadcrumb-item(:to="{ name: 'DivisionDetails', params: { division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }") {{globalStore.currentDivisionName }}
             el-breadcrumb-item(:to="{ name: 'DivisionCoursesDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }") {{globalStore.currentCourseName }}
-        div(v-for="test in testsData" :key="test.id" class="test-container" @click="toggleTestTable(test.test_id)")
-            .test-header
-                .table-title {{ test.name + ' ' + getSummary(test)}}
-                el-button(type="primary" :icon="showTestTable[test.test_id] ? ArrowUpBold : ArrowDownBold" plain)
-            div(v-if="showTestTable[test.test_id]" class="content-block-transition")
-                el-table(:data="test.table" style="width: 100%;" border v-loading="!test.table")
-                    template(#empty)
-                        div Нет данных
-                    el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
-                    el-table-column(label="Ответ" sortable min-width="80")
-                        template(#default="scope")
-                            div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-                    el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
+
+        .section-title Результат пользователя в курсе "{{globalStore.currentCourseName}}"   
+        .section-subtitle В этом отчете показан результат выбранного пользователя во всех кейсах курса. Чтобы посмотреть подробности по каждому кейсу, кликните по его названию или стрелке справа
+        RouterLink(:to="{ name: 'DivisionUsersDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }")
+            el-button(class="back-btn" plain ) Назад к списку пользователей
+        
+        .test-stats-wrapper
+            div(class="test-header")
+                .test-title Кейсы курса
+            div(v-for="test in testsData" :key="test.id" class="content-block-transition" @click="toggleTestTable(test.test_id)")
+                .test-table-header.small
+                    .left-title-group
+                        .table-title-small {{ test.name + ' ' + getSummary(test)}}
+                    el-button(type="primary" class="table-btn-small" :icon="showTestTable[test.test_id] ? ArrowUpBold : ArrowDownBold" plain)
+                div(v-if="showTestTable[test.test_id]")
+                    el-table(:data="test.table" class="user-table" border v-loading="!test.table")
+                        template(#empty)
+                            div Нет данных
+                        el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
+                        el-table-column(label="Ответ" sortable min-width="80")
+                            template(#default="scope")
+                                div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
+                        el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
     </template>
     
     <script setup>
@@ -33,30 +43,53 @@
     const showTestTable = ref({});
     
     const fetchTests = async () => {
-        try {
-            const response = await statistics.getDivisionsStats(
-                route.params.division_id,
-                route.params.course_id,
-                null,
-                route.params.login,
-                'by_users'
-            );
-            
-            const testDetails = response.data.data.tests; // Данные для имени тестов
-            const reportTests = response.data.data.report.tests; // Данные для отчетов тестов
-    
-            if (testDetails && reportTests) {
-                testsData.value = reportTests.map(test => ({
-                    ...test,
-                    name: testDetails[test.test_id]?.name || 'Без названия',
-                    table: null,
-                }));
-            }
-            console.log(testsData.value)
-        } catch (error) {
-            console.error('Ошибка при получении тестов:', error);
+    try {
+        const response = await statistics.getDivisionsStats(
+            route.params.division_id,
+            route.params.course_id,
+            null,
+            route.params.login,
+            'by_users'
+        );
+        
+        const testDetails = response.data.data.tests; // Данные для имени тестов
+        const reportTests = response.data.data.report.tests; // Данные для отчетов тестов
+
+        const emptyReport = {
+            right_answers: 0,
+            wrong_answers: 0,
+            sessions_quantity: 0,
+            total_sessions_count: 0,
+        };
+
+        if (testDetails && reportTests) {
+            let tests = Object.values(testDetails).map(test => {
+                const reportTest = reportTests.find(t => t.test_id === test.id) || emptyReport;
+                return {
+                    ...reportTest, // Данные из report.tests (если есть)
+                    name: test.name || 'Без названия',
+                    test_id: test.id, // Чтобы идентификатор всегда был
+                    table: null, // Или можно взять из reportTest, если нужно
+                };
+            });
+
+            // Разделяем тесты на две группы
+            const withData = tests.filter(test => test.total_sessions_count > 0);
+            const withoutData = tests.filter(test => test.total_sessions_count === 0);
+
+            // Сортируем обе группы по name
+            withData.sort((a, b) => a.name.localeCompare(b.name));
+            withoutData.sort((a, b) => a.name.localeCompare(b.name));
+
+            // Объединяем обратно
+            testsData.value = [...withData, ...withoutData];
         }
-    };
+    } catch (error) {
+        console.error('Ошибка при получении тестов:', error);
+    }
+};
+
+
     
     const toggleTestTable = async (testId) => {
 
@@ -85,10 +118,11 @@
                         isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
                         answersFormatted: formatAnswers(item.body.answers)
                     }
-                    };
+                    }; 
                 })
             } catch (error) {
                 console.error(`Ошибка при загрузке данных теста ${testId}:`, error);
+                test.table = []
             }
         }
         showTestTable.value[testId] = !showTestTable.value[testId];
@@ -103,13 +137,14 @@
     };
 
     const getSummary = (test) => {
-        let summary = 'Средний % успешных ответов: ' + Math.round((test.right_answers/(test.right_answers + test.wrong_answers))*100) + '%'
+        let summary
         if(test.completed_sessions_count == 0 && test.total_sessions_count > 0){
-            summary = 'Не звершен'
+            return summary = 'Не звершен'
         } else if(test.total_sessions_count == 0){
-            summary = 'Не начат'
+            return summary = 'Не начат'
         }
-        return summary
+        // let summary = 'Средний % успешных ответов: ' + Math.round((test.right_answers/(test.right_answers + test.wrong_answers))*100) + '%'
+        return summary = 'Средний % успешных ответов: ' + Math.round((test.right_answers/(test.right_answers + test.wrong_answers))*100) + '%'
     }
     
     onMounted(() => {

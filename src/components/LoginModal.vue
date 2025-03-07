@@ -82,7 +82,19 @@
             userName: authData.data.data.name,
           }
         )
-        loginInfo.isReporter = authData.data.data.roles.includes('division-reporter')
+        console.log(authData.data.data.roles)
+
+        const roles = authData.data.data.roles;
+
+        if (roles.includes('group-reporter')) {
+            loginInfo.isReporter = 'group-reporter';
+        } else if (roles.includes('division-reporter')) {
+            loginInfo.isReporter = 'division-reporter';
+        } else {
+            loginInfo.isReporter = null; // или любое другое значение по умолчанию
+        }
+        console.log(loginInfo.isReporter)
+        // loginInfo.isReporter = authData.data.data.roles.includes('division-reporter') || authData.data.data.roles.includes('group-reporter')
         localStorage.setItem('token', authData.data.data.token.auth_token)
 
         localStorage.setItem('isReporter', loginInfo.isReporter)

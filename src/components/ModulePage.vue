@@ -98,12 +98,12 @@ const getModuleTests = () => {
             image_url: item.test.image_url_1, 
             text: item.test.text_body,      
             title: item.test.name,    
-            isExternal: item.test.test_type_id == 40 ? true : false,
+            isExternal: item.test.test_type_id == 11 ? true : false, // 40 - dev | 11 - prod
             // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
-            // link: `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&course_id=${globalStore.currentCourse.course.id}`,
+            link: item.test.test_type_id == 11 ? item.test.external_url : `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
             // link: 'https://med-game.ru/sites/default/files/vp/dtp/3/index.html',
-            link: item.test.test_type_id == 40 ? item.test.external_url : `https://mpromed.github.io/scenarios_front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
-            // link: item.test.test_type_id == 40 ? item.test.external_url : `http://localhost:5174/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
+            // link: item.test.test_type_id == 40 ? item.test.external_url : `https://mpromed.github.io/scenarios_front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
+            // link: item.test.test_type_id == 11 ? item.test.external_url : `http://localhost:5174/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
             id: item.test.id,
             status: globalStore.currentCourse.statuses.test_status[item.test.id]
           }))
@@ -159,7 +159,7 @@ getRequiredModuleStatus()
 }
 .section-title{
     margin-top: 5vh;
-    width: 90%;
+    width: auto;
     text-align: center;
     font-family: 'Inter', sans-serif;
     font-weight: 700;

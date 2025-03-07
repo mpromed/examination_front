@@ -34,14 +34,14 @@ export default {
   getUserStatistics(group_id, course_id, test_id) {
     return api().get(`user/answers?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}`)
   },
+  getReportGroups() {
+    return api().get(`report/groups`)
+  },
   getGroupStats() {
     return api().get(`report/group-stats`)
   },
   getGroupUsersStats(group_id, course_id, division_id) {
     return api().get(`report/group-users-stats?group_id=${group_id}&course_id=${course_id}&company_division_id=${division_id}`)
-  },
-  getFeedback(group_id, course_id) {
-    return api().get(`report/feedback?group_id=${group_id}&course_id=${course_id}`)
   },
 
   ///////////// НОВАЯ СТАТИСТИКА //////////////
@@ -70,7 +70,63 @@ export default {
     }
   
     return api().get(`report/divisions?${params.toString()}`);
-  }
+  },
+
+  getGroupsStats(group_id, course_id, test_id, login, type) {
+    const params = new URLSearchParams();
+  
+    if (group_id !== undefined) {
+      params.append('group_id', group_id);
+    }
+  
+    if (course_id !== undefined) {
+      params.append('course_id', course_id);
+    }
+  
+    if (test_id !== undefined && test_id !== null) {
+      params.append('test_id', test_id);
+    }
+  
+    if (login !== undefined && login !== null) {
+      params.append('login', login);
+    }
+
+    if (type !== undefined && type !== null) {
+      params.append('type', type)
+    }
+  
+    return api().get(`report/groups?${params.toString()}`);
+  },
+
+  getNewFeedback(division_id, course_id, test_id, login, type) {
+    const params = new URLSearchParams();
+  
+    if (division_id !== undefined) {
+      params.append('division_id', division_id);
+    }
+  
+    if (course_id !== undefined) {
+      params.append('course_id', course_id);
+    }
+  
+    if (test_id !== undefined && test_id !== null) {
+      params.append('test_id', test_id);
+    }
+  
+    if (login !== undefined && login !== null) {
+      params.append('login', login);
+    }
+
+    if (type !== undefined && type !== null) {
+      params.append('type', type)
+    }
+  
+    return api().get(`report/divisions/feedback?${params.toString()}`);
+  },
+
+  getSummary() {
+    return api().get(`user/results`)
+  },
   
   
 }

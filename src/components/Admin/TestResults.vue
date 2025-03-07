@@ -61,14 +61,11 @@
   
   const getTestUsers = async () => {
     try {
-      console.log('props:')
-      console.log(props)
 
       console.log(props.division_id)
       const response = await statistics.getDivisionsStats(props.division_id, props.course_id, props.test_id, null, null);
   
       if (response.data && response.data.status === "success") {
-        console.log(response.data.data)
         const report = response.data.data.report;
         const users = report.users;
   
@@ -109,11 +106,33 @@
   </script>
 
 <style scoped lang="scss">
-.table-header{
-    margin-top: 3vh;
+
+/* .table-title{
+    text-decoration: none !important;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    color: #274470;
+    font-size: 14px;
+    padding: 0.05% 1%;
+}
+.table-header {
+    cursor: pointer !important;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2%;
+    padding: 8px;
     background: #fdfdfd;
     border: 2px solid #ebeef5;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
 }
+
+.table-header:hover {
+    background: #f5f5f5;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-color: #dcdfe6;
+} */
+
+
 .table{
     font-family: 'Inter', sans-serif;
 }

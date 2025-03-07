@@ -41,8 +41,7 @@ const route = useRoute()
 const globalStore = useGlobalStore()
 // const props = defineProps(['module_id', 'course', 'isReporter'])
 const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'login', 'isReporter'])
-console.log('module props:')
-console.log(props)
+
 const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
 const updateSummary = ([newSummary, id]) => {
     moduleInfo.value.module_tests.find((item) => item.id == id).summary = newSummary
@@ -50,7 +49,7 @@ const updateSummary = ([newSummary, id]) => {
         .find((item) => item.id == props.module_id).module_tests
         .find((item) => item.id == id).summary = newSummary
 }
-console.log(moduleInfo)
+
 
 // const moduleInfo = globalStore.currentCourse.course.modules.find((item) => item.id == props.module_id)
 

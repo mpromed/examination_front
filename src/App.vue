@@ -84,9 +84,7 @@ onBeforeMount(async () => {
     loginInfo.isReporter = localStorage.getItem('isReporter')
     if(loginInfo.isReporter == "false" || null){
       loginInfo.isReporter = false
-    } else {
-      loginInfo.isReporter = true
-    }
+    } 
     setAuthorizationHeader(token)
   }
 

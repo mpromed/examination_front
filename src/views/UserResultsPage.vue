@@ -64,7 +64,6 @@ onMounted(() => {
     font-size: 20px;
     margin-left: 0.5vw;
     margin-top: 0.5vh;
-    
 }
 .table-header{
     display: flex;

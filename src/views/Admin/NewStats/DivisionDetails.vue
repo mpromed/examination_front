@@ -1,33 +1,51 @@
 <template lang="pug">
-.section-title  Статистика подразделения {{ divisionName }}
 
-.division-details
-    el-breadcrumb(:separator-icon="ArrowRight")
+el-breadcrumb(:separator-icon="ArrowRight" class="breadcrumb")
         el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
         el-breadcrumb-item() {{ divisionName }}
+
+.section-title  Статистика подразделения {{ divisionName }}
+.section-subtitle Чтобы посмотреть подробные отчеты по каждому курсу, кликните по названию курса в таблице или по кнопкам под диаграммами 
+.division-details
         
     el-table(class="divisions-table" v-if="divisionData" :data="divisionData.courses" style="width: 100%" @row-click="openReportModal")
         el-table-column(label="Курс" prop="course_id" :label-class-name="'center-label'") 
             template(#default="{ row }")
-                | {{ getCourseName(row.course_id) }}
+                .table-value
+                    | {{ getCourseName(row.course_id) }}
 
         el-table-column(label="Процент завершения" :label-class-name="'center-label'") 
             template(#default="{ row }")
-                | {{ getCompletionPercentage(row.course_id) }}%
+                .table-value
+                    | {{ getCompletionPercentage(row.course_id) }}%
 
         el-table-column(label="Процент успешных ответов" :label-class-name="'center-label'") 
             template(#default="{ row }")
-                | {{ getSuccessRate(row.course_id) }}
+                .table-value
+                    | {{ getSuccessRate(row.course_id) }}
 
     Chart(type="bar" :data="chartData" :options="chartOptions" width="100" height="40" class="bar-chart")
 
-    el-button(plain @click="dialogVisible = true") Click to open the Dialog
+    .under-chart-wrapper
+        .report-group(v-for="course in divisionData.courses" :key="label")
+            .report-title Посмотреть отчеты
+            el-button(type="primary" class='report-btn' @click="goToCoursesResults(course)") По кейсам курса
+            el-button(type="primary" class='report-btn' @click="goToUsersResults(course)") По пользователям
 
-    el-dialog(v-model="dialogVisible" title="Выберите отчет" width="540" :before-close="handleClose")
+        
+
+    el-dialog(v-model="dialogVisible" width="863"  :befor-close="handleClose")
+        template(#header)
+            .dialog-wrapper
+                .section-title.dialog-title Выберите подробный отчет:
         template(#footer)
-            .dialog-footer
-            el-button(type="primary" @click="goToCoursesResults") Детальный отчет по курсу
-            el-button(type="primary" @click="goToUsersResults") Детальный отчет по пользователям
+            
+                .btns-wrapper
+                    el-button(type="primary" class='dialog-btn course-btn' @click="goToCoursesResults") По кейсам курса
+                    el-button(type="primary" class='dialog-btn user-btn' @click="goToUsersResults") По пользователям
+                .discr-wrapper
+                    .discr-text Можно понять, как каждый кейс проходят все пользователи
+                    .discr-text Можно понять, как каждый пользователь проходит все кейсы
 
 </template>
 
@@ -110,6 +128,20 @@ const chartData = computed(() => {
 })
 
 const chartOptions = {
+plugins: {
+    datalabels: {
+      display: true,
+      color: 'white',  
+      anchor: 'center', 
+      align: 'center', 
+      font: {
+        weight: 'bold',
+        size: 16,  
+      },
+
+      formatter: (value) => `${value}%` 
+    }
+  },
 scales: {
     y: {
     beginAtZero: true,
@@ -121,12 +153,21 @@ scales: {
 }
 }
 
-const goToCoursesResults = () => { 
+const goToCoursesResults = (course) => { 
+
+    if(course.course_id){
+        chosenCourse.value = course
+    }
+        
     dialogVisible.value = false
     router.push({ name: 'DivisionCoursesDetails', params: { course_id: chosenCourse.value.course_id,  division_id: divisionData.division_id, division_name: divisionName } })
 }
-const goToUsersResults = () => { 
+const goToUsersResults = (course) => { 
+    if(course.course_id){
+        chosenCourse.value = course
+    }
     dialogVisible.value = false
+    // globalStore.currentCourseName = chosenCourse.value.title
     router.push({ name: 'DivisionUsersDetails', params: { course_id: chosenCourse.value.course_id,  division_id: divisionData.division_id, division_name: divisionName } })
 }
 
@@ -141,16 +182,132 @@ onMounted(() => {
 </script>
 
 <style>
+.breadcrumb{
+    margin-left: 2%;
+}
+.section-subtitle{
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 19.36px;
+    letter-spacing: 0%;
+    color: #274470;
+    justify-self: center;
+    text-align: center;
+    margin-top: 20px;
+    width: auto;
+    padding-bottom: 0;
+}
 .division-details {
-padding: 20px;
+    padding: 20px;
 }
 .division-statistics-table {
-margin-top: 20px;
+    margin-top: 20px;
 }
 .chart-wrapper {
-margin-top: 40px;
+    margin-top: 40px;
 }
 .bar-chart{
     margin-bottom: 5vh;
 }
+.dialog-wrapper {
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+}
+.dialog-title{
+    width: auto;
+    margin-bottom: -30px;
+}
+.btns-wrapper{
+    display: flex;
+    justify-content: space-evenly;
+}
+
+.dialog-btn{
+    margin-left: 0 !important;
+    border: none !important;
+    height: 62px !important;
+    width: 367px !important;
+    transition: background 0.3s ease;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 20px !important;
+    line-height: 24.2px !important;
+    letter-spacing: 0%;
+    text-align: center;
+    color: white;
+
+}
+
+.course-btn {
+    background: #409EFF !important;
+}
+
+.course-btn:hover {
+    background: #3188D9 !important; /* Темнее при наведении */
+}
+
+.user-btn {
+    background: #FF8940 !important;
+}
+
+.user-btn:hover {
+    background: #E67830 !important; /* Темнее при наведении */
+}
+
+.discr-wrapper{
+    margin-top: 15px;
+    justify-content: space-evenly;
+    display: flex;
+}
+
+.discr-text{
+    text-align: center;
+    width: 353px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 19.36px;
+    letter-spacing: 0%;
+
+}
+.el-dialog {
+  top:  calc(50% - 137px) !important;
+  transform: translateY(-50%) !important;
+}
+
+.under-chart-wrapper{
+    justify-self: center;
+    display: flex;
+    justify-content: space-around;
+    width: 80%;
+}
+
+.report-title{
+    color: #274470;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 16.94px;
+    letter-spacing: 0%;
+    text-align: center;
+    margin-bottom: 6%;
+}
+
+.report-btn {
+    border-radius: 0 !important;
+    border: 1px solid #274470 !important;
+    color: #274470 !important;
+    background-color: #fff !important;
+    transition: all 0.3s ease-in-out;
+}
+
+.report-btn:hover {
+    background-color: #274470 !important;
+    color: #fff !important;
+    box-shadow: 0 4px 8px rgba(39, 68, 112, 0.16);
+    transform: translateY(-2px);
+}
+
 </style>

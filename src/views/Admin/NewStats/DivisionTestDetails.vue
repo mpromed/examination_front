@@ -5,33 +5,39 @@
             el-breadcrumb-item(:to="{ name: 'DivisionDetails', params: { division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }") {{ globalStore.currentDivisionName }}
             el-breadcrumb-item(:to="{ name: 'DivisionCoursesDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }") {{ globalStore.currentCourseName }}
             el-breadcrumb-item() {{ testName }}
-        div(class="table-header" @click="toggleShowUsers")
-            .table-title {{ testName }} ({{ showStats ? 'Со статистикой' : 'Без статистики' }})
-            el-button(type="primary" :icon="showUsers ? Minus : Plus" plain)
-        div(v-show="showUsers" class="user-list")
-            div(v-for="user in usersData" :key="user.index" class="user-container")
-                .user-info 
-                    el-text(class="user_index") {{ user.index + 1 }}
-                    el-text {{ user.name }}
-                    el-text(class="user_accuracy") {{ userStatusText(user.status) }}
-                    el-text(class="user_total_accuracy" v-if="user.status === 2") {{ user.summary }}
-                el-button(type="primary" 
-                          class="table-btn"
-                          :icon="showUserTable[user.index] ? ArrowUpBold : ArrowDownBold" 
-                          plain 
-                          @click="toggleUserTable(user.index)" 
-                          v-if="user.status === 2 && detailedStats")
-                div(v-show="showUserTable[user.index]" class="user-table")
-                    el-table(:data="user.table" border v-loading="!user.table")
-                        template(#empty)
-                            div Нет данных
-                        el-table-column(prop="body.index" label="№" sortable width="65")
-                        el-table-column(prop="body.questionText" label="Содержание вопроса" sortable min-width="200")
-                        el-table-column(label="Ответ" min-width="150")
-                            template(#default="scope")
-                                div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-                        el-table-column(prop="body.isRight" label="Результат" sortable min-width="80")
+        .section-title Результаты кейса в курсе "{{globalStore.currentCourseName}}"   
+        .section-subtitle В этом отчете показан результат прохождения выбранного кейса пользователями подразделения (группы). <br>Чтобы посмотреть подробности по каждому пользователю, кликните по его имени или стрелке справа
+        RouterLink(:to="{ name: 'DivisionCoursesDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }")
+            el-button(class="back-btn" plain ) Назад к списку кейсов
+        .test-stats-wrapper
+            div(class="test-header")
+                .test-title Кейс {{ testName }}
+            div(class="content-block-transition")
+                .stats-subtitle Пользователи подразделения (группы)
+                div(v-for="user in usersData" :key="user.index")
+                    .test-table-header.small(@click="toggleUserTable(user.index)")
+                        .left-title-group
+                            .table-title-small.streched {{ user.index + 1 }}. {{ user.name }}
+                            .table-title-small.streched.left {{ userStatusText(user.status) }}
+                            .table-title-small.streched(v-if="user.status === 2") Итог: {{ user.summary }}
+
+                        el-button(type="primary" 
+                                class="table-btn-small" 
+                                :icon="showUserTable[user.index] ? ArrowUpBold : ArrowDownBold" 
+                                plain 
+                                v-if="user.status === 2 && detailedStats")
+                    
+                    div(v-show="showUserTable[user.index]" )
+                        el-table(:data="user.table" border v-loading="user.table === null" class="user-table")
+                            template(#empty)
+                                div Нет данных
+                            el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="200")
+                            el-table-column(label="Ответ" min-width="150")
+                                template(#default="scope")
+                                    div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
+                            el-table-column(prop="body.isRight" label="Результат" sortable min-width="80")
     </template>
+    
     
     <script setup>
     import { ref } from 'vue';
@@ -58,10 +64,10 @@
         }
     };
     
-    const toggleShowUsers = () => {
-        if (!usersData.value) getTestUsers();
-        showUsers.value = !showUsers.value;
-    };
+    // const toggleShowUsers = () => {
+    //     if (!usersData.value) getTestUsers();
+    //     showUsers.value = !showUsers.value;
+    // };
     
     const toggleUserTable = async (index) => {
         const shouldLoadData = !showUserTable.value[index];
@@ -71,56 +77,130 @@
             await loadUserTableData(index);
         }
     };
-    
+
     const getTestUsers = async () => {
-        try {
-            const response = await statistics.getDivisionsStats(route.params.division_id, route.params.course_id, route.params.test_id);
-            const data = response.data.data;
-            console.log(data)
-            testName.value = data.test.name;
-            usersData.value = data.report.users.map((user, index) => {
-                const status = user.CompletedSessionsQuantity == null ? 0 : user.CompletedSessionsQuantity > 0 ? 2 : 1;
-                const summary = (user.RightAnswers && user.WrongAnswers)
-                    ? `${((user.RightAnswers / (user.RightAnswers + user.WrongAnswers)) * 100).toFixed(1)}%`
-                    : '—';
-    
-                return {
-                    index,
-                    name: user.Login,
-                    status,
-                    summary,
-                    table: null
-                };
-            });
-            showUserTable.value = usersData.value.map(() => false);
-        } catch (error) {
-            console.error(error);
-        }
-    };
+    try {
+        const response = await statistics.getDivisionsStats(
+            route.params.division_id,
+            route.params.course_id,
+            route.params.test_id
+        );
+        const data = response.data.data;
+
+        testName.value = data.test.name;
+
+        // Преобразуем report.users в Map для быстрого поиска по логину
+        const reportUsersMap = new Map(
+            data.report.users.map(user => [user.user_login, user])
+        );
+
+        // Преобразуем users объект в массив и формируем usersData
+        usersData.value = Object.values(data.users).map((user, index) => {
+            const reportUser = reportUsersMap.get(user.login); // Ищем в report
+
+            return {
+                index,
+                name: user.login, // Логин всегда берем из users
+                status: reportUser
+                    ? reportUser.completed_sessions_count > 0
+                        ? 2
+                        : 1
+                    : 0,
+                summary: reportUser && (reportUser.right_answers + reportUser.wrong_answers)
+                    ? `${((reportUser.right_answers / (reportUser.right_answers + reportUser.wrong_answers)) * 100).toFixed(0)}%`
+                    : '—',
+                table: null
+            };
+        });
+
+        showUserTable.value = usersData.value.map(() => false);
+    } catch (error) {
+        console.error(error);
+    }
+};
+
+
+
     
     const loadUserTableData = async (index) => {
         try {
             const user = usersData.value[index];
             const response = await statistics.getDivisionsStats(route.params.division_id, route.params.course_id, route.params.test_id, user.name);
             const data = response.data.data || [];
-    
-            user.table = data.map((item, i) => ({
-                body: {
-                    index: i + 1,
-                    questionText: item.question_text,
-                    answersFormatted: item.body.answers.join('\n- '),
-                    isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно')
-                }
-            }));
+        
+
+            const hintAnswersSet = new Set(
+                data.filter(item => item.body && item.body.isHint)
+                    .map(item => item.body.answers.toString())
+            );
+
+            user.table = data
+                .filter((item) => item.body.isRight != undefined && (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
+                .map(item => {
+                    return {
+                        body: {
+                            ...item.body,
+                            question_text: item.question_text,
+                            answers: item.body.answers,
+                            isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
+                            answersFormatted: formatAnswers(item.body.answers)
+                        }
+                    };
+                })
         } catch (error) {
             console.error(error);
+            usersData.value[index].table = []
         }
     };
     
     getTestUsers();
+    const formatAnswers = (answers) => {
+  if (answers && answers.length > 0) {
+    return answers.map(answer => `- ${answer}`).join(`\n`);
+  } else {
+    return '-';
+  }
+};
     </script>
     
     <style scoped lang="scss">
+.table-header {
+    cursor: pointer !important;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2%;
+    padding: 8px;
+    background: #fdfdfd;
+    border: 2px solid #ebeef5;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.table-header:hover {
+    background: #f5f5f5;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-color: #dcdfe6;
+}
+
+.left{
+    text-align: left;
+}
+
+    .test-header{
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+    }
+    /* .stats-subtitle{
+        margin-top: 2%;
+        margin-bottom: 2.5%;
+        font-family: 'Inter', sans-serif;
+        font-weight: 300;
+        font-size: 16px;
+        line-height: 19.36px;
+        letter-spacing: 0%;
+        color: #274470;
+        justify-self: start;
+    } */
     .table-header {
         margin-top: 3vh;
         background: #fdfdfd;
@@ -129,21 +209,26 @@
         justify-content: space-between;
         padding: 1vh 2vw;
     }
+
+    /* .content-block-transition{
+        padding-left: 5%;
+    } */
+
+    /* .streched{
+        min-width: 30%;
+    } */
+
+    /* .left-title-group{
+        display: flex;
+        min-width: 50%;
+        justify-content: space-between;
+    } */
     
     .user-list {
         margin-top: 2vh;
         display: flex;
         flex-direction: column;
         gap: 1vh;
-    }
-    
-    .user-container {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1vh 2vw;
-        border: 1px solid #ebeef5;
-        background: #f8f8f8;
     }
     
     .user-info {
@@ -160,9 +245,6 @@
     .user_total_accuracy {
         min-width: 15vw;
     }
-    
-    .user-table {
-        margin-top: 1vh;
-    }
+
     </style>
     

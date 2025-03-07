@@ -2,25 +2,35 @@
     el-table(class="divisions-table" v-if="resultsData" :data="resultsData.divisions_report" style="width: 100%" @row-click="goToDivisionResults")
       el-table-column(label="Подразделение" prop="division_id" :label-class-name="'center-label'")
         template(#default="{ row }")
-          | {{ getDivisionName(row) }}
+          .table-value
+            | {{ getDivisionName(row) }}
   
       el-table-column(v-for="course in courseList" :label="course.name" :key="course.id" :label-class-name="'center-label'")
         el-table-column(label="Процент завершения" :label-class-name="'center-label'")
           template(#default="{ row }")
-            | {{ getCompletionPercentage(row, course.id) }}%
+            .table-value
+              | {{ getCompletionPercentage(row, course.id) }}%
   
         el-table-column(label="Процент успешных ответов" :label-class-name="'center-label'")
           template(#default="{ row }")
-            | {{ getSuccessRate(row, course.id) }}%
+            .table-value
+              | {{ getSuccessRate(row, course.id) }}%
   .chart-wrapper
     //- Chart(type="bar" :data="chartData1" :options="chartOptions" width="100" height="28" class="bar-chart")
-    Chart(type="bar" :data="chartData" :options="chartOptions" width="100" height="40" class="bar-chart")
+    Chart(type="bar" :data="chartData" :options="chartOptions" width="80" height="40" class="bar-chart")
 
 </template>
 
 <script setup>
 import { defineProps, computed } from 'vue';
-import Chart from 'primevue/chart'
+import Chart from 'primevue/chart';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
+import { Chart as ChartJS, registerables } from 'chart.js';
+
+// Регистрируем все модули Chart.js и сам плагин
+ChartJS.register(...registerables, ChartDataLabels);
+
+
 import { useRouter } from 'vue-router'
 import {useGlobalStore} from '@/stores/globalStore'
 
@@ -94,16 +104,32 @@ const chartData = computed(() => {
 });
 
 const chartOptions = {
+  plugins: {
+    datalabels: {
+      display: true,  // Обязательно включаем отображение
+      color: 'white',  // Цвет текста
+      anchor: 'center',   // Привязываем текст к верхнему краю (можно "center")
+      align: 'center', // Центрируем текст по вертикали внутри бара
+      font: {
+        weight: 'bold',
+        size: 16,  // Размер шрифта
+      },
+
+      formatter: (value) => `${value}%` // Форматируем текст с %
+    }
+  },
   scales: {
     y: {
-      beginAtZero: true, // Начинаем с нуля
-      max: 100, // Устанавливаем максимальное значение на 100
+      beginAtZero: true,
+      max: 100,
       ticks: {
-        stepSize: 25 // Устанавливаем шаг делений
+        stepSize: 25
       }
     }
   }
 };
+
+
 
 
 // Получаем список курсов
@@ -129,8 +155,7 @@ const getDivisionName = (row) => {
 // Функция для получения процента завершения
 const getCompletionPercentage = (division, courseId) => {
     const course = division.courses.find(c => c.course_id === courseId);
-    console.log(division)
-    console.log(course)
+
 
     if (!course) return 0;
 
@@ -153,7 +178,17 @@ const getSuccessRate = (division, courseId) => {
     font: 16px sans-serif;
 }
 .divisions-table{
-    margin-top: 2vh;
+    margin-top: 4%;
+    margin-bottom: 4.5%;
+}
+.table-value{
+  justify-content: center !important;
+  text-align: center !important;
+}
+.bar-chart{
+  margin-right: auto;
+  margin-left: auto;
+  width: 80%;
 }
 .center-label {
   text-align: center !important; 

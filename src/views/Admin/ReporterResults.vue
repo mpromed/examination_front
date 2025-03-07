@@ -1,9 +1,8 @@
 <template lang="pug">
 .content-wrapper(v-if="!globalStore.isMobile")
-    .section-title  Выберите группу пользователей для просмотра их статистики
-        //- .subtitle Группы
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Общие результаты
+    .section-title  Выберите группу пользователей для просмотра их статистики
 
     AdminDivisionsResults(:resultsData="divisionsStats")
     //- div(v-for="group in groups")

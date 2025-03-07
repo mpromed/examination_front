@@ -5,12 +5,15 @@ import CoursePage from '@/views/CoursePage.vue'
 import MobileMenu from '@/views/MobileMenu.vue'
 import UserInfo from '@/views/UserInfo.vue'
 import CourseResults from '@/views/CourseResults.vue'
+
 import ReporterResults from '@/views/Admin/ReporterResults.vue'
+import GroupsResults from '@/views/Admin/GroupsResults.vue'
+
 import AdminCourseResults from "@/views/Admin/AdminCourseResults.vue";
 import AdminDivisions from "@/views/Admin/AdminDivisions.vue";
 import DivisionResults from "@/views/Admin/DivisionResults.vue";
 import UsersFeedback from "@/views/Admin/Feedback/UsersFeedback.vue";
-import FeedbackGroups from "@/views/Admin/Feedback/FeedbackGroups.vue";
+import Feedback from "@/views/Admin/Feedback/Feedback.vue";
 import DivisionDetails from "@/views/Admin/NewStats/DivisionDetails.vue";
 import DivisionCoursesDetails from "@/views/Admin/NewStats/DivisionCoursesDetails.vue";
 import DivisionTestDetails from "@/views/Admin/NewStats/DivisionTestDetails.vue";
@@ -84,19 +87,24 @@ const router = createRouter({
       component: ReporterResults
     },
     {
-      path: '/FeedbackGroups',
-      name: 'FeedbackGroups',
-      component: FeedbackGroups
+      path: '/GroupsResults',
+      name: 'GroupsResults',
+      component: GroupsResults
     },
     {
-      path: '/UsersFeedback/:group_id',
-      name: 'UsersFeedback',
-      component: UsersFeedback,
-      props: true
-      // props: route => ({ ...route.params, 
-      //                       group_name: route.params.group_name, 
-      //                       isSingleGroup: route.params.isSingleGroup})
+      path: '/Feedback',
+      name: 'Feedback',
+      component: Feedback
     },
+    // {
+    //   path: '/UsersFeedback/:group_id',
+    //   name: 'UsersFeedback',
+    //   component: UsersFeedback,
+    //   props: true
+    //   // props: route => ({ ...route.params, 
+    //   //                       group_name: route.params.group_name, 
+    //   //                       isSingleGroup: route.params.isSingleGroup})
+    // },
     {
       path: '/AdminDivisions/group/:group_id',
       name: 'AdminDivisions',

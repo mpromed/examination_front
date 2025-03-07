@@ -1,14 +1,15 @@
 <template lang="pug">
   //- div {{props.testInfo}}
 main()
-  div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats")
-      .table-title(v-if="!globalStore.isMobile") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
-      .table-info(v-if="globalStore.isMobile")
+  div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats" v-loading="testStatus === false")
+      .table-title(v-show="!globalStore.isMobile && summary && testStatus != 0") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
+      .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
+      .table-info(v-show="globalStore.isMobile && summary && testStatus != 0")
         .test-title {{ props.testInfo.name }}
         .test-answers Верных ответов: {{ summary }}
       el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
       el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
-  div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats || (testStatus == 2)")
+  div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats")
     .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
     .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
     .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Пройден
@@ -17,13 +18,14 @@ main()
   //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
   //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 1") Тест не пройден
   el-table(
-    v-loading="!singleResult"
+    v-loading="singleResult === false"
     :data="singleResult"
     :default-sort="{ prop: 'id', order: 'ascending'}"
     style="width: 100%; height: 100%"
     border
     class="table"
-    v-if="singleResult && showTestTable && props.detailedStats"
+    empty-text="Нет данных"
+    v-if="showTestTable && props.detailedStats"
   )
     //- el-table-column(prop="id" label="№" sortable width="65")
     el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
@@ -65,7 +67,7 @@ const props = defineProps({
 const emit = defineEmits(['update-summary'])
 
 const globalStore = useGlobalStore()
-const summary = ref(0)
+const summary = ref(false)
 const singleResult = ref(false)
 const showTestTable = ref(false)
 const group_id = ref(props.group_id)
@@ -75,35 +77,44 @@ const testStatus = ref(false)
 const getResults = async () => {
   try {
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
-    console.log(response)
+    // console.log(response)
+    // summary.value = true
     if(Array.isArray(response.data.data)){
+      testStatus.value = 2
       const hintAnswersSet = new Set(
         response.data.data.filter(item => item.body && item.body.isHint)
             .map(item => item.body.answers.toString())
       );
 
-      singleResult.value = response.data.data
-        .filter((item) => item.body.isRight != undefined && (!hintAnswersSet.has(item.body.answers.toString()) || item.body.isHint))
-        .map(item => {
-        return {
-          body: {
-            ...item.body,
-            question_text: item.question_text,
-            answers: item.body.answers,
-            isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
-            answersFormatted: formatAnswers(item.body.answers)
-          }
-        };
-      })
+      singleResult.value = Array.isArray(response.data.data) 
+        ? response.data.data
+            .filter(item => 
+              item.body?.isRight !== undefined && 
+              (!hintAnswersSet.has(item.body.answers?.toString()) || item.body.isHint)
+            )
+            .map(item => ({
+              body: {
+                ...item.body,
+                question_text: item.question_text,
+                answers: item.body.answers,
+                isRight: item.body.isHint 
+                  ? 'Подсказка' 
+                  : (item.body.isRight ? 'Верно' : 'Неверно'),
+                answersFormatted: formatAnswers(item.body.answers)
+              }
+            }))
+        : [];
+
     }
-    if(singleResult.value.length == 0){
-      singleResult.value = false
+    if(response.data.data == null){
+      singleResult.value = []
+      summary.value = 0
+      testStatus.value = 0
     }
     calculateAccuracy()
-    console.log(singleResult.value)
-    console.log(props.detailedStats)
-    console.log(testStatus)
-    console.log(showTestTable)
+    // console.log(props.detailedStats)
+    // console.log(testStatus)
+    // console.log(showTestTable)
   } catch (error) {
     console.log(error);
   }
@@ -111,9 +122,9 @@ const getResults = async () => {
 
 const getSummary = async () => {
   try {
-    console.log('Get Summary')
+
     const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
-    console.log(response)
+
     if(Array.isArray(response.data.data)){
       const summaryStats = response.data.data[response.data.data.length - 1]
 
@@ -123,6 +134,7 @@ const getSummary = async () => {
           testStatus.value = 1;
         } else {
           testStatus.value = 0;
+          summary.value = 0
       }
       summary.value = ((summaryStats.right_answers / (summaryStats.right_answers + summaryStats.wrong_answers)).toFixed(4) * 100) + "%";
       emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
@@ -146,20 +158,22 @@ const toggleShowTable = () => {
 }
 
 const calculateAccuracy = () => {
-  const countedQuestions = singleResult.value.filter(result => result.body.isRight !== "Подсказка")
- 
-  if (countedQuestions.length > 0) {
-    const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
-    const totalQuestions = countedQuestions.length;
+  if(Array.isArray(singleResult.value)){
+    const countedQuestions = singleResult.value.filter(result => result.body.isRight !== "Подсказка")
+  
+    if (countedQuestions.length > 0) {
+      const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
+      const totalQuestions = countedQuestions.length;
 
-    // summary.value = ((correctAnswers / totalQuestions).toFixed(4) * 100) + "%";
+      summary.value = ((correctAnswers / totalQuestions).toFixed(3) * 100) + "%";
 
-    singleResult.value.push({
-      body: {
-        answersFormatted: "Итог:",
-        isRight: summary.value
-      }
-    });
+      singleResult.value.push({
+        body: {
+          answersFormatted: "Итог:",
+          isRight: summary.value
+        }
+      });
+    }
   }
 };
 
