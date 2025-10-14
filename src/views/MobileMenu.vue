@@ -23,6 +23,8 @@
     const globalStore = useGlobalStore()
     const activeIndex = ref()
     const links = ref([])
+    const groupCourses = ref()
+    const allCourses = ref()
     
     watchEffect(() => {
         const matchingLink = links.value.find(link => link.url === router.currentRoute.value.path)
@@ -37,13 +39,16 @@
         }
     }
     
-    const getCourses = async () => {
+    const getCurrentCourses = async () => {
         try {
             const response = await scenarious.getCourses();
-            globalStore.group_courses = response.data.data.group_courses;
-            globalStore.allCourses = getAllCourses(globalStore.group_courses);
+            globalStore.group_courses = response.data.data.group_courses
+            globalStore.allCourses = getAllCourses(globalStore.group_courses)
+
+            groupCourses.value = response.data.data.group_courses
+            allCourses.value = getAllCourses(groupCourses.value)
             
-            links.value = mapCoursesToLinks(globalStore.group_courses);
+            links.value = mapCoursesToLinks(groupCourses.value);
             
             links.value.push({
                 url: '/UserResultsPage',
@@ -51,11 +56,19 @@
                 title: 'Мои результаты'
             });
             
-            if (loginInfo.isReporter) {
+            if (loginInfo.isReporter === 'division-reporter' || loginInfo.isReporter === 'group-reporter') {
                 links.value.push(
                     { url: '/ReporterResults', index: links.value.length + 1, title: 'Общие результаты' },
                     { url: '/Feedback', index: links.value.length + 2, title: 'Обратная связь' }
                 );
+
+                if (globalStore.currentCourseId) {
+                    const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId);
+                    globalStore.getCourse(course.id, course.group_id, course.division_id);
+                } else {
+                    globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id);
+                    // router.push(links.value[0]?.url);
+                }
             }
         } catch (error) {
             console.error(error);
@@ -87,15 +100,15 @@
             }));
         });
     }
-    
+    getCurrentCourses()
     onMounted(() => {
-        getCourses().then(() => {
+        getCurrentCourses().then(() => {
             if (globalStore.currentCourseId) {
-                const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId);
+                const course = allCourses.value.find(item => item.id === globalStore.currentCourseId);
                 globalStore.getCourse(course.id, course.group_id, course.division_id);
             } else {
-                router.push(links.value[0]?.url);
                 globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id);
+                // router.push(links.value[0]?.url);
             }
         });
     })

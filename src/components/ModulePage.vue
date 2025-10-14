@@ -89,6 +89,23 @@ const addButtonTextToModuleTests = (moduleTests) => {
     });
 };
 
+// Функция для добавления параметров платформы к внешним URL
+const addPlatformParamsToUrl = (url, groupId, divisionId, courseId, testId) => {
+  if (!url) return url;
+  
+  const platformParams = new URLSearchParams({
+    is_platform: 'true',
+    group_id: groupId || '',
+    division_id: divisionId || '',
+    course_id: courseId || '',
+    test_id: testId || ''
+  });
+  
+  // Для lovable-test-app используем hash routing
+    return `${url}#/test?${platformParams.toString()}`;
+  
+};
+
 const getModuleTests = () => {
   if(props.group_id != undefined){
     moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
@@ -98,12 +115,13 @@ const getModuleTests = () => {
             image_url: item.test.image_url_1, 
             text: item.test.text_body,      
             title: item.test.name,    
-            isExternal: item.test.test_type_id == 11 ? true : false, // 40 - dev | 11 - prod
-            // link: `https://1305a.github.io/newfront/#/game/${item.test.id}?is_platform=true&course_id=${globalStore.currentCourse.course.id}`,
-            link: item.test.test_type_id == 11 ? item.test.external_url : `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
-            // link: 'https://med-game.ru/sites/default/files/vp/dtp/3/index.html',
-            // link: item.test.test_type_id == 40 ? item.test.external_url : `https://mpromed.github.io/scenarios_front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
-            // link: item.test.test_type_id == 11 ? item.test.external_url : `http://localhost:5174/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
+            isExternal: item.test.test_type_id == 40 ? true : false, // 40 - dev | 11 - prod
+
+            // link: item.test.test_type_id == 11 ? item.test.external_url : `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
+
+            link: item.test.test_type_id == 40 
+              ? addPlatformParamsToUrl(item.test.external_url, props.group_id, globalStore.divisionId, globalStore.currentCourse.course.id, item.test.id)
+              : `https://edudev.med-game.ru/front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
             id: item.test.id,
             status: globalStore.currentCourse.statuses.test_status[item.test.id]
           }))

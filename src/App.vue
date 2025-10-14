@@ -17,7 +17,7 @@ div.wrapper
 </template>
 
 <script setup>
-import { RouterView } from 'vue-router'
+import { RouterView, useRouter } from 'vue-router'
 import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
@@ -33,6 +33,7 @@ import { Close } from '@element-plus/icons-vue'
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 const iframeStore = useIframeStore()
+const router = useRouter()
 
 const iframeRef = ref(null)
 

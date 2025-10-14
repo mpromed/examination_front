@@ -39,7 +39,7 @@ const router = createRouter({
     },
 
     {
-      path: '/DivisionTestDetails/:course_id/:division_id/:test_id',
+      path: '/DivisionTestDetails/:course_id/:division_id/:test_id/:division_name',
       name: 'DivisionTestDetails',
       component: DivisionTestDetails,
       props: true

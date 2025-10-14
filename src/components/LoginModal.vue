@@ -68,6 +68,9 @@
   const loginInfo = useLoginInfo()
   const globalStore = useGlobalStore()
   // console.log(globalStore.isMobile)
+
+  router.push('/')
+
     const logining = () => {
       axios({
         method: 'post',
@@ -82,7 +85,6 @@
             userName: authData.data.data.name,
           }
         )
-        console.log(authData.data.data.roles)
 
         const roles = authData.data.data.roles;
 
@@ -93,18 +95,19 @@
         } else {
             loginInfo.isReporter = null; // или любое другое значение по умолчанию
         }
-        console.log(loginInfo.isReporter)
         // loginInfo.isReporter = authData.data.data.roles.includes('division-reporter') || authData.data.data.roles.includes('group-reporter')
         localStorage.setItem('token', authData.data.data.token.auth_token)
 
         localStorage.setItem('isReporter', loginInfo.isReporter)
         setAuthorizationHeader(authData.data.data.token.auth_token)
         router.push('/')
-        router.push('/MobileMenu')
+        if(globalStore.isMobile) {
+          router.push('/MobileMenu')
+        }
       })
       .catch((error) => {
-        console.log('Ошибка: не верный пароль.');
-        console.log(error)
+        
+        
         ElMessage.error('Неверный логин или пароль.')
         return error
       })  

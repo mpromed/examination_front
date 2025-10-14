@@ -37,7 +37,7 @@ const getGroup = async () => {
         const response = await statistics.getGroup();
         groups.value = response.data.data[0]
     } catch(error){
-        console.log(error);
+        
     }
 }
 

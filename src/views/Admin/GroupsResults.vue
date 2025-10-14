@@ -4,7 +4,7 @@
         el-breadcrumb-item Общие результаты
     .section-title  Выберите группу пользователей для просмотра их статистики
 
-    AdminGroupsResults(:resultsData="divisionsStats")
+    AdminGroupsResults(:resultsData="groupsStats")
     //- div(v-for="group in groups")
     //-     RouterLink(:to="{ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
     //-             el-text(class="table-title") {{ group.name }}
@@ -28,7 +28,7 @@ import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } fr
 const globalStore = useGlobalStore()
 const router = useRouter()
 const groups = ref()
-const divisionsStats = ref()
+const groupsStats = ref()
 const route = useRoute();
 
 const getGroup = async () => {
@@ -40,26 +40,26 @@ const getGroup = async () => {
             // router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
         }
     } catch(error){
-        console.log(error);
+        
     } finally {
         
     }
 }
 
-const getDivisionsStats = async () => {
+const getGroupsStats = async () => {
     try {
         const response = await statistics.getGroupsStats();
-        console.log(response)
-        divisionsStats.value = response.data.data
+        
+        groupsStats.value = response.data.data
         // console.log(globalStore.currentReportData)
-        globalStore.currentReportData = transformReportObjects(divisionsStats.value)
-        console.log(globalStore.currentReportData)
+        globalStore.currentReportData = transformReportObjects(groupsStats.value)
+        
         // if(groups.value.length == 1 && !globalStore.isMobile){
         //     const group = groups.value[0];
         //     router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
         // }
     } catch(error){
-        console.log(error);
+        
     } finally {
         
     }
@@ -70,10 +70,10 @@ const transformReportObjects = (reportData) => {
     const coursesArray = Object.values(reportData.courses);
     
     // Преобразуем divisions в массив объектов
-    const divisionsArray = Object.values(reportData.groups);
+    const groupsArray = Object.values(reportData.groups);
     
     // Преобразуем divisions_report в массив объектов
-    const divisionsReportArray = reportData.groups_report.map(division => ({
+    const groupsReportArray = reportData.groups_report.map(division => ({
         group_id: division.group_id,
         group_users_quantity: division.group_users_quantity,
         courses: Object.values(division.courses) // Преобразуем курсы в массив объектов
@@ -83,15 +83,15 @@ const transformReportObjects = (reportData) => {
     return {
     ...reportData,
     courses: coursesArray,
-    divisions: divisionsArray,
-    divisions_report: divisionsReportArray
+    groups: groupsArray,
+    groups_report: groupsReportArray
     };
 };
 
 
 
 onMounted(() => {
-    getDivisionsStats()
+    getGroupsStats()
     getGroup()
     // router.push({ name: 'DivisionTestDetails', params: { course_id: 15,  division_id: 6, test_id: 334 } })
 })

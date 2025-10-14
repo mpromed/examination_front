@@ -8,7 +8,7 @@ el-breadcrumb(:separator-icon="ArrowRight" class="breadcrumb")
 .section-subtitle Чтобы посмотреть подробные отчеты по каждому курсу, кликните по названию курса в таблице или по кнопкам под диаграммами 
 .division-details
         
-    el-table(class="divisions-table" v-if="divisionData" :data="divisionData.courses" style="width: 100%" @row-click="openReportModal")
+    el-table(class="divisions-table" v-if="Data" :data="Data.courses" style="width: 100%" @row-click="openReportModal")
         el-table-column(label="Курс" prop="course_id" :label-class-name="'center-label'") 
             template(#default="{ row }")
                 .table-value
@@ -27,7 +27,7 @@ el-breadcrumb(:separator-icon="ArrowRight" class="breadcrumb")
     Chart(type="bar" :data="chartData" :options="chartOptions" width="100" height="40" class="bar-chart")
 
     .under-chart-wrapper
-        .report-group(v-for="course in divisionData.courses" :key="label")
+        .report-group(v-for="course in Data.courses" :key="label")
             .report-title Посмотреть отчеты
             el-button(type="primary" class='report-btn' @click="goToCoursesResults(course)") По кейсам курса
             el-button(type="primary" class='report-btn' @click="goToUsersResults(course)") По пользователям
@@ -55,6 +55,7 @@ import { useRouter, useRoute } from 'vue-router'
 import statistics from '@/Services/statistics'
 import Chart from 'primevue/chart'
 import {useGlobalStore} from '@/stores/globalStore'
+import {useLoginInfo} from '@/stores/logInfo'
 import { InfoFilled } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
@@ -64,24 +65,36 @@ const router = useRouter()
 const isPopconfirmVisible = ref(false)
 const selectedRow = ref(null)
 const globalStore = useGlobalStore()
+const loginInfo = useLoginInfo()
 const chosenCourse = ref(null)
 
 const route = useRoute()
-const divisionData = ref(globalStore.currentReportData.divisions_report.find(div => div.division_id == route.params.division_id))
+
+const Data = ref(
+  loginInfo.isReporter === "group-reporter"
+    ? globalStore.currentReportData.groups_report.find(div => div.group_id == route.params.division_id)
+    : globalStore.currentReportData.divisions_report.find(div => div.division_id == route.params.division_id)
+);
 
 const divisionName = route.params.division_name
+globalStore.currentDivisionName = route.params.division_name
 
 const getCourseName = (courseId) => {
     return globalStore.currentReportData.courses.find(c => c.id === courseId)?.name
 }
 
 const getCompletionPercentage = (courseId) => {
-    let course = divisionData.value.courses.find(c => c.course_id === courseId)
-    return ((course.completed_tests_users_quantity / (course.course_tests_quantity * divisionData.value.division_users_quantity)) * 100).toFixed(1)
+    let course = Data.value.courses.find(c => c.course_id === courseId)
+    if(loginInfo.isReporter === "group-reporter"){
+        return ((course.completed_tests_users_quantity / (course.course_tests_quantity * Data.value.group_users_quantity)) * 100).toFixed(1)
+    } else {
+        return ((course.completed_tests_users_quantity / (course.course_tests_quantity * Data.value.division_users_quantity)) * 100).toFixed(1)
+    }
+    
 }
 
 const getSuccessRate = (courseId) => {
-    let course = divisionData.value.courses.find(course => course.course_id === courseId)
+    let course = Data.value.courses.find(course => course.course_id === courseId)
     if (course.completed_tests_users_quantity === 0) return 0
     return ((course.right_answers / (course.right_answers + course.wrong_answers)) * 100).toFixed(1)
 }
@@ -92,14 +105,14 @@ const chartData = computed(() => {
     const successRateData = []
 
      // Заполняем метки для графика
-     divisionData.value.courses.forEach(course => {
+     Data.value.courses.forEach(course => {
         let name = getCourseName(course.course_id)
         labels.push(name);
         completionData.push(0); // Инициализируем данные для процента завершения
         successRateData.push(0); // Инициализируем данные для процента успешных ответов
     });
 
-        divisionData.value.courses.forEach((course, index) => {
+        Data.value.courses.forEach((course, index) => {
             const completionPercentage = getCompletionPercentage(course.course_id);
             const successRate = getSuccessRate(course.course_id);
             
@@ -155,12 +168,14 @@ scales: {
 
 const goToCoursesResults = (course) => { 
 
+    globalStore.getCourse(course.course_id, Data.division_id)
+
     if(course.course_id){
         chosenCourse.value = course
     }
         
     dialogVisible.value = false
-    router.push({ name: 'DivisionCoursesDetails', params: { course_id: chosenCourse.value.course_id,  division_id: divisionData.division_id, division_name: divisionName } })
+    router.push({ name: 'DivisionCoursesDetails', params: { course_id: chosenCourse.value.course_id,  division_id: Data.division_id, division_name: divisionName } })
 }
 const goToUsersResults = (course) => { 
     if(course.course_id){
@@ -168,7 +183,7 @@ const goToUsersResults = (course) => {
     }
     dialogVisible.value = false
     // globalStore.currentCourseName = chosenCourse.value.title
-    router.push({ name: 'DivisionUsersDetails', params: { course_id: chosenCourse.value.course_id,  division_id: divisionData.division_id, division_name: divisionName } })
+    router.push({ name: 'DivisionUsersDetails', params: { course_id: chosenCourse.value.course_id,  division_id: Data.division_id, division_name: divisionName } })
 }
 
 const openReportModal = (row) => {

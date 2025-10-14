@@ -33,9 +33,7 @@ watchEffect(() => {
 })
 
 const updateCourse = (id, group_id, division_id) => {
-  if (id && group_id && division_id) {
     globalStore.getCourse(id, group_id, division_id)
-  }
 }
 
 const getCourses = async () => {
@@ -44,8 +42,8 @@ const getCourses = async () => {
 
     globalStore.group_courses = response.data.data.group_courses
     globalStore.allCourses = getAllCourses(globalStore.group_courses)
-
     links.value = mapCoursesToLinks(globalStore.group_courses);
+    // console.log(links.value )
 
 
     links.value.push({
@@ -53,7 +51,7 @@ const getCourses = async () => {
       index: links.value.length,
       title: 'Мои результаты'
     });
-    console.log(loginInfo.isReporter)
+    // console.log(loginInfo.isReporter)
 
     if(loginInfo.isReporter === 'division-reporter'){
 

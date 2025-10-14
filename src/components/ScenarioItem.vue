@@ -29,7 +29,11 @@ const clickScenario = async () => {
   const token_uuid = localStorage.getItem('token')
   await globalStore.openScenario(props.link)
 
-  iframeStore.postMessageToIframe(token_uuid)
+  // Передаем токен как объект с типом
+  iframeStore.postMessageToIframe({
+    type: 'token',
+    token: token_uuid
+  })
 }
 </script>
 

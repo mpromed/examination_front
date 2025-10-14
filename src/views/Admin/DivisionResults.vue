@@ -68,10 +68,15 @@ setDivisionName()
 
 const getGroupCourses = async () => {
     try {
-        const response = await scenarious.getGroupCourses(route.params.group_id);
+        let response = {}
+        if(loginInfo.isReporter === 'group-reporter'){
+            response = await statistics.getGroupsStats(route.params.group_id);
+        } else {
+            response = await scenarious.getGroupCourses(route.params.group_id);
+        }
         groupCourses.value = response.data.data
     } catch(error){
-        console.log(error);
+        
     }
 }
 

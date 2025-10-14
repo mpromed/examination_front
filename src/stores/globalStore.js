@@ -30,12 +30,15 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const currentReportData = ref()
 
+  const groupsReport = ref()
+
   const divisionsReport = ref()
   const currentDivisionCourses = ref()
 
   const allCourses = ref()
   const currentCourse = ref()
   const currentModuleTests = ref()
+  
   const getTestTitles = async () => {
     try {
       const response = await scenarious.getScenarious();
@@ -49,7 +52,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
         loginInfo.isAuth = false
       }
       //TODO Сделать 404 страницу для обработки ошибок
-      console.log(error);
+      // Error handling
     }
   }
   const getCourse = async (id, group_id, division_id) => {
@@ -67,7 +70,7 @@ export const useGlobalStore = defineStore('globalStore', () => {
             moduleTest.summary = null
           })
         })
-        console.log(currentCourse.value.course.modules)
+        currentCourseName.value = currentCourse.value.course.title
         
         // currentCourse.value.course.modules.forEach(module => {
         //   module.summary = null
@@ -85,11 +88,13 @@ export const useGlobalStore = defineStore('globalStore', () => {
         //   }));
 
       } catch (error) {
-        console.error(error);
+        // Error handling
       }
   }
 
   const openScenario = (link) => {
+    // Используем переданную ссылку напрямую (внутренние и внешние сценарии)
+    // Если это внешний сценарий, он уже содержит параметры платформы
     scenarioLink.value = link
     scenarioIsOpen.value = true
   }
@@ -104,5 +109,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { currentCourseName, currentReportData, currentDivisionCourses, divisionsReport, group_courses, group_id, currentDivisionName, divisionId, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
+  return { groupsReport, currentCourseName, currentReportData, currentDivisionCourses, divisionsReport, group_courses, group_id, currentDivisionName, divisionId, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
 })

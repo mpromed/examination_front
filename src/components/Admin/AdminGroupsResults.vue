@@ -1,6 +1,6 @@
 <template lang="pug">
-    el-table(class="divisions-table" v-if="resultsData" :data="globalStore.currentReportData.divisions_report" style="width: 100%" @row-click="goToDivisionResults")
-      el-table-column(label="Группа" prop="division_id" :label-class-name="'center-label'")
+    el-table(class="divisions-table" v-if="resultsData" :data="globalStore.currentReportData.groups_report" style="width: 100%" @row-click="goToGroupResults")
+      el-table-column(label="Группа" prop="group_id" :label-class-name="'center-label'")
         template(#default="{ row }")
           .table-value
             | {{ getDivisionName(row) }}
@@ -48,8 +48,8 @@ const chartData = computed(() => {
   const successRateData = [];
 
   // Проверяем, есть ли данные для графика
-  if (props.resultsData && props.resultsData.courses && props.resultsData.divisions_report) {
-    globalStore.divisionsReport = props.resultsData.divisions_report
+  if (props.resultsData && props.resultsData.courses && props.resultsData.groups_report) {
+    globalStore.groupsReport = props.resultsData.groups_report
     // console.log(props.resultsData.divisions_report)
     // Получаем список курсов
     const courses = Object.values(props.resultsData.courses);
@@ -62,8 +62,8 @@ const chartData = computed(() => {
     });
 
     // Обрабатываем каждое подразделение
-    const divisionCount = props.resultsData.divisions_report.length; // Количество подразделений
-    props.resultsData.divisions_report.forEach(division => {
+    const groupCount = props.resultsData.groups_report.length; // Количество подразделений
+    props.resultsData.groups_report.forEach(division => {
       courses.forEach((course, index) => {
         const completionPercentage = getCompletionPercentage(division, course.id);
         const successRate = getSuccessRate(division, course.id);
@@ -76,11 +76,11 @@ const chartData = computed(() => {
 
     // Делим на количество подразделений для получения среднего значения
     completionData.forEach((value, index) => {
-      completionData[index] = (value / divisionCount).toFixed(1); // Средний процент завершения
+      completionData[index] = (value / groupCount).toFixed(1); // Средний процент завершения
     });
 
     successRateData.forEach((value, index) => {
-      successRateData[index] = (value / divisionCount).toFixed(1); // Средний процент успешных ответов
+      successRateData[index] = (value / groupCount).toFixed(1); // Средний процент успешных ответов
     });
   }
 
@@ -134,14 +134,15 @@ const chartOptions = {
 
 // Получаем список курсов
 const courseList = computed(() => Object.values(props.resultsData.courses));
-const divisionsList = computed(() => Object.values(props.resultsData.groups));
+const groupsList = computed(() => Object.values(props.resultsData.groups));
 
-const goToDivisionResults = (division) => {
+const goToGroupResults = (group) => {
+
   globalStore.currentDivisionCourses = courseList.value
-  let name = divisionsList.value.find(m => m.id == division.group_id)?.name
-  globalStore.currentDivisionName = name
-  globalStore.currentDivisionId = division.group_id
-    router.push({ name: 'DivisionDetails', params: { division_id: division.division_id, division_name: name } })
+  let name = groupsList.value.find(m => m.id == group.group_id)?.name
+  globalStore.currentGroupName = name
+  globalStore.currentGroupId = group.group_id
+    router.push({ name: 'DivisionDetails', params: { division_id: group.group_id, division_name: name } })
 }
 
 // const goToDivisionResults = (row) => {
@@ -149,7 +150,7 @@ const goToDivisionResults = (division) => {
 // }
 
 const getDivisionName = (row) => {
-    return divisionsList.value.find(m => m.id == row.group_id)?.name
+    return groupsList.value.find(m => m.id == row.group_id)?.name
 }
 
 // Функция для получения процента завершения

@@ -2,7 +2,7 @@
 .content-wrapper(v-if="!globalStore.isMobile")
     el-breadcrumb(:separator-icon="ArrowRight")
         el-breadcrumb-item Общие результаты
-    .section-title  Выберите группу пользователей для просмотра их статистики
+    .section-title  Выберите подразделение для просмотра статистики
 
     AdminDivisionsResults(:resultsData="divisionsStats")
     //- div(v-for="group in groups")
@@ -23,9 +23,11 @@ import AdminDivisionsResults from '@/Components/Admin/AdminDivisionsResults.vue'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
 import {useGlobalStore} from '@/stores/globalStore'
+import {useLoginInfo} from '@/stores/logInfo'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
 
 const globalStore = useGlobalStore()
+const loginInfo = useLoginInfo()
 const router = useRouter()
 const groups = ref()
 const divisionsStats = ref()
@@ -40,7 +42,7 @@ const getGroup = async () => {
             // router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
         }
     } catch(error){
-        console.log(error);
+        
     } finally {
         
     }
@@ -48,9 +50,14 @@ const getGroup = async () => {
 
 const getDivisionsStats = async () => {
     try {
-        const response = await statistics.getDivisionsStats();
+        let response = {}
+        if(loginInfo.isReporter === 'division-reporter'){
+            response = await statistics.getDivisionsStats();
+        }
+
+        // const response = await statistics.getDivisionsStats();
         divisionsStats.value = response.data.data
-        // console.log(globalStore.currentReportData)
+
         globalStore.currentReportData = transformReportObjects(divisionsStats.value)
         // console.log(globalStore.currentReportData)
         // if(groups.value.length == 1 && !globalStore.isMobile){
@@ -58,7 +65,7 @@ const getDivisionsStats = async () => {
         //     router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
         // }
     } catch(error){
-        console.log(error);
+        
     } finally {
         
     }

@@ -17,9 +17,10 @@
                 div(v-for="user in usersData" :key="user.index")
                     .test-table-header.small(@click="toggleUserTable(user.index)")
                         .left-title-group
-                            .table-title-small.streched {{ user.index + 1 }}. {{ user.name }}
-                            .table-title-small.streched.left {{ userStatusText(user.status) }}
-                            .table-title-small.streched(v-if="user.status === 2") Итог: {{ user.summary }}
+                            .table-title-small.streched {{ user.index + 1 }}. {{ user.login }}
+                            .table-title-small.streched {{ user.name }}
+                            .table-title-small.streched.left(v-if="user.status != 2") {{ userStatusText(user.status) }}
+                            .table-title-small.streched.more(v-if="user.status === 2") {{ userStatusText(user.status) }} &nbsp &nbsp&nbsp &nbsp Итог: {{ user.summary }}
 
                         el-button(type="primary" 
                                 class="table-btn-small" 
@@ -45,9 +46,11 @@
     import statistics from '@/Services/statistics';
     import { useGlobalStore } from '@/stores/globalStore';
     import { Plus, Minus, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue';
+    import {useLoginInfo} from '@/stores/logInfo'
     
     const route = useRoute();
     const globalStore = useGlobalStore();
+    const loginInfo = useLoginInfo()
     
     const usersData = ref(false);
     const showUsers = ref(true);
@@ -80,11 +83,21 @@
 
     const getTestUsers = async () => {
     try {
-        const response = await statistics.getDivisionsStats(
-            route.params.division_id,
-            route.params.course_id,
-            route.params.test_id
-        );
+        let response = {}
+        if(loginInfo.isReporter === "group-reporter"){
+            response = await statistics.getGroupsStats(
+                route.params.division_id,
+                route.params.course_id,
+                route.params.test_id
+            );
+        } else {
+            response = await statistics.getDivisionsStats(
+                route.params.division_id,
+                route.params.course_id,
+                route.params.test_id
+            );
+        }
+
         const data = response.data.data;
 
         testName.value = data.test.name;
@@ -100,7 +113,8 @@
 
             return {
                 index,
-                name: user.login, // Логин всегда берем из users
+                login: user.login,
+                name: user.name, // Логин всегда берем из users
                 status: reportUser
                     ? reportUser.completed_sessions_count > 0
                         ? 2
@@ -125,7 +139,15 @@
     const loadUserTableData = async (index) => {
         try {
             const user = usersData.value[index];
-            const response = await statistics.getDivisionsStats(route.params.division_id, route.params.course_id, route.params.test_id, user.name);
+
+            let response = {}
+            if(loginInfo.isReporter === "group-reporter"){
+                response = await statistics.getGroupsStats(route.params.division_id, route.params.course_id, route.params.test_id, user.login);
+            } else {
+                response = await statistics.getDivisionsStats(route.params.division_id, route.params.course_id, route.params.test_id, user.login);
+            }
+
+
             const data = response.data.data || [];
         
 
@@ -140,7 +162,7 @@
                     return {
                         body: {
                             ...item.body,
-                            question_text: item.question_text,
+                            question_text: item.question_text || item.body.questionText || '',
                             answers: item.body.answers,
                             isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
                             answersFormatted: formatAnswers(item.body.answers)

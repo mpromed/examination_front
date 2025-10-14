@@ -1,5 +1,6 @@
 <template lang="pug">
   main(v-loading="usersData == false && showUsers")
+
       div(class="table-header" @click="goToTestReport" v-if="usersData != false")
           .table-title(v-if="usersData.length === 0") {{ props.testInfo.name }}
           .table-title(v-if="props.showStats") {{ props.name + ' ' + testStatus + ' ' + successRate }}
@@ -15,6 +16,7 @@
   import scenarious from '@/Services/scenarious'
   import statistics from '@/Services/statistics'
   import { useGlobalStore } from '@/stores/globalStore'
+  import {useLoginInfo} from '@/stores/logInfo'
   import { defineProps } from 'vue'
   import { useRouter } from 'vue-router'
   
@@ -51,9 +53,11 @@
   
   const router = useRouter()
   const globalStore = useGlobalStore()
+  const loginInfo = useLoginInfo()
   const usersData = ref(false)
   const testStatus = ref('')
   const successRate = ref('')
+  
   
   const goToTestReport = () => {
     router.push({ name: 'DivisionTestDetails', params: { course_id: props.course_id, division_id: props.division_id, test_id: props.test_id } })
@@ -61,9 +65,14 @@
   
   const getTestUsers = async () => {
     try {
+      let response = {}
 
-      console.log(props.division_id)
-      const response = await statistics.getDivisionsStats(props.division_id, props.course_id, props.test_id, null, null);
+      if(loginInfo.isReporter === "group-reporter"){
+        response = await statistics.getGroupsStats(props.division_id, props.course_id, props.test_id, null, null);
+      } else {
+        response = await statistics.getDivisionsStats(props.division_id, props.course_id, props.test_id, null, null);
+      }
+      // const response = await statistics.getDivisionsStats(props.division_id, props.course_id, props.test_id, null, null);
   
       if (response.data && response.data.status === "success") {
         const report = response.data.data.report;
@@ -94,6 +103,7 @@
         const totalRightAnswers = users.reduce((sum, user) => sum + user.right_answers, 0);
         const totalAnswers = users.reduce((sum, user) => sum + user.right_answers + user.wrong_answers, 0);
         successRate.value = totalAnswers > 0 ? ((totalRightAnswers / totalAnswers) * 100).toFixed(1) + '%' : '0%';
+        
       }
     } catch (error) {
       console.error(error);

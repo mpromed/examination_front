@@ -1,6 +1,6 @@
 <template lang="pug">
   //- div {{props.testInfo}}
-main()
+main
   div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats" v-loading="testStatus === false")
       .table-title(v-show="!globalStore.isMobile && summary && testStatus != 0") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
       .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
@@ -33,6 +33,11 @@ main()
         template(#default="scope")
           div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
     el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
+  .literature-wrapper(v-if="showTestTable && props.detailedStats && literatureParameters")
+    .content-title Ссылки на литературу:
+    ol.content-list
+      li.content-text(v-for="reference in literatureParameters.literatureReferences" :key="reference.id")
+        a(:href="reference.url" target="_blank" rel="noopener noreferrer") {{ reference.text }}
 </template>
 
 <script setup>
@@ -72,22 +77,56 @@ const singleResult = ref(false)
 const showTestTable = ref(false)
 const group_id = ref(props.group_id)
 const testStatus = ref(false)
+
+const literatureParameters = ref(null)
 // const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
 
 const getResults = async () => {
   try {
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
-    // console.log(response)
+    
+    const data = response?.data?.data
+
+    // Если данных нет, корректно завершаем без ошибок
+    if (!data) {
+      singleResult.value = []
+      summary.value = 0
+      testStatus.value = 0
+      return
+    }
+
     // summary.value = true
-    if(Array.isArray(response.data.data)){
+    if(Array.isArray(data.report)){
       testStatus.value = 2
       const hintAnswersSet = new Set(
-        response.data.data.filter(item => item.body && item.body.isHint)
+        data.report.filter(item => item.body && item.body.isHint)
             .map(item => item.body.answers.toString())
       );
 
-      singleResult.value = Array.isArray(response.data.data) 
-        ? response.data.data
+      if(data?.Test?.body?.literatureParameters){
+        literatureParameters.value = data.Test.body.literatureParameters
+         // literatureParameters.value = {
+        //           "literatureReferences": [
+        //               {
+        //                   "id": 1,
+        //                   "url": "https://www.google.com/maps",
+        //                   "text": "Пример литературы"
+        //               },
+        //               {
+        //                   "id": 2,
+        //                   "url": "https://www.google.com/maps",
+        //                   "text": "Пример литературы text text text text text text text text text text"
+        //               }
+        //           ],
+        //           "showLiteratureReferences": true
+        //       }
+
+        // console.log(response.data.data.Test.body)
+      }
+     
+
+      singleResult.value = Array.isArray(data.report) 
+        ? data.report
             .filter(item => 
               item.body?.isRight !== undefined && 
               (!hintAnswersSet.has(item.body.answers?.toString()) || item.body.isHint)
@@ -95,7 +134,7 @@ const getResults = async () => {
             .map(item => ({
               body: {
                 ...item.body,
-                question_text: item.question_text,
+                question_text: item.question_text ? item.question_text : item.body.questionText,
                 answers: item.body.answers,
                 isRight: item.body.isHint 
                   ? 'Подсказка' 
@@ -105,10 +144,7 @@ const getResults = async () => {
             }))
         : [];
 
-    }
-    if(response.data.data == null){
-      singleResult.value = []
-      summary.value = 0
+    } else {
       testStatus.value = 0
     }
     calculateAccuracy()
@@ -116,7 +152,7 @@ const getResults = async () => {
     // console.log(testStatus)
     // console.log(showTestTable)
   } catch (error) {
-    console.log(error);
+    
   }
 }
 
@@ -165,7 +201,7 @@ const calculateAccuracy = () => {
       const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
       const totalQuestions = countedQuestions.length;
 
-      summary.value = ((correctAnswers / totalQuestions).toFixed(3) * 100) + "%";
+      summary.value = ((correctAnswers / totalQuestions).toFixed(3) * 100).toFixed(1) + "%";
 
       singleResult.value.push({
         body: {
@@ -220,4 +256,44 @@ getResults()
   border: 1px solid #ebeef5;
   color: #274470;
 }
+
+.literature-wrapper{
+  background-color: #fff;
+  padding-left: 15px;
+  padding-bottom: 5px;
+}
+
+.content-title {
+  font-family: 'Inter', sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    margin-bottom: 4px;
+    padding-top: 14px;
+  }
+  
+  .content-list {
+    padding-left: 20px;
+  }
+  
+  .content-text {
+    font-family: 'Inter', sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 22px;
+    letter-spacing: 0em;
+    text-align: left;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    word-wrap: break-word;
+  }
+  
+  .content-text a {
+    text-decoration: none;
+    color: inherit;
+  }
+  
+  .content-text a:hover {
+    text-decoration: underline;
+    cursor: pointer;
+  }
 </style>

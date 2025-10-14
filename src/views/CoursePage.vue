@@ -25,8 +25,10 @@ const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         globalStore.group_id = response.data.data.groups[0].id
+        
+        
     } catch(error){
-        console.log(error);
+        
     }
 }
 onMounted(()=>{

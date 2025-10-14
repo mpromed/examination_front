@@ -124,7 +124,7 @@ const getUserTest = async () => {
       }
 
   } catch(error){
-      console.log(error);
+      
   }
 }
 
@@ -176,7 +176,7 @@ const sortTableData = (data) => {
             answers: item.body.answers,
             answersFormatted: formatAnswers(item.body.answers),
             isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
-            questionText: item.question_text
+            question_text: item.question_text ? item.question_text : item.body.questionText,
           }
         }));
       

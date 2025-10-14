@@ -11,6 +11,7 @@ export default defineConfig({
       scss: {
         additionalData: `
           @import "./src/styles/mobile.scss";
+          @import "./src/styles/stats.scss";
         `
       }
     }
@@ -21,6 +22,6 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
-  // base: '' // для сервера
-  base: '/platform/'
+  base: '' // для сервера
+  // base: '/platform/'
 })

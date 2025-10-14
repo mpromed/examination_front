@@ -15,7 +15,8 @@
         div(v-for="module in modulesWithSummary" :key="module.id")
             div(class="module-links" v-if="module.show_in_statistics" @click="toggleModule(module.id)")
                 .module-results-header
-                    .module-title {{ module.name }} Верных ответов: {{ module.summary || 'Нет данных' }}
+                    //- .module-title {{ module.name }} Верных ответов: {{ module.summary || 'Нет данных' }}
+                    .module-title {{ module.name }}
                         el-button(type="success" :icon="ArrowUpBold" plain v-if="module.showResults" class="module-button")
                         el-button(type="success" :icon="ArrowDownBold" plain v-else class="module-button")
                 ModuleResults(:module_id="module.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="groups?.id" v-if="module.showResults && groups" @click.stop)
@@ -39,10 +40,12 @@
         modulesWithSummary.value = globalStore.currentCourse.course.modules
             .filter(module => module.show_in_statistics) // Фильтруем модули
             .map(module => {
+                // console.log(module.module_tests)
                 const totalTests = module.module_tests.length;
                 const totalCorrect = module.module_tests.reduce(
                     (acc, test) => acc + (parseFloat(test.summary) || 0),
                     0
+                    
                 );
 
                 return {
@@ -158,5 +161,5 @@
         font-family: 'Inter', sans-serif !important;
     }
     </style>
-0    
+
     

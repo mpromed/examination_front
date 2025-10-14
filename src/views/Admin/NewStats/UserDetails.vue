@@ -33,9 +33,11 @@
     import { ref, onMounted } from 'vue';
     import { ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue';
     import statistics from '@/Services/statistics';
+    import { useLoginInfo } from '@/stores/logInfo'
     import { useGlobalStore } from '@/stores/globalStore';
     import { useRoute } from 'vue-router';
     
+    const loginInfo = useLoginInfo()
     const globalStore = useGlobalStore();
     const route = useRoute();
     
@@ -44,13 +46,27 @@
     
     const fetchTests = async () => {
     try {
-        const response = await statistics.getDivisionsStats(
-            route.params.division_id,
-            route.params.course_id,
-            null,
-            route.params.login,
-            'by_users'
-        );
+
+        let response = {}
+        if(loginInfo.isReporter === 'group-reporter'){
+            response = await statistics.getGroupsStats(
+                route.params.division_id,
+                route.params.course_id,
+                null,
+                route.params.login,
+                'by_users'
+            )
+        } else {
+            response = await statistics.getDivisionsStats(
+                route.params.division_id,
+                route.params.course_id,
+                null,
+                route.params.login,
+                'by_users'
+            );
+        }
+
+        
         
         const testDetails = response.data.data.tests; // Данные для имени тестов
         const reportTests = response.data.data.report.tests; // Данные для отчетов тестов
@@ -96,13 +112,26 @@
         const test = testsData.value.find(t => t.test_id === testId);
         if (test.table == null) {
             try {
-                const response = await statistics.getDivisionsStats(
-                    route.params.division_id,
-                    route.params.course_id,
-                    testId,
-                    route.params.login,
-                    'by_users'
-                );
+
+                let response = {}
+                if(loginInfo.isReporter === 'group-reporter'){
+                    response = await statistics.getGroupsStats(
+                        route.params.division_id,
+                        route.params.course_id,
+                        testId,
+                        route.params.login,
+                        'by_users'
+                    )
+                } else {
+                    response = await statistics.getDivisionsStats(
+                        route.params.division_id,
+                        route.params.course_id,
+                        testId,
+                        route.params.login,
+                        'by_users'
+                    );
+                }
+                
                 const hintAnswersSet = new Set(
                     response.data.data.filter(item => item.body && item.body.isHint)
                         .map(item => item.body.answers.toString())
@@ -113,7 +142,7 @@
                     return {
                     body: {
                         ...item.body,
-                        question_text: item.question_text,
+                        question_text: item.question_text || item.body.questionText || '',
                         answers: item.body.answers,
                         isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
                         answersFormatted: formatAnswers(item.body.answers)

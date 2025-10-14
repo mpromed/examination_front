@@ -16,7 +16,11 @@
                     .table-wrapper
                         .test-table-header.small.head()
                             .left-title-group
-                                .table-title-small.name Имя пользователя 
+                                .table-title-small.name Логин
+
+                                .table-title-small.description ФИО
+
+                                .table-title-small.name Пройдено кейсов:
 
                                 .table-title-small.streched % Завершения курса:
                                 
@@ -24,7 +28,11 @@
                         div(v-for="(user, index) in users" :key="index")
                             .test-table-header.small(@click="goToUserDetails(user)")
                                 .left-title-group
-                                    .table-title-small.name {{ index + 1 }}. {{ user.name }}
+                                    .table-title-small.name {{ index + 1 }}. {{ user.login }}
+
+                                    .table-title-small.description {{ user.name }}
+
+                                    .table-title-small.name.text-center {{ user.completionCount }}
 
                                     .table-title-small.streched  {{ user.completionRate }}
                                     
@@ -37,10 +45,12 @@
     import { useRoute, useRouter } from 'vue-router'
     import statistics from '@/Services/statistics'
     import { useGlobalStore } from '@/stores/globalStore'
+    import {useLoginInfo} from '@/stores/logInfo'
     
     const route = useRoute()
     const router = useRouter()
     const globalStore = useGlobalStore()
+    const loginInfo = useLoginInfo()
     const summaryStats = ref(false)
     const users = ref([])
     const testsQuantity = ref()
@@ -58,17 +68,45 @@
     // Получение данных о пользователях
     const fetchUsers = async () => {
     try {
-        const response = await statistics.getDivisionsStats(
-            route.params.division_id,
-            route.params.course_id,
-            null,
-            null,
-            'by_users'
-        )
+        // Обновляем информацию о курсе из кэша, без лишнего запроса
+        const courseId = Number(route.params.course_id)
+        globalStore.currentCourseId = courseId
+        if (globalStore.allCourses && Array.isArray(globalStore.allCourses)) {
+            const cachedCourse = globalStore.allCourses.find(c => Number(c.id) === courseId)
+            if (cachedCourse) {
+                globalStore.currentCourseName = cachedCourse.title
+            }
+        }
 
-        testsQuantity.value = response.data.data.report.division_tests_quantity
+        let response = {}
+        if(loginInfo.isReporter === 'group-reporter'){
+            response = await statistics.getGroupsStats(
+                route.params.division_id,
+                route.params.course_id,
+                null,
+                null,
+                'by_users'
+            )
+            testsQuantity.value = response.data.data.report.group_tests_quantity
 
-        globalStore.currentCourseName = response.data.data.course.name
+            
+                // testsQuantity.value = globalStore.currentCourse.course.modules.reduce((total, module) => {
+                //     return total + (module.module_tests?.length || 0)
+            // }, 0)
+        } else {
+            response = await statistics.getDivisionsStats(
+                route.params.division_id,
+                route.params.course_id,
+                null,
+                null,
+                'by_users'
+            )
+            testsQuantity.value = response.data.data.report.division_tests_quantity
+        }
+
+
+
+        // globalStore.currentCourseName = response.data.data.course.name
 
         const reportUsers = response.data.data.report?.users || []
         const allUsersData = response.data.data.users || {}
@@ -78,16 +116,17 @@
 
         // Создаём объект для быстрого поиска пользователя из reportUsers
         const reportUsersMap = new Map(reportUsers.map(user => [user.user_login, user]))
-
         // Итоговый массив: берем всех пользователей из allUsers и заменяем их, если они есть в reportUsers
         users.value = allUsers.map(user => {
+ 
             const userFromReport = reportUsersMap.get(user.login) || user
             const percentages = calculatePercentages(userFromReport)
             return {
                 login: userFromReport.login || userFromReport.user_login,
-                name: userFromReport.name || userFromReport.user_login,
+                name: userFromReport.name || user.name,
                 completionRate: percentages.completionRate,
                 successRate: percentages.successRate,
+                completionCount: userFromReport.completed_sessions_count || 0,
                 ...userFromReport
             }
         })
@@ -122,16 +161,37 @@
         width: 100%;
     }
     .streched{
-        min-width: 250px !important;
+        /* min-width: 250px !important; */
+        width: 12.5vw !important;
         border-right: 2px solid #ebeef5;
         text-align: center;
+        justify-content: center;
+        
     }
     .streched:last-child{
+        /* min-width: 270px !important; */
+        width: 14.5vw !important;
         border-right: none;
     }
     .name{
         height: 100% !important;
-        min-width: 160px;
+        /* min-width: 200px !important; */
+        width: 12.5vw !important;
+        padding-right: 0;
+        border-right: 2px solid #ebeef5;
+    }
+    .text-center{
+        text-align: center;
+        justify-content: center;
+    }
+    .description{
+        justify-content: start;
+        text-align: left;
+        width: 30%;
+        height: 100% !important;
+        min-width: 270px !important;
+        /* width: 18vw !important; */
+        /* min-width: 14% !important; */
         padding-right: 0;
         border-right: 2px solid #ebeef5;
     }
@@ -148,6 +208,25 @@
     .table-wrapper{
         border: 2px solid #ebeef5;
         background: #ebeef5;
+    }
+    .left-title-group {
+        display: flex;
+        min-width: 50%;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .table-title-small{
+        display: flex;
+        text-decoration: none !important;
+        font-family: 'Inter', sans-serif;
+        font-weight: 400;
+        color: #274470;
+        font-size: 14px;
+        padding: 0.1% 3%;
+        margin: 0;
+        min-width: 120px;
+        min-height: 50px;
+        align-items: center;
     }
     </style>
     

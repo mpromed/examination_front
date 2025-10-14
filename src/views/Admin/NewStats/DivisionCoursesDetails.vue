@@ -24,9 +24,11 @@ import statistics from '@/Services/statistics'
 import { useRoute, useRouter } from 'vue-router';
 import {useGlobalStore} from '@/stores/globalStore'
 import { ref } from 'vue'
+import {useLoginInfo} from '@/stores/logInfo'
 
 const route = useRoute();
 const globalStore = useGlobalStore()
+const loginInfo = useLoginInfo()
 const course = ref(false)
 const divisionStats = ref()
 
@@ -34,21 +36,23 @@ globalStore.currentDivisionId = route.params.division_id
 
 const getDivisionsStats = async () => {
     try {
-        const response = await statistics.getDivisionsStats(route.params.division_id, route.params.course_id);
-        divisionStats.value = response.data.data
+        let response = {}
+        if(loginInfo.isReporter === "group-reporter"){
+          response = await statistics.getGroupsStats(route.params.division_id, route.params.course_id);
+          await globalStore.getCourse(route.params.course_id, route.params.division_id)
+          globalStore.currentCourse.tests = response.data.data.Tests
+          divisionStats.value = addTestNamesToModuleTests(globalStore.currentCourse)
+        } else {
+          // globalStore.getCourse(route.params.course_id, null, route.params.division_id)
+          response = await statistics.getDivisionsStats(route.params.division_id, route.params.course_id);
+          divisionStats.value = addTestNamesToModuleTests(response.data.data)
+        }
+        
         course.value = divisionStats.value.course
-        divisionStats.value = addTestNamesToModuleTests(divisionStats.value)
         globalStore.currentCourseName = course.value.title
         
-
-        // globalStore.currentReportData = transformReportObjects(divisionsStats.value)
-        // console.log(globalStore.currentReportData)
-        // if(groups.value.length == 1 && !globalStore.isMobile){
-        //     const group = groups.value[0];
-        //     router.push({ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name } });
-        // }
     } catch(error){
-        console.log(error);
+        
     } finally {
         
     }
@@ -63,7 +67,13 @@ const addTestNamesToModuleTests = (courseData) => {
       if (module.module_tests && Array.isArray(module.module_tests)) {
         module.module_tests.forEach(test => {
           // Находим соответствующий тест по test_id
-          const correspondingTest = courseData.tests[test.test_id];
+          let correspondingTest = {}
+          
+          if(loginInfo.isReporter === "group-reporter"){
+            correspondingTest = courseData.tests.find((corresponding) => test.test_id === corresponding.id);
+          } else {
+              correspondingTest = courseData.tests[test.test_id];
+          }
           if (correspondingTest) {
             // Добавляем название теста к объекту test
             test.name = correspondingTest.name;
