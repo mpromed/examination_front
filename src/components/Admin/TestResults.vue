@@ -1,13 +1,16 @@
 <template lang="pug">
   main(v-loading="usersData == false && showUsers")
 
-      div(class="table-header" @click="goToTestReport" v-if="usersData != false")
+      div(class="table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="handleHeaderClick" v-if="usersData != false")
           .table-title(v-if="usersData.length === 0") {{ props.testInfo.name }}
-          .table-title(v-if="props.showStats") {{ props.name + ' ' + testStatus + ' ' + successRate }}
+          .table-title(v-if="props.showStats && props.detailedStats") {{ props.name + ' ' + testStatus + ' ' + successRate }}
+          .table-title(v-if="props.showStats && !props.detailedStats && hasAggregateStats") {{ props.name }} {{ testStatus }}. Верно: {{ totalRightAnswers }} ({{ successRate }}) · Неверно: {{ totalWrongAnswers }}
+          .table-title(v-if="props.showStats && !props.detailedStats && !hasAggregateStats") {{ props.name }} {{ testStatus }}
           .table-title(v-if="!props.showStats") {{ props.name }} Тест без статистики
-  
-      div(class="table-header" @click="goToTestReport" v-if="usersData == false")
-        .table-title(v-if="props.showStats") {{ props.name + ' ' + testStatus }}
+ 
+      div(class="table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="handleHeaderClick" v-if="usersData == false")
+        .table-title(v-if="props.showStats && props.detailedStats") {{ props.name + ' ' + testStatus }}
+        .table-title(v-if="props.showStats && !props.detailedStats") {{ props.name }} {{ testStatus }}
         .table-title(v-if="!props.showStats") {{ props.name }} Тест без статистики
   </template>
   
@@ -57,10 +60,14 @@
   const usersData = ref(false)
   const testStatus = ref('')
   const successRate = ref('')
+const totalRightAnswers = ref(null)
+const totalWrongAnswers = ref(null)
+const hasAggregateStats = ref(false)
   
   
-  const goToTestReport = () => {
-    router.push({ name: 'DivisionTestDetails', params: { course_id: props.course_id, division_id: props.division_id, test_id: props.test_id } })
+const handleHeaderClick = () => {
+  if (!props.detailedStats) return
+  router.push({ name: 'DivisionTestDetails', params: { course_id: props.course_id, division_id: props.division_id, test_id: props.test_id } })
   }
   
   const getTestUsers = async () => {
@@ -100,9 +107,13 @@
   
         // Устанавливаем статус теста и процент успешных ответов
         testStatus.value = usersData.value.length > 0 ? 'Завершен' : 'Не завершен';
-        const totalRightAnswers = users.reduce((sum, user) => sum + user.right_answers, 0);
-        const totalAnswers = users.reduce((sum, user) => sum + user.right_answers + user.wrong_answers, 0);
-        successRate.value = totalAnswers > 0 ? ((totalRightAnswers / totalAnswers) * 100).toFixed(1) + '%' : '0%';
+        const allRight = users.reduce((sum, user) => sum + user.right_answers, 0);
+        const allWrong = users.reduce((sum, user) => sum + user.wrong_answers, 0);
+        const totalAnswers = allRight + allWrong;
+        successRate.value = totalAnswers > 0 ? ((allRight / totalAnswers) * 100).toFixed(1) + '%' : '0%';
+        totalRightAnswers.value = allRight
+        totalWrongAnswers.value = allWrong
+        hasAggregateStats.value = totalAnswers > 0
         
       }
     } catch (error) {

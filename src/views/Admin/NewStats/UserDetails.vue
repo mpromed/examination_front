@@ -13,12 +13,12 @@
         .test-stats-wrapper
             div(class="test-header")
                 .test-title Кейсы курса
-            div(v-for="test in testsData" :key="test.id" class="content-block-transition" @click="toggleTestTable(test.test_id)")
-                .test-table-header.small
+            div(v-for="test in testsData" :key="test.id" class="content-block-transition")
+                .test-table-header.small(:class="{ 'non-detailed': !test.need_track_stats }" @click="toggleTestTable(test)")
                     .left-title-group
                         .table-title-small {{ test.name + ' ' + getSummary(test)}}
-                    el-button(type="primary" class="table-btn-small" :icon="showTestTable[test.test_id] ? ArrowUpBold : ArrowDownBold" plain)
-                div(v-if="showTestTable[test.test_id]")
+                    el-button(type="primary" class="table-btn-small" :icon="showTestTable[test.test_id] ? ArrowUpBold : ArrowDownBold" plain v-if="test.need_track_stats && test.total_sessions_count > 0")
+                div(v-if="test.need_track_stats && showTestTable[test.test_id]" )
                     el-table(:data="test.table" class="user-table" border v-loading="!test.table")
                         template(#empty)
                             div Нет данных
@@ -44,7 +44,20 @@
     const testsData = ref(null);
     const showTestTable = ref({});
     
-    const fetchTests = async () => {
+const normalizeBool = (value, fallback = false) => {
+    if (typeof value === 'boolean') return value
+    if (typeof value === 'string') {
+        if (value.toLowerCase() === 'true') return true
+        if (value.toLowerCase() === 'false') return false
+    }
+    if (typeof value === 'number') {
+        if (value === 1) return true
+        if (value === 0) return false
+    }
+    return fallback
+}
+
+const fetchTests = async () => {
     try {
 
         let response = {}
@@ -81,8 +94,17 @@
         if (testDetails && reportTests) {
             let tests = Object.values(testDetails).map(test => {
                 const reportTest = reportTests.find(t => t.test_id === test.id) || emptyReport;
+                const rightAnswers = reportTest.right_answers ?? 0
+                const wrongAnswers = reportTest.wrong_answers ?? 0
+                const needTrackStats = normalizeBool(
+                    test.need_track_stats !== undefined ? test.need_track_stats : reportTest.need_track_stats,
+                    false,
+                )
                 return {
                     ...reportTest, // Данные из report.tests (если есть)
+                    right_answers: rightAnswers,
+                    wrong_answers: wrongAnswers,
+                    need_track_stats: needTrackStats,
                     name: test.name || 'Без названия',
                     test_id: test.id, // Чтобы идентификатор всегда был
                     table: null, // Или можно взять из reportTest, если нужно
@@ -107,9 +129,11 @@
 
 
     
-    const toggleTestTable = async (testId) => {
+const toggleTestTable = async (test) => {
+        if (!test.need_track_stats || test.total_sessions_count === 0) {
+            return;
+        }
 
-        const test = testsData.value.find(t => t.test_id === testId);
         if (test.table == null) {
             try {
 
@@ -118,7 +142,7 @@
                     response = await statistics.getGroupsStats(
                         route.params.division_id,
                         route.params.course_id,
-                        testId,
+                        test.test_id,
                         route.params.login,
                         'by_users'
                     )
@@ -126,7 +150,7 @@
                     response = await statistics.getDivisionsStats(
                         route.params.division_id,
                         route.params.course_id,
-                        testId,
+                        test.test_id,
                         route.params.login,
                         'by_users'
                     );
@@ -154,7 +178,7 @@
                 test.table = []
             }
         }
-        showTestTable.value[testId] = !showTestTable.value[testId];
+        showTestTable.value[test.test_id] = !showTestTable.value[test.test_id];
     };
     
     const formatAnswers = (answers) => {
@@ -166,14 +190,26 @@
     };
 
     const getSummary = (test) => {
-        let summary
         if(test.completed_sessions_count == 0 && test.total_sessions_count > 0){
-            return summary = 'Не звершен'
+            return 'Не завершен'
         } else if(test.total_sessions_count == 0){
-            return summary = 'Не начат'
+            return 'Не начат'
         }
-        // let summary = 'Средний % успешных ответов: ' + Math.round((test.right_answers/(test.right_answers + test.wrong_answers))*100) + '%'
-        return summary = 'Средний % успешных ответов: ' + Math.round((test.right_answers/(test.right_answers + test.wrong_answers))*100) + '%'
+        const right = test.right_answers ?? 0
+        const wrong = test.wrong_answers ?? 0
+        const total = right + wrong
+        if (!test.need_track_stats) {
+            if (total === 0) {
+                return 'Пройден'
+            }
+            const percent = Math.round((right / total) * 100)
+            return `Пройден. Верно: ${right} (${percent}%) · Неверно: ${wrong}`
+        }
+        if (total === 0) {
+            return 'Нет данных'
+        }
+        const percent = Math.round((right / total) * 100)
+        return `Средний % успешных ответов: ${percent}%`
     }
     
     onMounted(() => {

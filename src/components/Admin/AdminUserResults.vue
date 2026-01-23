@@ -4,9 +4,10 @@ main(v-loading="summaryStats === false")
       div(class="table-header")
           .table-title {{ props.testInfo.title }} Нет данных
   .content-wrapper(v-if="summaryStats")
-      div(class="table-header" @click="toggleShowTable")
+      div(class="table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="toggleShowTable")
           .table-title(v-if="testStatus == 2 && props.detailedStats") {{ props.testInfo.title }} Верных ответов: {{ summary }} 
-          .table-title(v-if="testStatus == 2 && !props.detailedStats") {{ props.testInfo.title }} Пройден
+          .table-title(v-if="testStatus == 2 && !props.detailedStats && hasAggregateStats") {{ props.testInfo.title }} Пройден. Верно: {{ rightAnswersCount }} ({{ summary }}) · Неверно: {{ wrongAnswersCount }}
+          .table-title(v-if="testStatus == 2 && !props.detailedStats && !hasAggregateStats") {{ props.testInfo.title }} Пройден
           .table-title(v-if="testStatus == 1") {{ props.testInfo.title }} Не завершен
           .table-title(v-if="testStatus == 0") {{ props.testInfo.title }} Не начат
           el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true && props.detailedStats && testStatus == 2")
@@ -82,8 +83,14 @@ const summary = ref(false)
 const testTitles = ref(false)
 const summaryStats = ref(false)
 const testStatus = ref(false)
+const rightAnswersCount = ref(null)
+const wrongAnswersCount = ref(null)
+const hasAggregateStats = ref(false)
 
 const toggleShowTable = () => {
+  if (!props.detailedStats || testStatus.value !== 2) {
+    return
+  }
   if(!showTestTable.value && !userResult.value){
     getUserTest()
   }
@@ -145,10 +152,20 @@ const getSummary = async () => {
         } else {
           testStatus.value = 0;
       }
-      summary.value = ((summaryStats.value.right_answers / (summaryStats.value.right_answers + summaryStats.value.wrong_answers)).toFixed(4) * 100).toFixed(1) + "%";
+      const totalAnswers = summaryStats.value.right_answers + summaryStats.value.wrong_answers
+      if (totalAnswers > 0) {
+        summary.value = ((summaryStats.value.right_answers / totalAnswers).toFixed(4) * 100).toFixed(1) + "%";
+        rightAnswersCount.value = summaryStats.value.right_answers
+        wrongAnswersCount.value = summaryStats.value.wrong_answers
+        hasAggregateStats.value = true
+      } else {
+        summary.value = null
+        hasAggregateStats.value = false
+      }
       emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
     } else {
       testStatus.value = 0;
+      hasAggregateStats.value = false
     }
   } catch (error) {
     

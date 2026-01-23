@@ -3,7 +3,7 @@ set -e
 
 # Конфиг
 APP_ROOT="$(cd "$(dirname "$0")" && pwd)"
-PLATFORM_DIR="${APP_ROOT}/../platform"   # Локальная папка с платформой
+PLATFORM_DIR="${APP_ROOT}/dist"   # Локальная папка с собранной платформой (dist)
 FRONT_DIR="${APP_ROOT}/../front"         # Локальная папка front (если есть)
 CONSTRUCTOR_DIR="${APP_ROOT}/../constructor" # Локальная папка constructor (если есть)
 REMOTE_HOST="webadmin@edudev.med-game.ru"
@@ -19,10 +19,12 @@ if [ ! -d "$PLATFORM_DIR" ]; then
   exit 1
 fi
 
-# Для платформы шаг сборки не требуется
-# echo "[1/3] Сборка... (пропущено)"
+echo "[1/4] Сборка examination_front..."
+cd "$APP_ROOT"
+npm install
+npm run build
 
-echo "[1/3] Точечная очистка удалённой директории: $REMOTE_DIR (assets/, favicon*, index.html)"
+echo "[2/4] Точечная очистка удалённой директории: $REMOTE_DIR (assets/, favicon*, index.html)"
 # Удаляем только необходимые сущности: assets директорию, файлы favicon* и index.html
 expect << EOF
 set timeout -1
@@ -32,7 +34,7 @@ send "$PASSWORD\r"
 expect eof
 EOF
 
-echo "[2/3] Загрузка платформы на сервер (только assets/, favicon*, index.html)"
+echo "[3/4] Загрузка платформы на сервер (только assets/, favicon*, index.html)"
 # 1) Синхронизируем папку assets
 if [ -d "$PLATFORM_DIR/assets" ]; then
   expect << EOF
@@ -75,7 +77,7 @@ EOF
 fi
 shopt -u nullglob
 
-echo "[3/3] Готово. Деплой платформы завершён."
+echo "[4/4] Готово. Деплой платформы завершён."
 
 # Дополнительно: примеры копирования front и constructor через scp (как просили).
 # Эти шаги выполняются, только если локальные папки существуют.

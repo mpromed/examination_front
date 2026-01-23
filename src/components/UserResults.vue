@@ -1,18 +1,18 @@
 <template lang="pug">
   //- div {{props.testInfo}}
 main
-  div(class="test-table-header" @click="toggleShowTable" v-if="props.detailedStats" v-loading="testStatus === false")
-      .table-title(v-show="!globalStore.isMobile && summary && testStatus != 0") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
+  div(class="test-table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="toggleShowTable" v-loading="props.detailedStats ? testStatus === false : false")
+      .table-title(v-show="props.detailedStats && !globalStore.isMobile && summary && testStatus != 0") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
       .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
-      .table-info(v-show="globalStore.isMobile && summary && testStatus != 0")
+      .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
+      .table-title(v-if="!props.detailedStats && testStatus === 2 && hasAggregateStats") 
+        | {{ props.testInfo.name }} Пройден. Верно: {{ correctAnswersCount }} ({{ summary }}) · Неверно: {{ wrongAnswersCount }}
+      .table-title(v-if="!props.detailedStats && testStatus === 2 && !hasAggregateStats") {{ props.testInfo.name }} Пройден
+      .table-info(v-show="props.detailedStats && globalStore.isMobile && summary && testStatus != 0")
         .test-title {{ props.testInfo.name }}
         .test-answers Верных ответов: {{ summary }}
-      el-button(type="primary" :icon="Minus" plain v-if="showTestTable == true")
-      el-button(type="primary" :icon="Plus" plain v-if="showTestTable == false")
-  div(class="test-table-header" @click="toggleShowTable" v-if="!props.detailedStats")
-    .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
-    .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
-    .table-title(v-if="testStatus === 2") {{ props.testInfo.name }} Пройден
+      el-button(type="primary" :icon="Minus" plain v-if="props.detailedStats && showTestTable == true")
+      el-button(type="primary" :icon="Plus" plain v-if="props.detailedStats && showTestTable == false")
   div( class="content-block-transition")
 
   //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
@@ -77,6 +77,9 @@ const singleResult = ref(false)
 const showTestTable = ref(false)
 const group_id = ref(props.group_id)
 const testStatus = ref(false)
+const correctAnswersCount = ref(null)
+const wrongAnswersCount = ref(null)
+const hasAggregateStats = ref(false)
 
 const literatureParameters = ref(null)
 // const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
@@ -186,7 +189,9 @@ const getSummary = async () => {
 }
 
 const toggleShowTable = () => {
-
+  if (!props.detailedStats) {
+    return
+  }
   if(!showTestTable.value && !singleResult.value){
     getResults()
   }
@@ -200,8 +205,12 @@ const calculateAccuracy = () => {
     if (countedQuestions.length > 0) {
       const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
       const totalQuestions = countedQuestions.length;
+      const incorrectAnswers = totalQuestions - correctAnswers;
 
       summary.value = ((correctAnswers / totalQuestions).toFixed(3) * 100).toFixed(1) + "%";
+      correctAnswersCount.value = correctAnswers
+      wrongAnswersCount.value = incorrectAnswers
+      hasAggregateStats.value = true
 
       singleResult.value.push({
         body: {
@@ -210,6 +219,10 @@ const calculateAccuracy = () => {
         }
       });
     }
+  } else {
+    hasAggregateStats.value = false
+    correctAnswersCount.value = null
+    wrongAnswersCount.value = null
   }
 };
 
