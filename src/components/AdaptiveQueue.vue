@@ -3,9 +3,12 @@
   .adaptive-empty(v-if="!visibleSteps.length") Нет доступных шагов.
   div(v-for="item in visibleSteps" :key="item.index" class="adaptive-step")
     .adaptive-step-header
-      span.adaptive-step-num Шаг {{ item.index + 1 }}
-      el-tag(:type="item.kind === 'test' ? 'warning' : 'success'" size="small") {{ item.kind === 'test' ? 'Тест' : 'Материал' }}
-      el-tag(v-if="item.done" type="success" size="small" effect="dark") Пройдено
+      template(v-if="item.remedial")
+        el-tag(type="danger" size="small" effect="dark") Доработка
+      template(v-else)
+        span.adaptive-step-num Шаг {{ item.index + 1 }}
+        el-tag(:type="item.kind === 'test' ? 'warning' : 'success'" size="small") {{ item.kind === 'test' ? 'Тест' : 'Материал' }}
+        el-tag(v-if="item.done" type="success" size="small" effect="dark") Пройдено
 
     MaterialViewer(
       v-if="item.kind === 'material' && materialsById[item.material_id]"
@@ -26,7 +29,8 @@
         :can_retest="true"
         :isExternal="Number(testsById[item.test_id].test_type_id) === 11"
       )
-      .adaptive-threshold(v-if="item.bestPercent != null") Ваш лучший результат: {{ Math.round(item.bestPercent) }}% (нужно ≥ {{ item.pass_threshold }}%)
+      .adaptive-threshold(v-if="item.remedial") Назначено за непрохождение теста — рекомендуется пройти
+      .adaptive-threshold(v-else-if="item.bestPercent != null") Ваш лучший результат: {{ Math.round(item.bestPercent) }}% (нужно ≥ {{ item.pass_threshold }}%)
       .adaptive-threshold(v-else) Для перехода дальше сдайте тест на ≥ {{ item.pass_threshold }}%
     .adaptive-test(v-else-if="item.kind === 'test'") Тест недоступен (не привязан к курсу).
 
@@ -96,6 +100,9 @@ function statusFor(testId) {
 }
 
 function testButtonText(item) {
+  if (item.remedial) {
+    return statusFor(item.test_id) > 0 || item.bestPercent != null ? 'Начать заново' : 'Начать'
+  }
   if (item.done) return 'Завершен'
   return statusFor(item.test_id) > 0 || item.bestPercent != null ? 'Начать заново' : 'Начать'
 }
