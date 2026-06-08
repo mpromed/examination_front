@@ -85,10 +85,8 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       done = bestPercent != null && bestPercent >= Number(step.pass_threshold || 0)
     }
 
-    out.push({ ...step, index: i, unlocked, done, bestPercent })
-
-    // Доработка: если тест открыт, попытка была и НЕ пройден на нужный % —
-    // добавляем назначенные тесты-доработки (только этому пользователю, по его результату).
+    // Доработки: показываются рядом с родительским тестом в том же блоке.
+    let remedialItems = []
     if (
       step.kind === 'test' &&
       unlocked &&
@@ -97,28 +95,21 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       Array.isArray(step.remedial_test_ids) &&
       step.remedial_test_ids.length
     ) {
-      step.remedial_test_ids.forEach((rid, j) => {
-        const rPct = best[rid] != null ? best[rid] : null
-        out.push({
-          kind: 'test',
-          test_id: rid,
-          index: `${i}.r${j}`,
-          unlocked: true,
-          done: rPct != null,
-          bestPercent: rPct,
-          remedial: true,
-          parentTestId: step.test_id,
-        })
-      })
+      remedialItems = step.remedial_test_ids.map((rid) => ({
+        test_id: rid,
+        bestPercent: best[rid] != null ? best[rid] : null,
+        done: best[rid] != null,
+      }))
     }
+
+    out.push({ ...step, index: i, unlocked, done, bestPercent, remedialItems })
 
     prevDone = unlocked && done
   }
   return out
 }
 
-/** Завершена ли вся последовательность (доработки не учитываются в общем прогрессе). */
+/** Завершена ли вся последовательность. */
 export function isSequenceComplete(sequence) {
-  const main = Array.isArray(sequence) ? sequence.filter((s) => !s.remedial) : []
-  return main.length > 0 && main.every((s) => s.done)
+  return Array.isArray(sequence) && sequence.length > 0 && sequence.every((s) => s.done)
 }

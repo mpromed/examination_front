@@ -3,12 +3,9 @@
   .adaptive-empty(v-if="!visibleSteps.length") Нет доступных шагов.
   div(v-for="item in visibleSteps" :key="item.index" class="adaptive-step")
     .adaptive-step-header
-      template(v-if="item.remedial")
-        el-tag(type="danger" size="small" effect="dark") Доработка
-      template(v-else)
-        span.adaptive-step-num Шаг {{ item.index + 1 }}
-        el-tag(:type="item.kind === 'test' ? 'warning' : 'success'" size="small") {{ item.kind === 'test' ? 'Тест' : 'Материал' }}
-        el-tag(v-if="item.done" type="success" size="small" effect="dark") Пройдено
+      span.adaptive-step-num Шаг {{ item.index + 1 }}
+      el-tag(:type="item.kind === 'test' ? 'warning' : 'success'" size="small") {{ item.kind === 'test' ? 'Тест' : 'Материал' }}
+      el-tag(v-if="item.done" type="success" size="small" effect="dark") Пройдено
 
     MaterialViewer(
       v-if="item.kind === 'material' && materialsById[item.material_id]"
@@ -18,21 +15,38 @@
     )
     .adaptive-loading(v-else-if="item.kind === 'material'") Загрузка материала…
 
-    .adaptive-test(v-else-if="item.kind === 'test' && testsById[item.test_id]")
-      ScenarioItem(
-        :image_url="testsById[item.test_id].image_url_1"
-        :text="testsById[item.test_id].text_body"
-        :title="testsById[item.test_id].name"
-        :buttonText="testButtonText(item)"
-        :link="testLink(testsById[item.test_id])"
-        :testStatus="statusFor(item.test_id)"
-        :can_retest="true"
-        :isExternal="Number(testsById[item.test_id].test_type_id) === 11"
-      )
-      .adaptive-threshold(v-if="item.remedial") Назначено за непрохождение теста — рекомендуется пройти
-      .adaptive-threshold(v-else-if="item.bestPercent != null") Ваш лучший результат: {{ Math.round(item.bestPercent) }}% (нужно ≥ {{ item.pass_threshold }}%)
-      .adaptive-threshold(v-else) Для перехода дальше сдайте тест на ≥ {{ item.pass_threshold }}%
-    .adaptive-test(v-else-if="item.kind === 'test'") Тест недоступен (не привязан к курсу).
+    template(v-else-if="item.kind === 'test'")
+      .adaptive-tests-row
+        .adaptive-test-col(v-if="testsById[item.test_id]")
+          ScenarioItem(
+            :image_url="testsById[item.test_id].image_url_1"
+            :text="testsById[item.test_id].text_body"
+            :title="testsById[item.test_id].name"
+            :buttonText="testButtonText(item)"
+            :link="testLink(testsById[item.test_id])"
+            :testStatus="statusFor(item.test_id)"
+            :can_retest="true"
+            :isExternal="Number(testsById[item.test_id].test_type_id) === 11"
+          )
+          .adaptive-threshold(v-if="item.bestPercent != null") Ваш лучший результат: {{ Math.round(item.bestPercent) }}% (нужно ≥ {{ item.pass_threshold }}%)
+          .adaptive-threshold(v-else) Для перехода дальше сдайте тест на ≥ {{ item.pass_threshold }}%
+        .adaptive-test-col(v-else) Тест недоступен (не привязан к курсу).
+
+        .adaptive-test-col(
+          v-for="rem in (item.remedialItems || [])"
+          :key="rem.test_id"
+          v-if="testsById[rem.test_id]"
+        )
+          ScenarioItem(
+            :image_url="testsById[rem.test_id].image_url_1"
+            :text="testsById[rem.test_id].text_body"
+            :title="testsById[rem.test_id].name"
+            :buttonText="rem.bestPercent != null ? 'Начать заново' : 'Начать'"
+            :link="testLink(testsById[rem.test_id])"
+            :testStatus="statusFor(rem.test_id)"
+            :can_retest="true"
+            :isExternal="Number(testsById[rem.test_id].test_type_id) === 11"
+          )
 
   .adaptive-done(v-if="allComplete") Последовательность пройдена полностью 🎉
 </template>
@@ -198,6 +212,15 @@ onMounted(async () => {
   margin-top: 8px;
   color: #606266;
   font-size: 14px;
+}
+.adaptive-tests-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2vw;
+}
+.adaptive-test-col {
+  flex: 1 1 0;
+  min-width: 280px;
 }
 .adaptive-loading {
   color: #909399;
