@@ -21,7 +21,11 @@ export function getScenarioPlayerOrigin() {
 export function buildScenarioGameHashUrl(testId, q) {
   const base = getScenarioPlayerOrigin()
   const group_id = q?.group_id ?? ''
-  const division_id = q?.division_id ?? ''
   const course_id = q?.course_id ?? ''
-  return `${base}/#/game/${testId}?is_platform=true&group_id=${group_id}&division_id=${division_id}&course_id=${course_id}`
+  // division_id передаём только если есть значение — пустой параметр путает scenarios_front
+  const division_id = q?.division_id != null && q.division_id !== '' && q.division_id !== 0
+    ? q.division_id
+    : null
+  const params = `is_platform=true&group_id=${group_id}&course_id=${course_id}`
+  return `${base}/#/game/${testId}?${params}${division_id != null ? `&division_id=${division_id}` : ''}`
 }
