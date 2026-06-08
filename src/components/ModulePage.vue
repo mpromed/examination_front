@@ -28,16 +28,23 @@
 import { useRoute } from 'vue-router'
 import ScenarioItem from "@/components/ScenarioItem.vue"
 import {useGlobalStore} from '@/stores/globalStore'
+import { useLoginInfo } from '@/stores/logInfo'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
-import { ref, onBeforeMount } from 'vue'
+import { ref, watch, onBeforeMount } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import { defineProps } from 'vue'
 import { EventBus } from '@/Services/eventBus'
-
-
+import { ElMessage } from 'element-plus'
+import {
+  resolveRandomizedTests,
+  filterModuleTestsByPickedIds,
+  isUniformScenarioButtonsForUserLogin,
+} from '@/utils/courseRandomization'
+import { buildScenarioGameHashUrl } from '@/utils/scenarioPlayerUrl'
 
 const globalStore = useGlobalStore()
+const loginInfo = useLoginInfo()
 
 const props = defineProps({
   moduleId: {
@@ -76,17 +83,23 @@ const getButtonText = (status) => {
 };
 
 const addButtonTextToModuleTests = (moduleTests) => {
-  if(Array.isArray(moduleTests))
-    moduleTests.forEach((test, index) => {
-      if(moduleInfo.is_tests_sequence){
-        test.buttonText = (index === 0 || moduleTests[index - 1].status === 2) 
-          ? getButtonText(test.status) 
-          : 'Пройдите предыдущий'
-      } else {
-        test.buttonText = getButtonText(test.status)
-          
-      }
-    });
+  if (!Array.isArray(moduleTests)) return
+
+  const uniformButtons = isUniformScenarioButtonsForUserLogin(loginInfo.userLogin)
+
+  moduleTests.forEach((test, index) => {
+    if (uniformButtons) {
+      test.buttonText = 'Начать'
+      return
+    }
+    if (moduleInfo.is_tests_sequence) {
+      test.buttonText = (index === 0 || moduleTests[index - 1].status === 2)
+        ? getButtonText(test.status)
+        : 'Пройдите предыдущий'
+    } else {
+      test.buttonText = getButtonText(test.status)
+    }
+  })
 };
 
 // Функция для добавления параметров платформы к внешним URL
@@ -108,20 +121,42 @@ const addPlatformParamsToUrl = (url, groupId, divisionId, courseId, testId) => {
 
 const getModuleTests = () => {
   if(props.group_id != undefined){
-    moduleTests.value = globalStore.currentCourse.course.modules.find(item => item.id === props.moduleId)
+    const course = globalStore.currentCourse.course
+    const rawList = course.modules
+      .find(item => item.id === props.moduleId)
       .module_tests
       .sort((a, b) => a.test.test_seq_no - b.test.test_seq_no)
-      .map(item => ({ 
+
+    const userKey = loginInfo.userLogin || 'guest'
+    const resolved = resolveRandomizedTests({
+      course,
+      moduleId: props.moduleId,
+      userKey,
+      moduleTestsSorted: rawList
+    })
+
+    if (resolved.warnings.length > 0) {
+      resolved.warnings.forEach((w) => ElMessage.warning(w))
+    }
+
+    const listToMap =
+      resolved.active && resolved.pickedIds
+        ? filterModuleTestsByPickedIds(rawList, resolved.pickedIds)
+        : rawList
+
+    moduleTests.value = listToMap.map(item => ({ 
             image_url: item.test.image_url_1, 
             text: item.test.text_body,      
             title: item.test.name,    
-            isExternal: item.test.test_type_id == 40 ? true : false, // 40 - dev | 11 - prod
+            isExternal: item.test.test_type_id == 11 ? true : false, // 40 - dev | 11 - prod
 
-            // link: item.test.test_type_id == 11 ? item.test.external_url : `https://edu.med-game.ru/front/index.html#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
-
-            link: item.test.test_type_id == 40 
-              ? addPlatformParamsToUrl(item.test.external_url, props.group_id, globalStore.divisionId, globalStore.currentCourse.course.id, item.test.id)
-              : `https://edudev.med-game.ru/front/#/game/${item.test.id}?is_platform=true&group_id=${props.group_id}&division_id=${globalStore.divisionId}&course_id=${globalStore.currentCourse.course.id}`,
+            link: item.test.test_type_id == 11 
+              ? addPlatformParamsToUrl(item.test.external_url, props.group_id, globalStore.divisionId, course.id, item.test.id)
+              : buildScenarioGameHashUrl(item.test.id, {
+                  group_id: props.group_id,
+                  division_id: globalStore.divisionId,
+                  course_id: course.id,
+                }),
             id: item.test.id,
             status: globalStore.currentCourse.statuses.test_status[item.test.id]
           }))
@@ -136,6 +171,14 @@ const getRequiredModuleStatus = () => {
 getModuleTests()
 getRequiredModuleStatus()
 
+// Если divisionId установится позже (getCompany завершится после mount),
+// пересобираем ссылки с правильным division_id.
+watch(
+  () => globalStore.divisionId,
+  (val, old) => {
+    if (val !== old && val != null) getModuleTests()
+  }
+)
 
 </script>
 
