@@ -32,21 +32,18 @@
           .adaptive-threshold(v-else) Для перехода дальше сдайте тест на ≥ {{ item.pass_threshold }}%
         .adaptive-test-col(v-else) Тест недоступен (не привязан к курсу).
 
-        .adaptive-test-col(
-          v-for="rem in (item.remedialItems || [])"
-          :key="rem.test_id"
-          v-if="testsById[rem.test_id]"
-        )
-          ScenarioItem(
-            :image_url="testsById[rem.test_id].image_url_1"
-            :text="testsById[rem.test_id].text_body"
-            :title="testsById[rem.test_id].name"
-            :buttonText="rem.bestPercent != null ? 'Начать заново' : 'Начать'"
-            :link="testLink(testsById[rem.test_id])"
-            :testStatus="statusFor(rem.test_id)"
-            :can_retest="true"
-            :isExternal="Number(testsById[rem.test_id].test_type_id) === 11"
-          )
+        template(v-for="rem in (item.remedialItems || [])" :key="rem.test_id")
+          .adaptive-test-col(v-if="testsById[rem.test_id]")
+            ScenarioItem(
+              :image_url="testsById[rem.test_id].image_url_1"
+              :text="testsById[rem.test_id].text_body"
+              :title="testsById[rem.test_id].name"
+              :buttonText="rem.bestPercent != null ? 'Начать заново' : 'Начать'"
+              :link="testLink(testsById[rem.test_id])"
+              :testStatus="statusFor(rem.test_id)"
+              :can_retest="true"
+              :isExternal="Number(testsById[rem.test_id].test_type_id) === 11"
+            )
 
   .adaptive-done(v-if="allComplete") Последовательность пройдена полностью 🎉
 </template>
