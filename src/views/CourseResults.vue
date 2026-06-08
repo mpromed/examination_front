@@ -19,7 +19,7 @@
                     .module-title {{ module.name }}
                         el-button(type="success" :icon="ArrowUpBold" plain v-if="module.showResults" class="module-button")
                         el-button(type="success" :icon="ArrowDownBold" plain v-else class="module-button")
-                ModuleResults(:module_id="module.id" :course="globalStore.currentCourse.course" :isReporter="false" :group_id="groups?.id" v-if="module.showResults && groups" @click.stop)
+                ModuleResults(:module_id="module.id" :course="resultsCourse" :isReporter="false" :group_id="groups?.id" v-if="module.showResults && groups" @click.stop)
     </template>
     
     <script setup>
@@ -30,14 +30,58 @@
     import statistics from '@/Services/statistics'
     import { useGlobalStore } from '@/stores/globalStore'
     import { ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
+    import scenarious from '@/Services/scenarious'
+import { useLoginInfo } from '@/stores/logInfo'
+import { resolveRandomizedTests, filterModuleTestsByPickedIds } from '@/utils/courseRandomization'
     
     const route = useRoute()
     const globalStore = useGlobalStore()
+const loginInfo = useLoginInfo()
     const groups = ref(null)
     const modulesWithSummary = ref([])
+    // Для страницы результатов пытаемся получить полный список тестов курса.
+    // В некоторых курсах API с group/division может возвращать только доступные/рандомизированные тесты,
+    // а в результатах нужно показать все (хотя бы с "Нет данных").
+const baseResultsCourse = ref(globalStore.currentCourse.course)
+const resultsCourse = ref(globalStore.currentCourse.course)
+
+function buildResultsCourseFilteredByLocalStorage(course) {
+  if (!course || !Array.isArray(course.modules)) return course
+
+  const userKey = loginInfo.userLogin || 'guest'
+
+  const modules = course.modules.map((m) => {
+    const raw = Array.isArray(m.module_tests) ? [...m.module_tests] : []
+    const rawSorted = raw.sort((a, b) => (a?.test?.test_seq_no ?? 0) - (b?.test?.test_seq_no ?? 0))
+
+    const resolved = resolveRandomizedTests({
+      course,
+      moduleId: m.id,
+      userKey,
+      moduleTestsSorted: rawSorted
+    })
+
+    if (resolved.active && resolved.pickedIds) {
+      return {
+        ...m,
+        module_tests: filterModuleTestsByPickedIds(rawSorted, resolved.pickedIds)
+      }
+    }
+
+    return { ...m, module_tests: rawSorted }
+  })
+
+  return { ...course, modules }
+}
+
+function syncFilteredResultsCourse() {
+  const base = baseResultsCourse.value || globalStore.currentCourse.course
+  resultsCourse.value = buildResultsCourseFilteredByLocalStorage(base)
+}
     
     const updateModulesWithSummary = () => {
-        modulesWithSummary.value = globalStore.currentCourse.course.modules
+    const course = resultsCourse.value || globalStore.currentCourse.course
+        modulesWithSummary.value = (course.modules || [])
             .filter(module => module.show_in_statistics) // Фильтруем модули
             .map(module => {
                 // console.log(module.module_tests)
@@ -57,6 +101,21 @@
             });
     };
 
+    const tryLoadFullCourseForResults = async () => {
+      try {
+        const courseId = globalStore?.currentCourse?.course?.id
+        if (!courseId) return
+        const res = await scenarious.getCourse(courseId)
+        const fullCourse = res?.data?.data?.course
+        if (fullCourse && Array.isArray(fullCourse.modules)) {
+      baseResultsCourse.value = fullCourse
+      syncFilteredResultsCourse()
+      updateModulesWithSummary()
+        }
+      } catch (e) {
+        // если эндпоинт без group/division не доступен — остаёмся на store-версии
+      }
+    }
     
     // Функция раскрытия модулей
     const toggleModule = (moduleId) => {
@@ -78,8 +137,17 @@
     
     const getTotalSummary = async () => {
     try {
+        console.log('[CourseResults] getTotalSummary:start', {
+            courseId: globalStore?.currentCourse?.course?.id,
+            modulesCount: globalStore?.currentCourse?.course?.modules?.length
+        })
         const response = await statistics.getSummary();
         const testResults = response.data.data;
+        console.log('[CourseResults] getSummary:response', {
+            status: response?.status,
+            totalResults: Array.isArray(testResults) ? testResults.length : 'not-array',
+            sample: Array.isArray(testResults) ? testResults.slice(0, 5) : testResults
+        })
 
 
         const summaries = testResults.reduce((acc, test) => {
@@ -89,38 +157,66 @@
             }
             return acc;
         }, {});
+        console.log('[CourseResults] summaries:computed', summaries)
 
+        // Берём базовый курс (по возможности полный) и фильтруем тесты по localStorage (рандомизация).
+        const base = baseResultsCourse.value || globalStore.currentCourse.course
+        const filtered = buildResultsCourseFilteredByLocalStorage(base)
 
-        // Новый массив модулей с обновленными тестами
-        const updatedModules = globalStore.currentCourse.course.modules.map(module => ({
-            ...module,
-            module_tests: module.module_tests.map(test => ({
-                ...test,
-                summary: summaries[test.test_id] || "Нет данных"
+        // Проставляем summary только для тех тестов, которые реально показываем пользователю.
+        const updatedModules = (filtered.modules || []).map(module => ({
+          ...module,
+          module_tests: (module.module_tests || []).map(test => ({
+            ...test,
+            summary: summaries[test.test_id] || 'Нет данных'
+          }))
+        }))
+        resultsCourse.value = { ...filtered, modules: updatedModules }
+        console.log('[CourseResults] modules:test-summary-match', updatedModules.map(module => ({
+            moduleId: module.id,
+            moduleName: module.name,
+            show_in_statistics: module.show_in_statistics,
+            tests: (module.module_tests || []).map(test => ({
+                test_id: test.test_id,
+                test_seq_no: test.test_seq_no,
+                summary: test.summary
             }))
-        }));
-
-        // Присваиваем новое значение напрямую
-        globalStore.currentCourse.course.modules = updatedModules;
+        })))
 
         // Обновляем локальный массив
         updateModulesWithSummary();
+        console.log('[CourseResults] modulesWithSummary:updated', modulesWithSummary.value.map(module => ({
+            moduleId: module.id,
+            moduleName: module.name,
+            moduleSummary: module.summary,
+            testsCount: module.module_tests?.length
+        })))
 
     } catch (error) {
-        console.error(error);
+        console.error('[CourseResults] getTotalSummary:error', error);
     }
 };
 
 
     
     // Следим за изменениями в store и обновляем данные
-    watch(() => globalStore.currentCourse.course.modules, updateModulesWithSummary, { deep: true })
+    watch(() => globalStore.currentCourse.course.modules, () => {
+      // store мог обновиться при смене курса — синхронизируем по умолчанию
+  baseResultsCourse.value = globalStore.currentCourse.course
+  syncFilteredResultsCourse()
+      updateModulesWithSummary()
+      // и ещё раз пробуем получить полный курс для результатов
+      tryLoadFullCourseForResults()
+    }, { deep: true })
     
     // Вызываем получение данных
     onMounted(() => {
         getTotalSummary()
         getGroup()
+    baseResultsCourse.value = globalStore.currentCourse.course
+    syncFilteredResultsCourse()
         updateModulesWithSummary()
+        tryLoadFullCourseForResults()
     })
     </script>
     

@@ -28,6 +28,7 @@ main
     v-if="showTestTable && props.detailedStats"
   )
     //- el-table-column(prop="id" label="№" sortable width="65")
+    
     el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
     el-table-column(label="Ответ" sortable min-width="80")
         template(#default="scope")
@@ -41,7 +42,7 @@ main
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import scenarious from '@/Services/scenarious'
 import { useGlobalStore } from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
@@ -65,6 +66,11 @@ const props = defineProps({
   detailedStats: {
     type: Boolean,
     required: true
+  },
+  preloadPriority: {
+    type: Number,
+    required: false,
+    default: 9999
   }
 
 })
@@ -82,16 +88,117 @@ const wrongAnswersCount = ref(null)
 const hasAggregateStats = ref(false)
 
 const literatureParameters = ref(null)
+const questionTitleFallbackMap = ref({})
+const hasRequestedResults = ref(false)
+const isLoadingResults = ref(false)
+const deferredLoadTimer = ref(null)
 // const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
 
-const getResults = async () => {
+const normalizeValue = (value) => (value === null || value === undefined ? '' : String(value))
+
+const extractTitleFromQuestion = (question) => {
+  const content = question?.body?.content
+  if (!Array.isArray(content)) return ''
+  const titleItem = content.find((item) => item?.componentName === 'ContentTitle')
+  return normalizeValue(titleItem?.componentData?.title).trim()
+}
+
+const buildQuestionTitleFallbackMap = async () => {
   try {
+    const response = await statistics.getTest(props.testInfo.id)
+    const testData = response?.data?.data
+    const questions = Array.isArray(testData?.questions) ? testData.questions : []
+
+    const map = {}
+    questions.forEach((question) => {
+      const title = extractTitleFromQuestion(question)
+      if (!title) return
+
+      const keys = [
+        normalizeValue(question?.internal_id),
+        normalizeValue(question?.seq_no),
+        normalizeValue(question?.id)
+      ].filter(Boolean)
+
+      keys.forEach((key) => {
+        if (!map[key]) {
+          map[key] = title
+        }
+      })
+    })
+
+    questionTitleFallbackMap.value = map
+    console.log('[UserResults] fallback-map:built', {
+      testId: props.testInfo.id,
+      questionsCount: questions.length,
+      titlesCount: Object.keys(map).length,
+      mapSample: Object.entries(map).slice(0, 10)
+    })
+  } catch (error) {
+    console.error('[UserResults] fallback-map:error', error)
+    questionTitleFallbackMap.value = {}
+  }
+}
+
+const resolveQuestionText = (item) => {
+  const itemQuestionText = normalizeValue(item?.question_text).trim()
+  const bodyQuestionText = normalizeValue(item?.body?.questionText).trim()
+  if (itemQuestionText) return itemQuestionText
+  if (bodyQuestionText) return bodyQuestionText
+
+  const candidateKeys = [
+    normalizeValue(item?.internal_id),
+    normalizeValue(item?.question_internal_id),
+    normalizeValue(item?.question_id),
+    normalizeValue(item?.seq_no),
+    normalizeValue(item?.question_seq_no),
+    normalizeValue(item?.id)
+  ].filter(Boolean)
+
+  for (const key of candidateKeys) {
+    if (questionTitleFallbackMap.value[key]) {
+      return questionTitleFallbackMap.value[key]
+    }
+  }
+
+  return ''
+}
+
+const getResults = async () => {
+  if (hasRequestedResults.value || isLoadingResults.value) {
+    console.log('[UserResults] getResults:skip', {
+      test_id: props.testInfo.id,
+      hasRequested: hasRequestedResults.value,
+      isLoading: isLoadingResults.value
+    })
+    return
+  }
+
+  isLoadingResults.value = true
+  try {
+    console.log('[UserResults] getResults:start', {
+      group_id: group_id.value,
+      course_id: globalStore?.currentCourse?.course?.id,
+      test_id: props?.testInfo?.id,
+      test_name: props?.testInfo?.name
+    })
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
-    
+    console.log('[UserResults] getUserStatistics:response-meta', {
+      status: response?.status,
+      hasData: !!response?.data?.data
+    })
+
     const data = response?.data?.data
+    console.log('[UserResults] getUserStatistics:data-shape', {
+      dataKeys: data ? Object.keys(data) : [],
+      reportIsArray: Array.isArray(data?.report),
+      reportLength: Array.isArray(data?.report) ? data.report.length : null,
+      testKeys: data?.Test ? Object.keys(data.Test) : []
+    })
 
     // Если данных нет, корректно завершаем без ошибок
     if (!data) {
+      console.log('[UserResults] no-data:empty-state')
       singleResult.value = []
       summary.value = 0
       testStatus.value = 0
@@ -100,14 +207,37 @@ const getResults = async () => {
 
     // summary.value = true
     if(Array.isArray(data.report)){
+      const reportItems = data.report.filter((item) => item && typeof item === 'object')
+      console.log('[UserResults] report:sample-before-process', reportItems.slice(0, 5).map((item) => ({
+        id: item?.id,
+        internal_id: item?.internal_id,
+        question_id: item?.question_id,
+        question_internal_id: item?.question_internal_id,
+        seq_no: item?.seq_no,
+        question_seq_no: item?.question_seq_no,
+        question_text: item?.question_text,
+        body_questionText: item?.body?.questionText,
+        body_keys: item?.body ? Object.keys(item.body) : []
+      })))
       testStatus.value = 2
       const hintAnswersSet = new Set(
-        data.report.filter(item => item.body && item.body.isHint)
-            .map(item => item.body.answers.toString())
+        reportItems
+          .filter(item => item?.body?.isHint)
+          .map(item => toAnswerKey(item?.body?.answers))
+          .filter(Boolean)
       );
+      console.log('[UserResults] hints:dedupe-set', {
+        hintAnswersCount: hintAnswersSet.size,
+        hintAnswersSample: Array.from(hintAnswersSet).slice(0, 10)
+      })
 
-      if(data?.Test?.body?.literatureParameters){
-        literatureParameters.value = data.Test.body.literatureParameters
+      await buildQuestionTitleFallbackMap()
+
+      const testBody = data?.Test?.body ?? null
+      const nextLiteratureParameters = testBody?.literatureParameters ?? null
+      if(nextLiteratureParameters){
+        literatureParameters.value = nextLiteratureParameters
+        console.log('[UserResults] literature:found', literatureParameters.value)
          // literatureParameters.value = {
         //           "literatureReferences": [
         //               {
@@ -125,37 +255,63 @@ const getResults = async () => {
         //       }
 
         // console.log(response.data.data.Test.body)
+      } else {
+        literatureParameters.value = null
+        console.log('[UserResults] literature:not-found', {
+          hasTest: !!data?.Test,
+          testBodyType: testBody === null ? 'null' : typeof testBody
+        })
       }
      
 
-      singleResult.value = Array.isArray(data.report) 
-        ? data.report
+      singleResult.value = Array.isArray(reportItems) 
+        ? reportItems
             .filter(item => 
-              item.body?.isRight !== undefined && 
-              (!hintAnswersSet.has(item.body.answers?.toString()) || item.body.isHint)
+              item?.body?.isRight !== undefined && 
+              (!hintAnswersSet.has(toAnswerKey(item?.body?.answers)) || item?.body?.isHint)
             )
             .map(item => ({
               body: {
-                ...item.body,
-                question_text: item.question_text ? item.question_text : item.body.questionText,
-                answers: item.body.answers,
-                isRight: item.body.isHint 
+                ...(item.body || {}),
+                question_text: resolveQuestionText(item),
+                answers: item?.body?.answers,
+                isRight: item?.body?.isHint 
                   ? 'Подсказка' 
-                  : (item.body.isRight ? 'Верно' : 'Неверно'),
-                answersFormatted: formatAnswers(item.body.answers)
+                  : (item?.body?.isRight ? 'Верно' : 'Неверно'),
+                answersFormatted: formatAnswers(item?.body?.answers)
               }
             }))
         : [];
 
+      console.log('[UserResults] singleResult:after-process', {
+        rows: Array.isArray(singleResult.value) ? singleResult.value.length : null,
+        sample: Array.isArray(singleResult.value)
+          ? singleResult.value.slice(0, 10).map((item) => ({
+              question_text: item?.body?.question_text,
+              answers: item?.body?.answers,
+              isRight: item?.body?.isRight
+            }))
+          : singleResult.value
+      })
+
     } else {
       testStatus.value = 0
+      console.log('[UserResults] report:not-array', data.report)
     }
     calculateAccuracy()
+    hasRequestedResults.value = true
     // console.log(props.detailedStats)
     // console.log(testStatus)
     // console.log(showTestTable)
   } catch (error) {
-    
+    console.error('[UserResults] getResults:error', error)
+    singleResult.value = []
+    literatureParameters.value = null
+    if (testStatus.value === false) {
+      testStatus.value = 0
+    }
+  } finally {
+    isLoadingResults.value = false
   }
 }
 
@@ -192,7 +348,8 @@ const toggleShowTable = () => {
   if (!props.detailedStats) {
     return
   }
-  if(!showTestTable.value && !singleResult.value){
+  if(!showTestTable.value && !hasRequestedResults.value){
+    console.log('[UserResults] toggle:force-load-on-open', { test_id: props.testInfo.id })
     getResults()
   }
   showTestTable.value = !showTestTable.value
@@ -226,21 +383,45 @@ const calculateAccuracy = () => {
   }
 };
 
+const toAnswerKey = (answers) => {
+  if (!Array.isArray(answers)) return ''
+  return answers.map((answer) => normalizeValue(answer)).join('||')
+}
+
 const formatAnswers = (answers) => {
-  if (answers && answers.length > 0) {
+  if (Array.isArray(answers) && answers.length > 0) {
     return answers.map(answer => `- ${answer}`).join(`\n`);
-  } else {
-    return '-';
   }
+  return '-';
 };
 
 // getSummary()
-getResults()
+onMounted(() => {
+  if (props.preloadPriority < 6) {
+    console.log('[UserResults] preload:immediate', {
+      test_id: props.testInfo.id,
+      preloadPriority: props.preloadPriority
+    })
+    getResults()
+    return
+  }
 
-// onMounted(() => {
-//   // getResults()
-//   getSummary()
-// })
+  console.log('[UserResults] preload:deferred', {
+    test_id: props.testInfo.id,
+    preloadPriority: props.preloadPriority
+  })
+  deferredLoadTimer.value = setTimeout(() => {
+    console.log('[UserResults] preload:deferred-run', { test_id: props.testInfo.id })
+    getResults()
+  }, 1500)
+})
+
+onUnmounted(() => {
+  if (deferredLoadTimer.value) {
+    clearTimeout(deferredLoadTimer.value)
+    deferredLoadTimer.value = null
+  }
+})
 </script>
 
 <style lang="scss">

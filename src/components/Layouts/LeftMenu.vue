@@ -2,8 +2,8 @@
 el-aside(class="left-menu" :class='{"wide-menu": !globalStore.scenarioIsOpen}')
   el-row
     el-col
-      el-menu(:default-active="activeIndex" class="menu")   
-        el-menu-item( v-for="link in links" :key ="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id, link.group_id, link.division_id)")
+      el-menu(:default-active="activeIndex" class="menu")
+        el-menu-item(v-for="link in links" :key="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id, link.group_id, link.division_id)")
           RouterLink(:to="link.url" class="menu-links")
             el-text(class="left_title") {{link.title}}
             el-text(class="left_subtitle" v-if="!globalStore.scenarioIsOpen") {{link.subtitle}}
@@ -20,15 +20,16 @@ import scenarious from '@/Services/scenarious'
 const router = useRouter()
 const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
-const activeIndex = ref()
+/** ElMenu / ElMenuItem: index и default-active только string | null (Element Plus) */
+const activeIndex = ref('')
 
 
 const links = ref([])
 
 watchEffect(() => {
-  const matchingLink = links.value.find(link => link.url === router.currentRoute.value.path)
-  if (matchingLink) {
-    activeIndex.value = matchingLink.index
+  const matchingLink = links.value.find((link) => link.url === router.currentRoute.value.path)
+  if (matchingLink && matchingLink.index != null) {
+    activeIndex.value = String(matchingLink.index)
   }
 })
 
@@ -48,28 +49,40 @@ const getCourses = async () => {
 
     links.value.push({
       url: '/UserResultsPage',
-      index: links.value.length,
-      title: 'Мои результаты'
-    });
+      index: 'user-results',
+      title: 'Мои результаты',
+    })
     // console.log(loginInfo.isReporter)
 
     if(loginInfo.isReporter === 'division-reporter'){
 
-      links.value.push(
-        { url: '/ReporterResults', index: links.value.length+1, icon: FolderOpened, title: 'Общие результаты' }
-      );
-      links.value.push(
-        { url: '/Feedback', index: links.value.length+2, icon: FolderOpened, title: 'Обратная связь' }
-      );
+      links.value.push({
+        url: '/ReporterResults',
+        index: 'reporter-division',
+        icon: FolderOpened,
+        title: 'Общие результаты',
+      })
+      links.value.push({
+        url: '/Feedback',
+        index: 'feedback-division',
+        icon: FolderOpened,
+        title: 'Обратная связь',
+      })
     }
     if(loginInfo.isReporter === 'group-reporter'){
 
-      links.value.push(
-        { url: '/GroupsResults', index: links.value.length+1, icon: FolderOpened, title: 'Общие результаты' }
-      );
-      links.value.push(
-        { url: '/Feedback', index: links.value.length+2, icon: FolderOpened, title: 'Обратная связь' }
-      );
+      links.value.push({
+        url: '/GroupsResults',
+        index: 'reporter-groups',
+        icon: FolderOpened,
+        title: 'Общие результаты',
+      })
+      links.value.push({
+        url: '/Feedback',
+        index: 'feedback-group',
+        icon: FolderOpened,
+        title: 'Обратная связь',
+      })
     }
 
   } catch (error) {
@@ -85,7 +98,7 @@ const mapCoursesToLinks = (group_courses) => {
       if (!uniqueCourses.has(course.id)) {
         uniqueCourses.set(course.id, {
           url: `/course/${course.id}`,
-          index: index,
+          index: String(course.id),
           id: course.id,
           title: course.title,
           subtitle: course.subtitle,

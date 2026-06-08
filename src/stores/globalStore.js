@@ -55,13 +55,27 @@ export const useGlobalStore = defineStore('globalStore', () => {
       // Error handling
     }
   }
-  const getCourse = async (id, group_id, division_id) => {
+  const getCourse = async (id, groupId, divisionIdArg) => {
     if(id)
       try {
         currentCourseId.value = id
+        // Важно: для iframe (scenarios_front) нужны именно выбранные group_id/division_id,
+        // а не division из getCompany(). Иначе в ссылку уходят «перепутанные» параметры.
+        if (groupId !== undefined) {
+          group_id.value = groupId
+        }
+        if (divisionIdArg !== undefined) {
+          divisionId.value = divisionIdArg
+          currentDivisionId.value = divisionIdArg
+        }
         // console.log("get course " + ' id:' +id + ' group_id:' + group_id + ' division_id:'  + division_id)
-        const response = await scenarious.getCourse(id, group_id, division_id);
+        const response = await scenarious.getCourse(id, groupId, divisionIdArg);
         currentCourse.value = response.data.data
+
+        const c = currentCourse.value.course
+        if (c && (!c.body || typeof c.body !== 'object')) {
+          c.body = {}
+        }
 
         currentCourse.value.course.modules.forEach(module => {
           module.summary = null,

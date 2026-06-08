@@ -21,15 +21,15 @@
     const router = useRouter()
     const loginInfo = useLoginInfo()
     const globalStore = useGlobalStore()
-    const activeIndex = ref()
+    const activeIndex = ref('')
     const links = ref([])
     const groupCourses = ref()
     const allCourses = ref()
     
     watchEffect(() => {
-        const matchingLink = links.value.find(link => link.url === router.currentRoute.value.path)
-        if (matchingLink) {
-            activeIndex.value = matchingLink.index
+        const matchingLink = links.value.find((link) => link.url === router.currentRoute.value.path)
+        if (matchingLink && matchingLink.index != null) {
+            activeIndex.value = String(matchingLink.index)
         }
     })
     
@@ -52,14 +52,14 @@
             
             links.value.push({
                 url: '/UserResultsPage',
-                index: links.value.length,
-                title: 'Мои результаты'
-            });
+                index: 'user-results',
+                title: 'Мои результаты',
+            })
             
             if (loginInfo.isReporter === 'division-reporter' || loginInfo.isReporter === 'group-reporter') {
                 links.value.push(
-                    { url: '/ReporterResults', index: links.value.length + 1, title: 'Общие результаты' },
-                    { url: '/Feedback', index: links.value.length + 2, title: 'Обратная связь' }
+                    { url: '/ReporterResults', index: 'reporter-mobile', title: 'Общие результаты' },
+                    { url: '/Feedback', index: 'feedback-mobile', title: 'Обратная связь' }
                 );
 
                 if (globalStore.currentCourseId) {
@@ -77,9 +77,9 @@
     
     const mapCoursesToLinks = (group_courses) => {
         return group_courses.flatMap((group_course) => {
-            return group_course.courses.map((course, index) => ({
+            return group_course.courses.map((course) => ({
                 url: `/course/${course.id}`,
-                index: index,
+                index: String(course.id),
                 id: course.id,
                 title: course.title,
                 subtitle: course.subtitle,

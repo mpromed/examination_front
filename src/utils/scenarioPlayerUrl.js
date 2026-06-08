@@ -9,7 +9,7 @@ export function getScenarioPlayerOrigin() {
   if (fromEnv) return fromEnv.replace(/\/$/, '')
   if (import.meta.env.DEV) return 'http://localhost:5175'
   const baseUrl = String(import.meta.env.VITE_BASE_URL || '')
-  if (baseUrl.includes('dev2.med-game.ru')) return 'https://edudev.med-game.ru/front'
+  if (baseUrl.includes('https://dev2.med-game.ru/api/v1/')) return 'https://edudev.med-game.ru/front'
   return 'https://edu.med-game.ru/front'
 }
 
