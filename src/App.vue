@@ -64,9 +64,20 @@ watch(
   (newVal) => {
     if (newVal) {
       iframeRef.value.onload = function () {
-        const token = localStorage.getItem('token')
-        let tokenObject = {type: 'token', token: token}
-        iframeRef.value.contentWindow.postMessage(tokenObject);
+        const win = iframeRef.value?.contentWindow
+        if (!win) return
+        const sendToken = () => {
+          const token = localStorage.getItem('token')
+          if (!token) return
+          win.postMessage({ type: 'token', token }, '*')
+        }
+        // Первый postMessage может прийти до того, как во фрейме повесится listener (MainGame onBeforeMount).
+        // Первый postMessage — сразу; второй через 400ms как страховка,
+        // если scenarios_front не успел повесить listener.
+        // Последующие retry не нужны: scenarios_front сам запрашивает токен
+        // через burstRequestScenarioPlayerTokenFromParent при необходимости.
+        sendToken()
+        setTimeout(sendToken, 400)
       }
     }
   }
