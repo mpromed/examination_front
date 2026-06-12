@@ -48,7 +48,7 @@
           v-else-if="currentStep && currentStep.kind === 'test' && activeRemedial && testsById[activeRemedial.test_id]"
           :key="'remedial-' + activeRemedial.test_id"
           :step-index="currentStep.index"
-          :total-steps="totalTestSteps"
+          :total-steps="totalSteps"
           :title="testsById[activeRemedial.test_id].name"
           :description="testsById[activeRemedial.test_id].text_body"
           :image-url="testsById[activeRemedial.test_id].image_url_1"
@@ -70,7 +70,7 @@
           v-else-if="currentStep && currentStep.kind === 'test' && testsById[currentStep.test_id]"
           :key="stepKey"
           :step-index="currentStep.index"
-          :total-steps="totalTestSteps"
+          :total-steps="totalSteps"
           :title="testsById[currentStep.test_id].name"
           :description="testsById[currentStep.test_id].text_body"
           :image-url="testsById[currentStep.test_id].image_url_1"
@@ -224,7 +224,7 @@ const currentStep = computed(() => {
   return sequence.value.find((s) => s.unlocked && !s.done) || null
 })
 
-const totalTestSteps = computed(() => sequence.value.filter((s) => s.kind === 'test').length)
+
 const stepKey = computed(() => stepTransitionKey(currentStep.value))
 
 const activeRemedial = computed(() => {
