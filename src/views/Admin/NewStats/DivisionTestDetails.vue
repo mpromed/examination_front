@@ -220,7 +220,7 @@
         font-size: 16px;
         line-height: 19.36px;
         letter-spacing: 0%;
-        color: #274470;
+        color: #334155;
         justify-self: start;
     } */
     .table-header {

@@ -55,8 +55,8 @@ getCourse(route.params.course_id)
     font-family: 'Inter', sans-serif;
     font-weight: 700;
     padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
 }
 .course-title :hover{
     background: rgb(230, 230, 230);

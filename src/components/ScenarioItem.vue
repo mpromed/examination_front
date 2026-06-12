@@ -38,60 +38,16 @@ const clickScenario = async () => {
 </script>
 
 <style lang="scss">
-.item_wrapper {
-    background: $light-blue;
-    display: flex;
-}
-.item-wrapper-end{
-  background: #EDFEE5;
-}
-.scenario-image{
-  height: 20vh;
-  min-width: 20vh;
-}
-.scenario_info{
-  width: calc(33vw - 20vh);
-  display: flex;
-  flex-direction: column;
-}
-.scenario_title{
-  padding-top: 1.8vh;
-  padding-left: 1.8vh;
-  font-family: 'Open Sans', sans-serif;
-  font-weight: 700;
-}
-.scenario_text{
-  min-height: 6vh;
-  padding: 1.8vh;
-  font-size: 14px;
-  font-family: 'Open Sans', sans-serif;
-}
-.scenario-button{
-  cursor: pointer;
-  align-self: end;
-  text-align: center;
-  border-radius: 25px;
-  width: 12vw;
-  padding: 1.2vh 0;
-  margin-right: 1vw;
-  background: #274470;
-  font-size: 16px;
-  font-family: 'Open Sans', sans-serif;
-  color: #F0F6FF;
-}
-.button-end{
-  cursor: default;
-  background: #00532D;
-}
-.button-clickable{
-  cursor: pointer;
-}
-.button-not-avaliable{
-  cursor: default;
-  background: #44546b;
-}
-button {
-  border: none;
-}
+.item_wrapper{ background: var(--surface); display:flex; border-radius:8px; padding:12px; gap:12px; align-items:center; }
+.item-wrapper-end{ background: rgba(16,185,129,0.08); }
+.scenario-image{ height: 14vh; min-width: 14vh; object-fit:cover; border-radius:8px; }
+.scenario_info{ flex:1; display:flex; flex-direction:column; }
+.scenario_title{ padding:6px 8px; font-family:var(--font-ui); font-weight:700; font-size:var(--fs-md); color:var(--text); }
+.scenario_text{ padding:8px; font-size:var(--fs-md); color:var(--mute); min-height:3.5vh; }
+.scenario-button{ cursor:pointer; align-self:flex-end; border-radius:22px; padding:8px 14px; margin-right:8px; background:var(--primary); font-size:14px; font-family:var(--font-ui); color:#fff; border:none; }
+.button-end{ cursor:default; background:var(--success); color:#fff; }
+.button-clickable{ cursor:pointer; }
+.button-not-avaliable{ cursor:default; background:rgba(16,24,40,0.08); color:var(--mute); }
+button{ border:none; }
 </style>
   

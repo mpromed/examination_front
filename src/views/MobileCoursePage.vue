@@ -1,0 +1,108 @@
+<template lang="pug">
+.mobile-course(v-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
+  .mobile-course__topbar
+    RouterLink.back-btn(:to="'/MobileMenu'")
+      span ←
+    .topbar-info
+      span.topbar-label Курс
+      span.topbar-title {{ globalStore.currentCourse.course.title }}
+
+  .mobile-course__content
+    AdaptiveQueue(v-if="isAdaptive && globalStore.group_id" :group_id="globalStore.group_id")
+    StandardCourseQueue(v-else-if="globalStore.group_id" :group_id="globalStore.group_id")
+</template>
+
+<script setup>
+import { computed, onMounted } from 'vue'
+import AdaptiveQueue from '@/components/AdaptiveQueue.vue'
+import StandardCourseQueue from '@/components/StandardCourseQueue.vue'
+import { useGlobalStore } from '@/stores/globalStore'
+import statistics from '@/Services/statistics'
+import { getAdaptiveConfig } from '@/utils/courseAdaptive'
+
+const globalStore = useGlobalStore()
+
+const isAdaptive = computed(() => !!getAdaptiveConfig(globalStore.currentCourse?.course))
+
+const getGroup = async () => {
+  try {
+    const response = await statistics.getGroup()
+    globalStore.group_id = response.data.data.groups[0].id
+  } catch {
+    /* group unavailable */
+  }
+}
+
+onMounted(() => {
+  getGroup()
+})
+</script>
+
+<style scoped lang="scss">
+.mobile-course {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--background);
+}
+
+.mobile-course__topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 18px;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background var(--motion-fast);
+
+  &:hover {
+    background: var(--border);
+  }
+}
+
+.topbar-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar-label {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.topbar-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-course__content {
+  flex: 1;
+}
+</style>

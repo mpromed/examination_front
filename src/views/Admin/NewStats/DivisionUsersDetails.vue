@@ -220,7 +220,7 @@
         text-decoration: none !important;
         font-family: 'Inter', sans-serif;
         font-weight: 400;
-        color: #274470;
+        color: #334155;
         font-size: 14px;
         padding: 0.1% 3%;
         margin: 0;

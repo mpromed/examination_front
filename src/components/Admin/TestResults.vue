@@ -132,7 +132,7 @@ const handleHeaderClick = () => {
     text-decoration: none !important;
     font-family: 'Inter', sans-serif;
     font-weight: 400;
-    color: #274470;
+    color: #334155;
     font-size: 14px;
     padding: 0.05% 1%;
 }
@@ -163,7 +163,7 @@ const handleHeaderClick = () => {
     justify-content: center;
     padding: 2vh;
     border: 1px solid #ebeef5;
-    color: #274470;
+    color: #334155;
 }
 
 
@@ -177,7 +177,7 @@ const handleHeaderClick = () => {
 .user_info{
   font-family: 'Inter', sans-serif;
   font-weight: 700;
-  color: #274470 !important;
+  color: #334155 !important;
   font-size: 16px !important;
   margin-left: 0.5vw;
   margin-top: 0.5vh;

@@ -206,7 +206,7 @@ onMounted(() => {
     font-size: 16px;
     line-height: 19.36px;
     letter-spacing: 0%;
-    color: #274470;
+    color: #334155;
     justify-self: center;
     text-align: center;
     margin-top: 20px;
@@ -256,11 +256,11 @@ onMounted(() => {
 }
 
 .course-btn {
-    background: #409EFF !important;
+    background: #0891B2 !important;
 }
 
 .course-btn:hover {
-    background: #3188D9 !important; /* Темнее при наведении */
+    background: #0E7490 !important;
 }
 
 .user-btn {
@@ -300,7 +300,7 @@ onMounted(() => {
 }
 
 .report-title{
-    color: #274470;
+    color: #334155;
     font-family: 'Inter', sans-serif;
     font-weight: 600;
     font-size: 14px;
@@ -312,14 +312,14 @@ onMounted(() => {
 
 .report-btn {
     border-radius: 0 !important;
-    border: 1px solid #274470 !important;
-    color: #274470 !important;
+    border: 1px solid #334155 !important;
+    color: #334155 !important;
     background-color: #fff !important;
     transition: all 0.3s ease-in-out;
 }
 
 .report-btn:hover {
-    background-color: #274470 !important;
+    background-color: #334155 !important;
     color: #fff !important;
     box-shadow: 0 4px 8px rgba(39, 68, 112, 0.16);
     transform: translateY(-2px);

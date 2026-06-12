@@ -11,6 +11,7 @@ import 'element-plus/theme-chalk/display.css'
 
 import PrimeVue from 'primevue/config';
 
+import './styles/tokens.css'
 import './assets/main.css'
 
 const pinia = createPinia()

@@ -448,7 +448,7 @@ onUnmounted(() => {
   justify-content: center;
   padding: 2vh;
   border: 1px solid #ebeef5;
-  color: #274470;
+  color: #334155;
 }
 
 .literature-wrapper{

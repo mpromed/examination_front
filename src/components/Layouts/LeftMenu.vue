@@ -156,6 +156,8 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
+@import "@/styles/tokens.css";
+
 .menu-links {
   display: flex;
   flex-direction: column;
@@ -165,41 +167,48 @@ onMounted(() => {
   width: 100%;
   min-height: 100px;
 }
+
 .left-menu {
-  // max-width: 220px;
   max-width: 10vw;
 }
-.wide-menu{
+
+.wide-menu {
   max-width: 18vw !important;
   width: 18vw !important;
 }
-.left_title{
-  line-height: 20px;
+
+.left_title {
+  line-height: 1.4;
   text-align: center;
   text-wrap: wrap;
   word-break: keep-all;
   max-width: 100%;
-  font-family: "Open sans",sans-serif;
+  font-family: var(--font-ui);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-base);
+  color: var(--text);
   width: 85%;
 }
-.left_subtitle{
-  line-height: 20px;
-  font-size: 12px;
+
+.left_subtitle {
+  line-height: 1.4;
+  font-size: var(--font-size-xs);
   text-align: center;
   text-wrap: wrap;
   word-break: keep-all;
   max-width: 100%;
-  font-family: "Open sans",sans-serif;
-  color: #868686;
+  font-family: var(--font-ui);
+  color: var(--mute);
+  margin-top: 2px;
 }
 
 .menu {
   max-width: 100%;
-  // max-width: 10vw;
-  min-height: calc(100vh - 203px);
+  min-height: calc(100vh - 120px);
   height: 100% !important;
-  background: #f9fafc;
-  border-bottom: 1px solid #c5c5c5;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+
   &__item {
     width: 100%;
     display: flex;
@@ -207,35 +216,45 @@ onMounted(() => {
     justify-content: center;
     align-items: center;
     min-height: 100px;
-    border-bottom: 1px solid #c5c5c5;
+    border-bottom: 1px solid rgba(14, 116, 144, 0.12);
     padding: 0 !important;
+    transition: background var(--motion-fast);
+
+    &:hover {
+      background: var(--color-primary-50);
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
   }
 }
+
 .el-icon svg {
   height: 3em;
   width: 3em;
 }
+
 a {
   text-decoration: none;
-  color: #2c3e50;
+  color: var(--text);
   font-style: normal;
-  font-weight: 400;
-  font-size: 14px;
+  font-weight: var(--font-weight-normal);
+  font-size: var(--font-size-base);
   border-bottom: none !important;
 }
 
 li.is-active {
   text-decoration: none;
-  background: white;
-  background-size: 100% 100%;
-  color: #2c3e50;
-  border-left: 6px #00a65a solid;
+  color: var(--primary);
+  border-left: 4px var(--primary) solid;
   font-style: normal;
-  font-weight: 400;
-  font-size: 14px;
-  background: #f0fff4;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-base);
+  background: var(--color-primary-50);
 }
+
 .el-menu-item.is-active i {
-  color: darkblue;
+  color: var(--primary);
 }
 </style>

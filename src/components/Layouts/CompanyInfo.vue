@@ -32,28 +32,42 @@ getCompany()
 </script>
 
 <style scoped>
-.company_wrapper{
+@import "@/styles/tokens.css";
+
+.company_wrapper {
   display: flex;
-  height: 100px;
-  background: rgb(207, 207, 207);
-}
-.my-course {
-  height: 60px;
-  display: flex;
-  flex-direction: column;
-  justify-content: start;
   align-items: center;
-  padding-top: 40px;
-  font-family: "Open sans",sans-serif;
-  width: calc(18vw - 1px);
-  border-right: 1px solid #c5c5c5;
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
+
+.my-course {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 16px;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-muted-700);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+  width: calc(18vw - 1px);
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
 .my-course-short {
   width: calc(10vw - 1px);
 }
-.company-name{
-  padding-left: 50px;
-  padding-top: 40px;
-  font-family: "Open sans",sans-serif;
+
+.company-name {
+  padding-left: 24px;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--mute);
 }
 </style>

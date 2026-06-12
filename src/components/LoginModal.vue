@@ -9,7 +9,7 @@
           <el-input type="password" v-model="loginPassword.password" @keydown.enter="logining"/>
         </el-form-item>
         <el-form-item>
-          <el-button class="login-button" @click="logining" color="#224A81">
+          <el-button class="login-button" @click="logining" color="#0E7490">
             Войти
           </el-button>
         </el-form-item>
@@ -116,7 +116,7 @@
   </script>
   
   <style>
-  .login-modal-wrapper{
+  .login-modal-wrapper {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -124,39 +124,50 @@
     width: 100%;
     min-height: 100vh;
     z-index: 100;
+    background: linear-gradient(135deg, #ECFEFF 0%, #F0F9FF 50%, #F8FAFC 100%);
   }
-  .login-container{
+
+  .login-container {
     width: 400px;
-    height: 240px;
-    background-color: #F8F8F8;
-    padding: 20px;
+    background-color: #FFFFFF;
+    padding: 32px 28px 24px;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+    border: 1px solid #E2E8F0;
   }
-  .login-title{
+
+  .login-title {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-bottom: 20px;
-    font-family: Open Sans;
+    margin-bottom: 24px;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-size: 24px;
-    font-weight: 600;
-    line-height: 24px;
+    font-weight: 700;
+    line-height: 1.2;
     text-align: center;
-    color: #224A81;
+    color: #0E7490;
+    letter-spacing: -0.02em;
   }
-  .login-label>label{
-    font-family: Open Sans;
-    font-weight: 400;
-    color: #224A81;
+
+  .login-label > label {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    color: #334155;
   }
-  .login-button{
+
+  .login-button {
     justify-self: center;
     border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
   }
-  .help-text{
+
+  .help-text {
     font-family: 'Inter', sans-serif;
     font-weight: 400;
     font-size: 12px;
-    line-height: 14px;
-    color: #224A81;
+    line-height: 1.5;
+    color: #64748B;
   }
   </style>

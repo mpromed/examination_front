@@ -4,7 +4,7 @@ div.wrapper
   el-container(v-if="showDisplay()")
     el-header(class="header" v-if="!globalStore.scenarioIsOpen")
       TopHeader(@click="closeScenarioDisplay")
-    CompanyInfo(v-if="!globalStore.scenarioIsOpen && loginInfo.isAuth")
+    CompanyInfo(v-if="!globalStore.scenarioIsOpen && loginInfo.isAuth && !globalStore.isMobile")
     el-container
       LeftMenu(@click="closeScenarioDisplay" v-if="!globalStore.scenarioIsOpen && !globalStore.isMobile")
       el-main
@@ -84,9 +84,9 @@ watch(
 )
 
 onBeforeMount(async () => {
-  if(window.innerWidth <= 600){
-    globalStore.isMobile = true
-  }
+  const checkMobile = () => { globalStore.isMobile = window.innerWidth <= 768 }
+  checkMobile()
+  window.addEventListener('resize', checkMobile)
   const token = localStorage.getItem('token')
   // console.log(token)
   if (token) {
@@ -115,56 +115,48 @@ onBeforeMount(async () => {
 </script>
 
 <style lang="scss">
+@import "@/styles/tokens.css";
 
-.main {
-  margin-top: 12px;
-}
 .header {
-  background: #f0f6ff;
-  // height: 103px !important;
-  height: 10vh !important;
+  background: var(--card);
+  height: 68px !important;
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  padding: 0 !important;
 }
+
 .el-message-box {
-  font-family: sans-serif;
+  font-family: var(--font-ui);
+  border-radius: var(--radius-md);
 }
+
 .scenario_display {
-  width: calc(100vw );
+  width: 100vw;
   height: calc(100vh - 4px);
 }
-iframe{
+
+iframe {
   border: none;
 }
+
 .close-button {
   position: absolute;
   z-index: 2;
   top: 25px;
   right: 25px;
-  background-color: red !important;
+  background-color: var(--danger) !important;
 }
 
 .close-button .el-icon {
   color: white;
   font-size: 20px;
 }
-.title {
-  margin-top: 16px;
-  &__font {
-    font-size: 24px !important;
-    font-style: normal;
-    font-weight: 700;
-    line-height: 29px;
-  }
-}
-.avatar {
-  margin-top: 10px;
-}
+
 .el-text {
-  color: #2c3e50;
+  color: var(--text);
+  font-family: var(--font-ui);
 }
-.exit {
-  margin-top: 4px;
-  margin-left: 12px;
-}
+
 .el-main {
   padding: 0px !important;
 }

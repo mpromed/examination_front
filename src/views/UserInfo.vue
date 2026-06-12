@@ -9,7 +9,7 @@
                 .division {{ globalStore.divisionName }}
             RouterLink(:to="'/MobileMenu'" class="back-btn")
                 el-button(type="plain" :icon="Back" plain)
-        el-button(size="info" color="#274470" class="exit-button" @click="logOut") Выход
+        el-button(size="info" color="#0E7490" class="exit-button" @click="logOut") Выход
         el-popover(
             class="popover"
             placement="bottom-start"

@@ -108,7 +108,7 @@ onBeforeMount(() => {
 .subtitle{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 20px;
     margin-left: 0.5vw;
     margin-top: 5vh;
@@ -116,7 +116,7 @@ onBeforeMount(() => {
 .table-answers{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 20px;
     margin-left: 0.7vw !important;
     margin-top: 0.5vh;
@@ -127,7 +127,7 @@ onBeforeMount(() => {
     justify-content: space-between;
     margin-top: 4vh;
     padding: 2vh;
-    border: 1px solid #ebeef5;
+    border: 1px solid #E2E8F0;
     background: rgb(248, 248, 248);
 }
 
@@ -135,7 +135,7 @@ onBeforeMount(() => {
     display: flex;
     justify-content: space-between;
     padding: 2vh;
-    border: 1px solid #ebeef5;
+    border: 1px solid #E2E8F0;
     background: rgb(248, 248, 248);
 }
 .course-header:hover{
@@ -146,7 +146,7 @@ onBeforeMount(() => {
     display: flex;
     justify-content: start;
     padding: 2vh;
-    border: 1px solid #ebeef5;
+    border: 1px solid #E2E8F0;
     background: rgb(248, 248, 248);
 }
 .user-header:hover{
@@ -156,7 +156,7 @@ onBeforeMount(() => {
     min-width: 11vw;
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 20px;
     margin-left: 0.5vw;
     margin-top: 0.5vh;
@@ -166,7 +166,7 @@ onBeforeMount(() => {
 .test_title{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470 !important;
+    color: #334155 !important;
     font-size: 16px !important;
     margin-left: 0.5vw;
     margin-top: 0.5vh;

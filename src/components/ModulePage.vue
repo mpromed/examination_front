@@ -224,7 +224,7 @@ watch(
     text-align: center;
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 26px;
 }
 .section-subtitle{

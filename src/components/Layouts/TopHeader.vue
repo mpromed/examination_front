@@ -1,27 +1,25 @@
 <template lang="pug">
-el-row(:gutter="24")
-    el-col(:xs="6" :sm="8"  :md="3" :lg="2" class="image" :offset="1")
-        el-image(class="image_inner" :src="mProLogo")
-    el-col(:xs="7" :sm="8"  :md="9" :lg="8" class="title" :offset="1")
-        .title__text Обучающая платформа
-    el-row(:xs="6" :sm="5"  :md="5" :lg="2" class="help" :offset="1" v-if="!globalStore.isMobile")
-        el-popover(
-            class="popover"
-            placement="bottom-start"
-            :width="283"
-            trigger="hover"
-            content="Если вы забыли пароль или у вас возникли технические проблемы, напишите на адрес support@med-game.ru "
-        )
-            template(#reference)
-                el-button( size="info" color="#F0F6FF" round class="help-btn") 
-                    .help-qm ?
-                    .help-btn-text Помощь
-    el-row(:xs="6" :sm="5" :md="4" :lg="4" class="avatar-exit" :offset="11" v-if="loginInfo.isAuth && !globalStore.isMobile")
-        el-avatar(:icon="UserFilled" class="avatar")
-        .user-name {{ loginInfo.userLogin }}
-        el-button( size="info" color="#274470" round class="exit" @click="logOut") Выход
-    RouterLink(:to="'/UserInfo'")
-        el-avatar(:icon="UserFilled" class="avatar" v-if="globalStore.isMobile")
+.top-header
+  .top-header__left
+    el-image.top-header__logo(:src="mProLogo")
+    .top-header__brand Обучающая платформа
+  .top-header__actions(v-if="!globalStore.isMobile")
+    el-popover(
+      placement="bottom-start"
+      :width="283"
+      trigger="hover"
+      content="Если вы забыли пароль или у вас возникли технические проблемы, напишите на адрес support@med-game.ru"
+    )
+      template(#reference)
+        button.help-btn(type="button")
+          span.help-btn__icon ?
+          span.help-btn__label Помощь
+    .user-pill(v-if="loginInfo.isAuth")
+      el-avatar.user-pill__avatar(:icon="UserFilled" :size="34")
+      span.user-pill__name {{ loginInfo.userLogin }}
+      button.user-pill__logout(type="button" @click="logOut") Выход
+  RouterLink.top-header__mobile-link(:to="'/UserInfo'" v-if="globalStore.isMobile")
+    el-avatar.top-header__mobile-avatar(:icon="UserFilled" :size="34")
 </template>
 
 <script setup>
@@ -30,8 +28,6 @@ import { UserFilled } from '@element-plus/icons-vue'
 import mProLogo from "@/assets/images/mPro_logo.svg";
 import {useGlobalStore} from '@/stores/globalStore'
 import {useLoginInfo} from '@/stores/logInfo'
-import { ref } from 'vue'
-
 const globalStore = useGlobalStore()
 const router = useRouter()
 
@@ -42,7 +38,6 @@ if(loginInfo.userLogin){
 if(loginInfo.userName){
     localStorage.setItem('name', loginInfo.userName)
 }
-
 
 const logOut = () => {
     router.push('/')
@@ -55,69 +50,175 @@ const logOut = () => {
 </script>
 
 <style scoped>
-.image{
-    margin-left: 4.8vw;
+@import "@/styles/tokens.css";
+
+/* ─── Header layout ─── */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0 28px;
+  gap: 16px;
 }
-.image_inner{
-    margin-top: 3vh;
+
+.top-header__left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
 }
-.el-button.is-round {
-    padding: 0.7vh 1vw;
+
+.top-header__logo {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
 }
-.title {
-    margin-top: 3.2vh;
-    margin-left: 6vw;
+
+.top-header__brand {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.title__text{
-    color: #274470 !important;
-    font-size: 32px;
-    font-family: 'Inter', sans-serif;
+
+/* ─── Right actions ─── */
+.top-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* ─── Help button ─── */
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--mute);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--motion-fast);
+  white-space: nowrap;
+}
+
+.help-btn:hover {
+  background: var(--color-primary-50);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.help-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-muted-100);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--color-muted-600);
+  transition: all var(--motion-fast);
+}
+
+.help-btn:hover .help-btn__icon {
+  background: var(--color-primary-100);
+  color: var(--primary);
+}
+
+.help-btn__label {
+  font-family: var(--font-ui);
+}
+
+/* ─── User pill ─── */
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 5px 5px 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+}
+
+.user-pill__avatar {
+  flex-shrink: 0;
+  color: var(--primary) !important;
+  background: var(--card) !important;
+  border: 1.5px solid var(--border) !important;
+}
+
+.user-pill__name {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-muted-700);
+  white-space: nowrap;
+  padding: 0 2px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-pill__logout {
+  padding: 7px 16px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--primary);
+  color: white;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--letter-spacing-wide);
+  cursor: pointer;
+  transition: background var(--motion-fast);
+  white-space: nowrap;
+}
+
+.user-pill__logout:hover {
+  background: var(--color-primary-700);
+}
+
+/* ─── Mobile avatar ─── */
+.top-header__mobile-link {
+  flex-shrink: 0;
+}
+
+.top-header__mobile-avatar {
+  color: var(--primary) !important;
+  background: var(--surface) !important;
+  border: 1.5px solid var(--border) !important;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .top-header {
+    padding: 0 16px;
+  }
+
+  .top-header__brand {
+    font-size: 16px;
     font-weight: 600;
+  }
 }
-.avatar-exit {
-    display: flex;
-    justify-self: end;
-    justify-content: space-between;
-    min-width: 18vw;
-    height: 6vh;
-    background: rgb(172, 208, 255);
-    border-radius: 25px;
-    margin-top: 2vh;
-    margin-left: 1vw;
-}
-.avatar{
-    margin-top: 0.75vh;
-    margin-bottom: 6px;
-    margin-left: 1vw;
-    color: #274470;
-    background: #f0f6ff;
-}
-.el-avatar {
-    height: 4.5vh;
-    width: 4.5vh;
-}
-.user-name{
-    font-family: 'Inter', sans-serif;
-    color: #434343;
-    margin-top: 2vh;
-}
-.exit {
-    margin-right: 1vw;
-    align-self: center;
-}
-.help{
-    align-self: end;
-    padding-left: 14vw;
-}
-.help-btn{
-    padding: 2.9vh 2vh !important;
-    border-radius: 25px !important;
-    border: 1px solid #434343;
-}
-.help-btn-text{
-    margin-left: 1vw;
-}
-.el-popper{
-    font-family: 'Inter', sans-serif !important;
+
+@media (max-width: 400px) {
+  .top-header__brand {
+    display: none;
+  }
+
+  .top-header__left {
+    gap: 8px;
+  }
 }
 </style>

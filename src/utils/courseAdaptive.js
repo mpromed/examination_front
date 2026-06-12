@@ -2,23 +2,25 @@
  * Адаптивное обучение: строго линейная последовательность шагов курса
  * (course.body.adaptive.steps) — «материал → тест → материал → тест».
  *
- * Шаг открывается, когда предыдущий пройден:
- *   - material: просмотрен (флаг в localStorage);
- *   - test: сдан на ≥ pass_threshold % (лучшая завершённая сессия).
- *
- * Прогресс по тестам берётся из сессий пользователя (GET user/results),
- * по материалам — из localStorage (просмотр отмечается на клиенте).
+ * Шаги материалов ссылаются на course.body.materials по material_local_id.
+ * Просмотр материала отмечается в localStorage.
  */
 
 export function getAdaptiveConfig(course) {
   const a = course?.body?.adaptive
-  if (!a || !a.enabled || !Array.isArray(a.steps) || a.steps.length === 0) {
-    return null
-  }
+  if (!a || !a.enabled || !Array.isArray(a.steps) || a.steps.length === 0) return null
   return a
 }
 
-/** Лучший процент сдачи по каждому тесту курса из завершённых сессий. */
+/** Плоская карта inline-материалов курса: local_id → объект */
+export function buildMaterialsMap(course) {
+  const map = {}
+  for (const m of course?.body?.materials || []) {
+    if (m?.local_id) map[m.local_id] = m
+  }
+  return map
+}
+
 function bestPercentByTestId(results, courseId) {
   const best = {}
   for (const s of results || []) {
@@ -27,51 +29,53 @@ function bestPercentByTestId(results, courseId) {
     const right = Number(s.right_answers) || 0
     const wrong = Number(s.wrong_answers) || 0
     const total = right + wrong
-    const pct = total > 0 ? (right / total) * 100 : 0
+    if (total === 0) continue
+    const pct = (right / total) * 100
     const tid = s.test_id
     if (best[tid] == null || pct > best[tid]) best[tid] = pct
   }
   return best
 }
 
-/** Ключ localStorage для просмотренных материалов курса конкретным пользователем. */
-export function viewedMaterialsStorageKey(courseId, userLogin) {
+function viewedKey(courseId, userLogin) {
   const user = userLogin && String(userLogin).trim() ? String(userLogin).trim() : 'guest'
   return `courseAdaptive:viewed:${courseId}:${user}`
 }
 
 export function getViewedMaterialIds(courseId, userLogin) {
   try {
-    const raw = localStorage.getItem(viewedMaterialsStorageKey(courseId, userLogin))
+    const raw = localStorage.getItem(viewedKey(courseId, userLogin))
     const arr = JSON.parse(raw || '[]')
-    return Array.isArray(arr) ? arr.map((x) => Number(x)).filter(Boolean) : []
+    return Array.isArray(arr) ? arr.map(String).filter(Boolean) : []
   } catch {
     return []
   }
 }
 
-export function markMaterialViewed(courseId, userLogin, materialId) {
+export function markMaterialViewed(courseId, userLogin, localId) {
   const ids = new Set(getViewedMaterialIds(courseId, userLogin))
-  ids.add(Number(materialId))
+  ids.add(String(localId))
   try {
-    localStorage.setItem(viewedMaterialsStorageKey(courseId, userLogin), JSON.stringify([...ids]))
-  } catch {
-    /* quota / private mode */
-  }
+    localStorage.setItem(viewedKey(courseId, userLogin), JSON.stringify([...ids]))
+  } catch { /* quota / private mode */ }
 }
 
 /**
- * Вычислить состояние линейной последовательности.
- * @returns {Array<{kind, index, unlocked, done, material_id?, test_id?, pass_threshold?, bestPercent}>}
- *   unlocked — шаг доступен (все предыдущие пройдены); done — текущий шаг пройден.
- *   Платформа показывает только шаги с unlocked === true.
+ * @param {object} opts
+ * @param {Array}  opts.steps           — course.body.adaptive.steps
+ * @param {string} opts.courseId
+ * @param {Array}  opts.results
+ * @param {Array}  opts.viewedMaterialIds — из getViewedMaterialIds()
+ * @param {object} opts.materialsMap    — из buildMaterialsMap()
  */
-export function computeAdaptiveSequence({ steps, courseId, results, viewedMaterialIds }) {
+export function computeAdaptiveSequence({ steps, courseId, results, viewedMaterialIds, materialsMap }) {
   const best = bestPercentByTestId(results, courseId)
-  const viewed = new Set((viewedMaterialIds || []).map((x) => Number(x)))
+  const viewed = new Set((viewedMaterialIds || []).map(String))
+  const matMap = materialsMap || {}
 
   const out = []
   let prevDone = true
+
   for (let i = 0; i < steps.length; i += 1) {
     const step = steps[i]
     const unlocked = prevDone
@@ -79,18 +83,24 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     let bestPercent = null
 
     if (step.kind === 'material') {
-      done = viewed.has(Number(step.material_id))
+      const localId = String(step.material_local_id || step.material_id || '')
+      done = viewed.has(localId)
     } else if (step.kind === 'test') {
       bestPercent = best[step.test_id] != null ? best[step.test_id] : null
-      done = bestPercent != null && bestPercent >= Number(step.pass_threshold || 0)
+      done = bestPercent != null && step.pass_threshold != null && bestPercent >= Number(step.pass_threshold)
+
+      if (!done && step.pass_threshold != null && Array.isArray(step.remedial_test_ids)) {
+        const threshold = Number(step.pass_threshold)
+        done = step.remedial_test_ids.some((rid) => {
+          const rPct = best[rid]
+          return rPct != null && rPct >= threshold
+        })
+      }
     }
 
-    // Доработки: показываются рядом с родительским тестом в том же блоке.
     let remedialItems = []
     if (
       step.kind === 'test' &&
-      unlocked &&
-      !done &&
       bestPercent != null &&
       Array.isArray(step.remedial_test_ids) &&
       step.remedial_test_ids.length
@@ -102,14 +112,28 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       }))
     }
 
-    out.push({ ...step, index: i, unlocked, done, bestPercent, remedialItems })
+    // Для материалов прикладываем inline-данные, чтобы не делать API-запрос
+    const materialData = step.kind === 'material'
+      ? matMap[step.material_local_id || ''] || null
+      : null
+
+    out.push({
+      ...step,
+      index: i,
+      unlocked,
+      done,
+      bestPercent,
+      remedialItems,
+      // удобный local_id для markMaterialViewed
+      material_local_id: step.material_local_id || (step.material_id ? String(step.material_id) : undefined),
+      materialData,
+    })
 
     prevDone = unlocked && done
   }
   return out
 }
 
-/** Завершена ли вся последовательность. */
 export function isSequenceComplete(sequence) {
   return Array.isArray(sequence) && sequence.length > 0 && sequence.every((s) => s.done)
 }

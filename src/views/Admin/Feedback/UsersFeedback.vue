@@ -125,7 +125,7 @@ onBeforeMount(() => {
 .user-login{
   font-family: 'Inter', sans-serif;
   font-weight: 700;
-  color: #274470;
+  color: #334155;
   font-size: 20px;
   margin-left: 0.5vw;
   margin-top: 0.5vh;
@@ -134,7 +134,7 @@ onBeforeMount(() => {
 .feedback-amount{
   font-family: 'Inter', sans-serif;
   font-weight: 700;
-  color: #274470;
+  color: #334155;
   font-size: 20px;
   margin-left: 0.5vw;
   margin-top: 0.5vh;

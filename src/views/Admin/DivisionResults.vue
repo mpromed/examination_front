@@ -100,7 +100,7 @@ onBeforeMount(() => {
 .subtitle{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 20px;
     margin-left: 0.5vw;
     margin-top: 5vh;
@@ -108,7 +108,7 @@ onBeforeMount(() => {
 .table-title{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 20px;
     margin-left: 0.5vw;
     margin-top: 0.5vh;
@@ -162,7 +162,7 @@ onBeforeMount(() => {
     min-width: 11vw;
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470;
+    color: #334155;
     font-size: 20px;
     margin-left: 0.5vw;
     margin-top: 0.5vh;
@@ -172,7 +172,7 @@ onBeforeMount(() => {
 .test_title{
     font-family: 'Inter', sans-serif;
     font-weight: 700;
-    color: #274470 !important;
+    color: #334155 !important;
     font-size: 16px !important;
     margin-left: 0.5vw;
     margin-top: 0.5vh;
