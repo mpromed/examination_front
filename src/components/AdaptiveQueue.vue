@@ -3,8 +3,6 @@
   CourseLearningHeader(
     :title="course?.title || ''"
     :subtitle="course?.description || ''"
-    :completed="totalCompleted"
-    :total-steps="totalSteps"
     :progress-percent="progressPercent"
     :compact="globalStore.isMobile"
   )
@@ -55,8 +53,6 @@
           kind="test"
           :locked="false"
           :done="activeRemedial.done"
-          :best-percent="activeRemedial.bestPercent"
-          :attempts="attemptCount(activeRemedial.test_id)"
           :cta-label="activeRemedial.bestPercent != null ? 'Начать заново' : 'Начать'"
           :cta-disabled="false"
           @action="startTest(testsById[activeRemedial.test_id])"
@@ -75,8 +71,6 @@
           :locked="!currentStep.unlocked"
           :done="currentStep.done"
           :pass-threshold="currentStep.pass_threshold"
-          :best-percent="currentStep.bestPercent"
-          :attempts="attemptCount(currentStep.test_id)"
           :cta-label="testButtonText(currentStep)"
           :cta-disabled="!canStartStep(currentStep)"
           @action="startTest(testsById[currentStep.test_id])"

@@ -15,12 +15,6 @@
             .metric-tile
               p.metric-tile__label Порог сдачи
               p.metric-tile__value ≥ {{ passThreshold }}%
-            .metric-tile
-              p.metric-tile__label Лучший результат
-              p.metric-tile__value(:class="bestPercentClass") {{ bestPercentText }}
-            .metric-tile
-              p.metric-tile__label Попыток
-              p.metric-tile__value {{ attempts }}
 
           slot(name="content")
 
@@ -53,8 +47,6 @@ const props = defineProps({
   locked: { type: Boolean, default: false },
   done: { type: Boolean, default: false },
   passThreshold: { type: Number, default: null },
-  bestPercent: { type: Number, default: null },
-  attempts: { type: Number, default: 0 },
   ctaLabel: { type: String, default: 'Начать' },
   ctaDisabled: { type: Boolean, default: false },
   showCta: { type: Boolean, default: true },
@@ -68,7 +60,6 @@ const kindBadgeClass = computed(() => (props.kind === 'material' ? 'kind-badge--
 const statusLabel = computed(() => {
   if (props.locked) return 'Заблокирован'
   if (props.done) return 'Пройден'
-  if (props.attempts > 0) return 'Не пройден'
   return 'Доступен'
 })
 
@@ -80,17 +71,6 @@ const statusBadgeClass = computed(() => {
 })
 
 const showMetrics = computed(() => props.kind === 'test' && props.passThreshold != null)
-
-const bestPercentText = computed(() => {
-  if (props.bestPercent == null) return '—'
-  return `${Math.round(props.bestPercent)}%`
-})
-
-const bestPercentClass = computed(() => {
-  if (props.bestPercent == null) return ''
-  const passed = props.bestPercent >= (props.passThreshold || 0)
-  return passed ? 'metric-tile__value--success' : 'metric-tile__value--danger'
-})
 
 const ctaClass = computed(() => {
   if (props.ctaDisabled) return 'step-btn--disabled'
