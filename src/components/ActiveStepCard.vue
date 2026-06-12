@@ -31,18 +31,6 @@
               @click="$emit('action')"
             ) {{ ctaLabel }}
 
-    .active-step__sidebar(v-if="showSidebar")
-      .sidebar-card
-        p.sidebar-card__label Прогресс курса
-        .sidebar-card__progress-row
-          span.sidebar-card__pct {{ Math.round(progressPercent) }}%
-          span.sidebar-card__count {{ completed }}/{{ totalSteps }}
-        .sidebar-card__bar
-          .sidebar-card__bar-fill(:style="{ width: progressPercent + '%' }")
-
-      .sidebar-card(v-if="requirementText")
-        p.sidebar-card__label Требование
-        p.sidebar-card__req {{ requirementText }}
 
   .step-card__cta.step-card__cta--mobile(v-if="showCta")
     button.step-btn(
@@ -67,12 +55,8 @@ const props = defineProps({
   passThreshold: { type: Number, default: null },
   bestPercent: { type: Number, default: null },
   attempts: { type: Number, default: 0 },
-  completed: { type: Number, default: 0 },
-  progressPercent: { type: Number, default: 0 },
   ctaLabel: { type: String, default: 'Начать' },
   ctaDisabled: { type: Boolean, default: false },
-  requirementText: { type: String, default: '' },
-  showSidebar: { type: Boolean, default: true },
   showCta: { type: Boolean, default: true },
 })
 
@@ -126,11 +110,6 @@ const ctaClass = computed(() => {
 .active-step__grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
-
-  @media (min-width: 1024px) {
-    grid-template-columns: 1fr 288px;
-  }
 }
 
 .step-card {
@@ -350,69 +329,6 @@ const ctaClass = computed(() => {
   @media (min-width: 640px) { display: none; }
 }
 
-.active-step__sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sidebar-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: var(--shadow-card);
-}
-
-.sidebar-card__label {
-  margin: 0 0 12px;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--mute);
-}
-
-.sidebar-card__progress-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.sidebar-card__pct {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 1.4rem;
-  color: var(--text);
-}
-
-.sidebar-card__count {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  color: var(--mute);
-}
-
-.sidebar-card__bar {
-  height: 6px;
-  background: var(--muted);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-
-.sidebar-card__bar-fill {
-  height: 100%;
-  background: var(--primary);
-  border-radius: var(--radius-full);
-  transition: width 0.5s;
-}
-
-.sidebar-card__req {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text);
-  line-height: 1.5;
-}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }

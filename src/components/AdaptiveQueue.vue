@@ -57,11 +57,8 @@
           :done="activeRemedial.done"
           :best-percent="activeRemedial.bestPercent"
           :attempts="attemptCount(activeRemedial.test_id)"
-          :completed="totalCompleted"
-          :progress-percent="progressPercent"
           :cta-label="activeRemedial.bestPercent != null ? 'Начать заново' : 'Начать'"
           :cta-disabled="false"
-          :requirement-text="''"
           @action="startTest(testsById[activeRemedial.test_id])"
         )
 
@@ -80,11 +77,8 @@
           :pass-threshold="currentStep.pass_threshold"
           :best-percent="currentStep.bestPercent"
           :attempts="attemptCount(currentStep.test_id)"
-          :completed="totalCompleted"
-          :progress-percent="progressPercent"
           :cta-label="testButtonText(currentStep)"
           :cta-disabled="!canStartStep(currentStep)"
-          :requirement-text="requirementText(currentStep)"
           @action="startTest(testsById[currentStep.test_id])"
         )
 
@@ -284,13 +278,6 @@ function canStartStep(item) {
   return label === 'Начать' || label === 'Начать заново' || label === 'Начать тест'
 }
 
-function requirementText(step) {
-  if (step.kind !== 'test') return ''
-  if (step.bestPercent != null) {
-    return `Ваш результат: ${Math.round(step.bestPercent)}% (требуется ≥ ${step.pass_threshold}%)`
-  }
-  return `Требуется минимум ${step.pass_threshold}% для перехода`
-}
 
 function testLink(test) {
   const courseId = course.value?.id
