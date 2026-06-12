@@ -1,0 +1,32 @@
+
+up to date, audited 323 packages in 3s
+
+61 packages are looking for funding
+  run `npm fund` for details
+
+23 vulnerabilities (1 low, 9 moderate, 12 high, 1 critical)
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+
+> examination_front@0.0.0 build
+> vite build
+
+[36mvite v4.5.5 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 1564 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                     [39m[1m[2m    0.75 kB[22m[1m[22m[2m │ gzip:   0.46 kB[22m
+[2mdist/[22m[32massets/mPro_logo-c96adaa8.svg  [39m[1m[2m   23.69 kB[22m[1m[22m[2m │ gzip:   9.17 kB[22m
+[2mdist/[22m[35massets/index-50395c3b.css      [39m[1m[2m  522.02 kB[22m[1m[22m[2m │ gzip:  61.84 kB[22m
+[2mdist/[22m[36massets/auto-e561319e.js        [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:   0.59 kB[22m
+[2mdist/[22m[36massets/index-f370a9f9.js       [39m[1m[33m1,310.09 kB[39m[22m[2m │ gzip: 425.25 kB[22m
+[33m
+(!) Some chunks are larger than 500 kBs after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 17.54s[39m

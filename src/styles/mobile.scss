@@ -1,0 +1,838 @@
+$primary: #0E7490;
+$primary-hover: #0891B2;
+$primary-light: #ECFEFF;
+$text: #0F172A;
+$mute: #64748B;
+$border: #E2E8F0;
+$surface: #F8FAFC;
+$card: #FFFFFF;
+
+@media screen and (max-width: 600px) {
+
+    // ─── LOGIN ───
+
+    .login-modal-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        z-index: 100;
+        background: linear-gradient(160deg, $primary-light 0%, #F0F9FF 40%, $card 100%);
+    }
+
+    .login-container {
+        width: 100%;
+        max-width: 340px;
+        background-color: $card;
+        padding: 32px 24px 28px;
+        border-radius: 20px;
+        box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+        border: 1px solid $border;
+    }
+
+    .login-title {
+        margin-top: 0;
+        margin-bottom: 28px;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 26px;
+        font-weight: 700;
+        color: $primary;
+    }
+
+    .login-button {
+        margin-top: 8px;
+        width: 100%;
+        height: 52px;
+        background-color: $primary;
+        color: white;
+        font-size: 17px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        border-radius: 14px;
+        transition: background 0.2s;
+
+        &:active {
+            background-color: $primary-hover;
+        }
+    }
+
+    .form-item {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 20px;
+    }
+
+    .label {
+        margin-bottom: 6px;
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        color: $mute;
+    }
+
+    .input {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border: 1.5px solid $border;
+        border-radius: 12px;
+        background-color: $card;
+        font-family: 'Inter', sans-serif;
+        font-size: 16px;
+        color: $text;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+        -webkit-appearance: none;
+
+        &:focus {
+            outline: none;
+            border-color: $primary;
+        }
+    }
+
+    .help-text {
+        margin-top: 16px;
+        font-size: 12px;
+        color: $mute;
+        line-height: 1.5;
+    }
+
+    // ─── HEADER ───
+
+    .header {
+        background: $card !important;
+        height: 56px !important;
+        border-bottom: 1px solid $border;
+        box-shadow: none !important;
+    }
+
+    .top-header {
+        padding: 0 16px;
+    }
+
+    .top-header__logo {
+        width: 30px !important;
+        height: 30px !important;
+    }
+
+    .top-header__brand {
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        color: $text;
+    }
+
+    .top-header__mobile-avatar {
+        color: $primary !important;
+        background: $surface !important;
+        border: 1.5px solid $border !important;
+    }
+
+    .el-avatar {
+        height: 34px !important;
+        width: 34px !important;
+    }
+
+    // ─── COMPANY ───
+
+    .company_wrapper {
+        height: 40px !important;
+        background: $surface !important;
+        border-bottom: 1px solid $border;
+    }
+
+    .company-name {
+        font-size: 12px !important;
+        padding-left: 16px !important;
+        color: $mute;
+    }
+
+    // ─── MOBILE MENU ───
+
+    .el-aside {
+        width: 100vw !important;
+    }
+
+    .mobile-menu {
+        width: 100vw !important;
+    }
+
+    .menu {
+        background-color: $surface !important;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        min-height: calc(100vh - 96px);
+        padding: 16px 16px 32px;
+        gap: 0;
+        border: none !important;
+    }
+
+    .menu-title {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 20px;
+        font-weight: 700;
+        color: $text;
+        width: 100%;
+        padding: 4px 4px 16px;
+    }
+
+    .menu__item {
+        width: 100%;
+        margin-bottom: 8px;
+        border: 1px solid $border !important;
+        border-radius: 14px !important;
+        background-color: $card;
+        padding: 0 !important;
+        min-height: 80px !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: all 0.15s;
+
+        &:active {
+            transform: scale(0.98);
+            background: $primary-light;
+        }
+    }
+
+    .menu-links {
+        width: 100%;
+        min-height: 72px !important;
+        padding: 14px 16px !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start !important;
+        gap: 4px;
+    }
+
+    .left_title {
+        font-family: 'Inter', sans-serif !important;
+        font-size: 15px !important;
+        font-weight: 500 !important;
+        color: $text !important;
+        text-align: left !important;
+        line-height: 1.3;
+    }
+
+    .left_subtitle {
+        font-family: 'Inter', sans-serif !important;
+        font-size: 13px !important;
+        color: $mute !important;
+        text-align: left !important;
+        line-height: 1.4;
+    }
+
+    .green-item {
+        background: #ECFDF5 !important;
+        border-color: #A7F3D0 !important;
+    }
+
+    li.is-active {
+        border-left: 4px $primary solid !important;
+        border-radius: 14px !important;
+        background: $primary-light !important;
+
+        .left_title {
+            color: $primary !important;
+            font-weight: 600 !important;
+        }
+    }
+
+    // ─── COURSE ───
+
+    .course-wrapper {
+        margin-left: auto;
+        margin-right: auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .course-header {
+        width: 100%;
+        padding: 16px !important;
+        background-color: $card !important;
+        border: none !important;
+        border-bottom: 1px solid $border !important;
+    }
+
+    .course-info {
+        width: 100%;
+    }
+
+    .course {
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+        color: $mute;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .course-title {
+        padding-top: 4px;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-weight: 600;
+        color: $text;
+        font-size: 18px;
+        line-height: 1.3;
+    }
+
+    .course-description {
+        padding-top: 4px;
+        padding-bottom: 12px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 400;
+        color: $mute;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    // ─── COURSE LEARNING (Adaptive/Standard) ───
+
+    .course-learning,
+    .adaptive-queue {
+        width: 100% !important;
+        overflow-x: hidden;
+    }
+
+    .course-learning-header__inner {
+        padding: 14px 16px !important;
+    }
+
+    .course-learning-header__top {
+        margin-bottom: 14px;
+    }
+
+    .course-learning-header__title {
+        font-size: 1rem !important;
+    }
+
+    .course-tabs {
+        padding: 0 12px !important;
+        gap: 0 !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .course-tab {
+        padding: 10px 14px !important;
+        font-size: 14px !important;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .course-tab-content {
+        padding: 12px !important;
+    }
+
+    .active-step {
+        padding: 12px !important;
+        padding-bottom: 80px !important;
+    }
+
+    .active-step__grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    .step-card {
+        border-radius: 12px !important;
+    }
+
+    .step-card__hero {
+        width: 100% !important;
+        height: auto !important;
+    }
+
+    .step-card__body {
+        padding: 14px 16px !important;
+    }
+
+    .step-card__title {
+        font-size: 1.05rem !important;
+    }
+
+    .step-card__description {
+        font-size: 14px !important;
+    }
+
+    .step-card__metrics {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+    }
+
+    .metric-tile {
+        padding: 10px !important;
+        border-radius: 10px !important;
+    }
+
+    .metric-tile__value {
+        font-size: 14px !important;
+    }
+
+    .active-step__sidebar {
+        display: none !important;
+    }
+
+    .sidebar-card {
+        border-radius: 12px !important;
+        padding: 14px !important;
+    }
+
+    .all-complete {
+        padding: 32px 16px !important;
+        margin: 12px !important;
+        border-radius: 12px !important;
+    }
+
+    .all-complete__icon {
+        font-size: 40px !important;
+    }
+
+    .all-complete__title {
+        font-size: 1.4rem !important;
+    }
+
+    .all-complete__text {
+        font-size: 1rem !important;
+    }
+
+    .empty-state {
+        padding: 32px 16px !important;
+    }
+
+    // ─── MODULE ───
+
+    .content-wrapper {
+        margin-top: 0;
+        width: 100%;
+        padding: 16px;
+        background-color: $surface;
+        box-sizing: border-box;
+    }
+
+    .module-header {
+        padding: 16px 0 8px !important;
+        background-color: transparent;
+        border: none;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-weight: 600;
+        color: $text;
+        font-size: 17px;
+        margin-bottom: 0 !important;
+    }
+
+    .title_wrapper {
+        border: none;
+    }
+
+    .grid-container {
+        width: 100%;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .item_wrapper {
+        margin-bottom: 0;
+        background-color: $card;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .item-wrapper-end {
+        background: #ECFDF5;
+    }
+
+    .scenario-image {
+        height: 30vw;
+        min-width: 30vw;
+        border-radius: 10px;
+    }
+
+    .scenario_info {
+        width: 100%;
+    }
+
+    .scenario-button {
+        width: 100%;
+        border-radius: 0 0 14px 14px;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 14px;
+    }
+
+    .scenario_display {
+        width: 100vw !important;
+        height: 100vh !important;
+        position: absolute;
+    }
+
+    // ─── USER INFO ───
+
+    .user-wrapper {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        width: 100vw;
+        background-color: $surface;
+        padding: 16px;
+        box-sizing: border-box;
+    }
+
+    .user-container {
+        margin: 0 auto;
+        width: 100%;
+        background-color: $card;
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+    }
+
+    .info-container {
+        display: flex;
+        justify-content: space-between;
+        padding: 20px;
+    }
+
+    .user {
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+        color: $text;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0;
+    }
+
+    .user-login {
+        font-family: 'Inter', sans-serif;
+        font-weight: 500;
+        padding: 8px 0 0;
+        font-size: 17px;
+        color: $text;
+    }
+
+    .company {
+        font-family: 'Inter', sans-serif;
+        font-weight: 400;
+        padding-top: 8px;
+        font-size: 14px;
+        color: $mute;
+    }
+
+    .division {
+        font-family: 'Inter', sans-serif;
+        font-weight: 400;
+        padding-top: 4px;
+        padding-bottom: 0;
+        font-size: 14px;
+        color: $mute;
+    }
+
+    .exit-button {
+        margin: 16px 20px;
+        width: calc(100% - 40px) !important;
+        height: 48px !important;
+        border-radius: 12px !important;
+        font-weight: 600 !important;
+    }
+
+    .help-button {
+        margin: 0 20px 20px !important;
+        width: calc(100% - 40px) !important;
+        height: 48px !important;
+        color: $primary !important;
+        border: 1.5px solid $primary !important;
+        border-radius: 12px !important;
+        font-weight: 600 !important;
+    }
+
+    // ─── RESULTS ───
+
+    .mobile-info {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        padding: 16px;
+        box-sizing: border-box;
+    }
+
+    .my-results {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-weight: 700;
+        color: $text;
+        padding-bottom: 8px;
+        font-size: 18px;
+    }
+
+    .choose-course {
+        font-family: 'Inter', sans-serif;
+        font-weight: 400;
+        color: $mute;
+        font-size: 15px;
+    }
+
+    .table-header {
+        background-color: $surface !important;
+        border: none !important;
+        border-radius: 12px;
+        margin: 8px 16px;
+        padding: 12px 16px !important;
+    }
+
+    .table-title {
+        font-weight: 500 !important;
+        color: $text !important;
+        padding-top: 0;
+        padding-bottom: 0;
+        font-size: 16px !important;
+    }
+
+    .results-wrapper {
+        width: 100vw;
+        background: $surface;
+    }
+
+    .mobile-results {
+        width: 100%;
+        padding: 0 16px;
+        margin: 12px 0 24px;
+        display: flex;
+        justify-content: space-between;
+        box-sizing: border-box;
+    }
+
+    .back-btn {
+        margin-top: 16px;
+    }
+
+    .module-links {
+        padding: 12px 16px;
+        background-color: $surface;
+        margin: 0;
+        border: none;
+    }
+
+    .module-results-header {
+        width: 100%;
+        padding: 0 16px;
+        box-sizing: border-box;
+    }
+
+    .module-results-wrapper {
+        width: 100vw;
+    }
+
+    .module-title {
+        color: $text;
+        font-weight: 500;
+        font-size: 15px;
+    }
+
+    .test-table-header {
+        border: none !important;
+        background-color: $card !important;
+        margin: 8px 16px;
+        border-radius: 12px;
+        padding: 12px 16px !important;
+    }
+
+    .table {
+        margin: 0;
+        width: 100vw !important;
+        max-width: 100vw;
+    }
+
+    .test-title {
+        font-family: 'Inter', sans-serif;
+        font-weight: 500;
+        color: $text;
+        font-size: 15px;
+    }
+
+    .test-answers {
+        font-family: 'Inter', sans-serif;
+        font-weight: 400;
+        color: $mute;
+        font-size: 14px;
+    }
+
+    // ─── TOTAL RESULTS ───
+
+    .total-wrapper {
+        width: 100%;
+        padding: 16px;
+        box-sizing: border-box;
+    }
+
+    .total-results {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-weight: 700;
+        color: $text;
+        font-size: 18px;
+    }
+
+    .total-info {
+        margin-top: 12px;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .total-warning {
+        font-family: 'Inter', sans-serif;
+        font-weight: 700;
+        color: #DC2626;
+        font-size: 15px;
+        margin-top: 16px;
+    }
+}
+
+// ─── ULTRA NARROW (iPhone SE / 5s — 320px) ───────────────────────────────
+@media screen and (max-width: 380px) {
+    // Скрываем название бренда — места нет
+    .top-header__brand {
+        display: none !important;
+    }
+
+    .top-header__logo {
+        width: 28px !important;
+        height: 28px !important;
+    }
+
+    .header {
+        height: 52px !important;
+    }
+
+    // Компания: обрезаем длинные строки
+    .company-name {
+        max-width: calc(100vw - 32px) !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }
+
+    // Хедер курса
+    .course-learning-header__inner {
+        padding: 10px 12px !important;
+    }
+
+    .course-learning-header__top {
+        margin-bottom: 10px !important;
+    }
+
+    .course-learning-header__title {
+        font-size: 0.92rem !important;
+    }
+
+    // Табы
+    .course-tabs {
+        padding: 0 6px !important;
+    }
+
+    .course-tab {
+        padding: 9px 10px !important;
+        font-size: 13px !important;
+    }
+
+    .course-tab-content {
+        padding: 8px !important;
+    }
+
+    // Карточка шага
+    .active-step {
+        padding: 8px !important;
+        padding-bottom: 80px !important;
+    }
+
+    .step-card__body {
+        padding: 12px !important;
+    }
+
+    .step-card__title {
+        font-size: 0.95rem !important;
+    }
+
+    .step-card__description {
+        font-size: 13px !important;
+    }
+
+    // Метрики — 2 колонки на 320px (3 не влезают)
+    .step-card__metrics {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+
+    .metric-tile {
+        padding: 8px !important;
+    }
+
+    .metric-tile__label {
+        font-size: 9px !important;
+        letter-spacing: 0 !important;
+    }
+
+    .metric-tile__value {
+        font-size: 13px !important;
+    }
+
+    // История
+    .history-wrapper {
+        padding: 8px !important;
+    }
+
+    .history-summary {
+        gap: 6px !important;
+    }
+
+    .summary-card {
+        padding: 8px !important;
+    }
+
+    .summary-card__value {
+        font-size: 1.1rem !important;
+    }
+
+    .summary-card__label {
+        font-size: 9px !important;
+    }
+
+    .history-item__card {
+        padding: 10px !important;
+    }
+
+    .history-item__title {
+        font-size: 0.85rem !important;
+    }
+
+    // Мобильное меню курсов
+    .menu-title {
+        font-size: 18px !important;
+    }
+
+    .left_title {
+        font-size: 14px !important;
+    }
+
+    .menu__item {
+        min-height: 68px !important;
+    }
+
+    // Кнопка старта — фиксированная снизу
+    .step-card__cta--mobile {
+        padding: 8px 12px !important;
+    }
+
+    // Мобильная шапка страницы курса
+    .mobile-course__topbar {
+        padding: 10px 12px !important;
+    }
+
+    .topbar-title {
+        font-size: 0.88rem !important;
+    }
+}
