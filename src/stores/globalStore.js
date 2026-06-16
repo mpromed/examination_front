@@ -59,6 +59,14 @@ export const useGlobalStore = defineStore('globalStore', () => {
     if(id)
       try {
         currentCourseId.value = id
+        // Если group_id не передан — ищем в уже загруженном списке курсов
+        if (!groupId && allCourses.value) {
+          const found = allCourses.value.find(c => c.id === id)
+          if (found) {
+            groupId = found.group_id
+            if (divisionIdArg === undefined) divisionIdArg = found.division_id
+          }
+        }
         // Важно: для iframe (scenarios_front) нужны именно выбранные group_id/division_id,
         // а не division из getCompany(). Иначе в ссылку уходят «перепутанные» параметры.
         if (groupId !== undefined) {
@@ -73,8 +81,13 @@ export const useGlobalStore = defineStore('globalStore', () => {
         currentCourse.value = response.data.data
 
         const c = currentCourse.value.course
-        if (c && (!c.body || typeof c.body !== 'object')) {
-          c.body = {}
+        if (c) {
+          if (typeof c.body === 'string') {
+            try { c.body = JSON.parse(c.body) } catch { c.body = {} }
+          }
+          if (!c.body || typeof c.body !== 'object') {
+            c.body = {}
+          }
         }
 
         currentCourse.value.course.modules.forEach(module => {
