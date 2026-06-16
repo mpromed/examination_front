@@ -13,7 +13,7 @@
       iframe(v-else :src="embedUrl" class="material-frame" allowfullscreen)
     .material-text(v-else v-html="material.text_body")
   .material-actions
-    el-button(type="primary" :disabled="done" @click="$emit('viewed', material.local_id || material.id)") {{ done ? 'Просмотрено' : 'Прочитано / Далее' }}
+    el-button(type="primary" :disabled="done" @click="$emit('viewed', material.local_id || material.id)") {{ done ? 'Просмотрено' : 'Далее' }}
 </template>
 
 <script setup>
