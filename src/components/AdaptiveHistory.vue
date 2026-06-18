@@ -5,9 +5,6 @@
       p.summary-card__label Завершено
       p.summary-card__value {{ completedCount }}/{{ testSteps.length }}
     .summary-card
-      p.summary-card__label Успешность
-      p.summary-card__value(:class="{ 'summary-card__value--accent': successRate >= 70 }") {{ successRate }}%
-    .summary-card
       p.summary-card__label Средний балл
       p.summary-card__value {{ avgScoreText }}
 
