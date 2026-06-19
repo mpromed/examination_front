@@ -7,81 +7,105 @@
     :compact="globalStore.isMobile"
   )
 
-  .course-tabs
+  .browse-bar(v-if="browsingMaterial")
+    button.browse-bar__back(@click="browsingMaterial = null")
+      svg(width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round")
+        polyline(points="15 18 9 12 15 6")
+      | Вернуться к шагу
+    span.browse-bar__sep /
+    span.browse-bar__title {{ browsingMaterial.title }}
+
+  .course-tabs(v-else)
     button.course-tab(
       v-for="tab in tabs"
       :key="tab.id"
       :class="{ 'course-tab--active': activeTab === tab.id }"
       @click="activeTab = tab.id"
-    ) {{ tab.label }}
+    )
+      span.course-tab__label {{ tab.label }}
+      span.course-tab__indicator(v-if="activeTab === tab.id")
 
   .course-tab-content
-    .tab-pane(v-if="activeTab === 'current'")
-      .empty-state(v-if="!sequence.length")
-        .empty-state__icon 📚
-        p.empty-state__text Нет доступных шагов.
-
-      .all-complete(v-else-if="allComplete")
-        .all-complete__icon 🎉
-        h2.all-complete__title Поздравляем!
-        p.all-complete__text Вы успешно прошли все шаги курса
-        p.all-complete__sub Все материалы и тесты завершены
-
-      transition(v-else name="step-replace" mode="out-in")
-        //- Материал
-        .material-step(
-          v-if="currentStep && currentStep.kind === 'material'"
-          :key="'mat-' + currentStep.index"
-        )
-          MaterialViewer(
-            v-if="currentStep.materialData"
-            :material="currentStep.materialData"
-            :done="currentStep.done"
-            @viewed="onMaterialViewed"
-          )
-          .material-loading(v-else) Материал не найден
-
-        //- Доработка
-        ActiveStepCard(
-          v-else-if="currentStep && currentStep.kind === 'test' && activeRemedial && testsById[activeRemedial.test_id]"
-          :key="'remedial-' + activeRemedial.test_id"
-          :step-index="currentStep.index"
-          :total-steps="totalSteps"
-          :title="testsById[activeRemedial.test_id].name"
-          :description="testsById[activeRemedial.test_id].text_body"
-          :image-url="testsById[activeRemedial.test_id].image_url_1"
-          kind="test"
-          :locked="false"
-          :done="activeRemedial.done"
-          :cta-label="activeRemedial.bestPercent != null ? 'Начать заново' : 'Начать'"
-          :cta-disabled="false"
-          @action="startTest(testsById[activeRemedial.test_id])"
-        )
-
-        //- Основной тест
-        ActiveStepCard(
-          v-else-if="currentStep && currentStep.kind === 'test' && testsById[currentStep.test_id]"
-          :key="stepKey"
-          :step-index="currentStep.index"
-          :total-steps="totalSteps"
-          :title="testsById[currentStep.test_id].name"
-          :description="testsById[currentStep.test_id].text_body"
-          :image-url="testsById[currentStep.test_id].image_url_1"
-          kind="test"
-          :locked="!currentStep.unlocked"
-          :done="currentStep.done"
-          :pass-threshold="currentStep.pass_threshold"
-          :cta-label="testButtonText(currentStep)"
-          :cta-disabled="!canStartStep(currentStep)"
-          @action="startTest(testsById[currentStep.test_id])"
-        )
-
-    .tab-pane(v-if="activeTab === 'history'")
-      AdaptiveHistory(
-        :sequence="sequence"
-        :tests-by-id="testsById"
-        @retake="onRetake"
+    .material-step(v-if="browsingMaterial")
+      MaterialViewer(
+        :material="browsingMaterial"
+        :done="true"
+        @viewed="() => {}"
       )
+
+    template(v-else)
+      .tab-pane(v-if="activeTab === 'current'")
+        .empty-state(v-if="!sequence.length")
+          .empty-state__icon
+            svg(width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round")
+              path(d="M4 19.5A2.5 2.5 0 016.5 17H20")
+              path(d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z")
+          p.empty-state__text Нет доступных шагов.
+
+        .all-complete(v-else-if="allComplete")
+          .all-complete__icon
+            svg(width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round")
+              path(d="M22 11.08V12a10 10 0 11-5.93-9.14")
+              polyline(points="22 4 12 14.01 9 11.01")
+          h2.all-complete__title Поздравляем!
+          p.all-complete__text Вы успешно прошли все шаги курса
+          p.all-complete__sub Все материалы и тесты завершены
+
+        transition(v-else name="step-replace" mode="out-in")
+          //- Материал
+          .material-step(
+            v-if="currentStep && currentStep.kind === 'material'"
+            :key="'mat-' + currentStep.index"
+          )
+            MaterialViewer(
+              v-if="currentStep.materialData"
+              :material="currentStep.materialData"
+              :done="currentStep.done"
+              @viewed="onMaterialViewed"
+            )
+            .material-loading(v-else) Материал не найден
+
+          //- Доработка
+          ActiveStepCard(
+            v-else-if="currentStep && currentStep.kind === 'test' && activeRemedial && testsById[activeRemedial.test_id]"
+            :key="'remedial-' + activeRemedial.test_id"
+            :step-index="currentStep.index"
+            :total-steps="totalSteps"
+            :title="testsById[activeRemedial.test_id].name"
+            :description="testsById[activeRemedial.test_id].text_body"
+            :image-url="testsById[activeRemedial.test_id].image_url_1"
+            kind="test"
+            :locked="false"
+            :done="activeRemedial.done"
+            :cta-label="activeRemedial.bestPercent != null ? 'Начать заново' : 'Начать'"
+            :cta-disabled="false"
+            @action="startTest(testsById[activeRemedial.test_id])"
+          )
+
+          //- Основной тест
+          ActiveStepCard(
+            v-else-if="currentStep && currentStep.kind === 'test' && testsById[currentStep.test_id]"
+            :key="stepKey"
+            :step-index="currentStep.index"
+            :total-steps="totalSteps"
+            :title="testsById[currentStep.test_id].name"
+            :description="testsById[currentStep.test_id].text_body"
+            :image-url="testsById[currentStep.test_id].image_url_1"
+            kind="test"
+            :locked="!currentStep.unlocked"
+            :done="currentStep.done"
+            :pass-threshold="currentStep.pass_threshold"
+            :cta-label="testButtonText(currentStep)"
+            :cta-disabled="!canStartStep(currentStep)"
+            @action="startTest(testsById[currentStep.test_id])"
+          )
+
+      .tab-pane(v-if="activeTab === 'history'")
+        AdaptiveHistory(
+          :sequence="sequence"
+          :tests-by-id="testsById"
+          @retake="onRetake"
+        )
 
   MaterialsLibrary(
     :materials="allMaterials"
@@ -89,22 +113,6 @@
     :unlocked-ids="unlockedMaterialIds"
     @open="openLibraryMaterial"
   )
-
-  el-dialog(
-    v-model="libraryDialog"
-    :title="libraryMaterial?.title || 'Материал'"
-    :width="globalStore.isMobile ? '96%' : '80%'"
-    align-center
-    destroy-on-close
-    class="material-dialog"
-  )
-    MaterialViewer(
-      v-if="libraryMaterial"
-      :material="libraryMaterial"
-      :done="true"
-      hide-title
-      @viewed="() => {}"
-    )
 </template>
 
 <script setup>
@@ -125,6 +133,7 @@ import {
   computeAdaptiveSequence,
   getViewedMaterialIds,
   markMaterialViewed,
+  getCourseResetCounter,
   isSequenceComplete,
 } from '@/utils/courseAdaptive'
 import { stepTransitionKey } from '@/utils/courseQueue'
@@ -159,8 +168,6 @@ const testsById = computed(() => {
   return map
 })
 
-// Адаптивные шаги могут ссылаться на test_id, отсутствующие в module_tests
-// (например, после копирования курса). Догружаем недостающие тесты.
 async function loadMissingTests() {
   const needed = new Set()
   for (const step of steps.value) {
@@ -189,7 +196,8 @@ watch(steps, loadMissingTests, { immediate: true })
 const sequence = computed(() => {
   void viewedTrigger.value
   const courseId = course.value?.id
-  const viewed = getViewedMaterialIds(courseId, loginInfo.userLogin)
+  const rc = getCourseResetCounter(course.value)
+  const viewed = getViewedMaterialIds(courseId, loginInfo.userLogin, rc)
   return computeAdaptiveSequence({
     steps: steps.value,
     courseId,
@@ -206,12 +214,10 @@ const progressPercent = computed(() =>
   totalSteps.value > 0 ? (totalCompleted.value / totalSteps.value) * 100 : 0
 )
 
-// Первый незавершённый разблокированный шаг (любого типа)
 const currentStep = computed(() => {
   if (!Array.isArray(sequence.value)) return null
   return sequence.value.find((s) => s.unlocked && !s.done) || null
 })
-
 
 const stepKey = computed(() => stepTransitionKey(currentStep.value))
 
@@ -223,16 +229,17 @@ const activeRemedial = computed(() => {
 
 function onMaterialViewed(localId) {
   const courseId = course.value?.id
-  markMaterialViewed(courseId, loginInfo.userLogin, localId)
+  const rc = getCourseResetCounter(course.value)
+  markMaterialViewed(courseId, loginInfo.userLogin, localId, rc)
   viewedTrigger.value += 1
 }
 
-// Все материалы курса (плоский список) — для нижней библиотеки.
 const allMaterials = computed(() => course.value?.body?.materials || [])
 
 const viewedMaterialIds = computed(() => {
   void viewedTrigger.value
-  return getViewedMaterialIds(course.value?.id, loginInfo.userLogin)
+  const rc = getCourseResetCounter(course.value)
+  return getViewedMaterialIds(course.value?.id, loginInfo.userLogin, rc)
 })
 
 const unlockedMaterialIds = computed(() =>
@@ -242,11 +249,9 @@ const unlockedMaterialIds = computed(() =>
     .filter(Boolean)
 )
 
-const libraryDialog = ref(false)
-const libraryMaterial = ref(null)
+const browsingMaterial = ref(null)
 function openLibraryMaterial(m) {
-  libraryMaterial.value = m
-  libraryDialog.value = true
+  browsingMaterial.value = m
 }
 
 function statusFor(testId) {
@@ -271,7 +276,6 @@ function canStartStep(item) {
   const label = testButtonText(item)
   return label === 'Начать' || label === 'Начать заново' || label === 'Начать тест'
 }
-
 
 function testLink(test) {
   const courseId = course.value?.id
@@ -324,23 +328,27 @@ onMounted(async () => { await loadResults() })
 .course-learning {
   width: 100%;
   min-height: 100%;
-  background: var(--background);
+  background: var(--surface);
   font-family: var(--font-ui);
 }
 
+/* ── Tabs ── */
 .course-tabs {
   display: flex;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
-  border-bottom: 1px solid var(--border);
   background: var(--card);
-  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  gap: 4px;
 }
 
 .course-tab {
   position: relative;
-  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 22px;
   border: none;
   background: transparent;
   font-family: var(--font-display);
@@ -349,18 +357,19 @@ onMounted(async () => { await loadResults() })
   color: var(--mute);
   cursor: pointer;
   transition: color var(--motion-fast);
-  min-height: 44px;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  min-height: 48px;
 
-  &:hover { color: var(--primary); background: rgba(37, 99, 235, 0.04); }
+  &:hover { color: var(--primary); }
 
   &--active {
     color: var(--primary);
     font-weight: 700;
-    &::after {
-      content: '';
+
+    .course-tab__indicator {
       position: absolute;
-      bottom: 0; left: 0; right: 0;
+      bottom: 0;
+      left: 22px;
+      right: 22px;
       height: 3px;
       background: var(--primary);
       border-radius: 2px 2px 0 0;
@@ -368,40 +377,83 @@ onMounted(async () => { await loadResults() })
   }
 }
 
-.course-tab-content { background: var(--background); }
+.course-tab__label {
+  position: relative;
+  z-index: 1;
+}
 
+.course-tab-content {
+  background: var(--surface);
+}
+
+/* ── Empty / Complete ── */
 .empty-state, .all-complete {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 56px 24px;
+  padding: 72px 24px;
   text-align: center;
   max-width: 1200px;
   margin: 0 auto;
 }
 
-.empty-state__icon, .all-complete__icon { font-size: 48px; margin-bottom: 12px; }
-.empty-state__text { margin: 0; font-size: var(--fs-lg); color: var(--mute); }
+.empty-state__icon {
+  color: var(--mute);
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.empty-state__text {
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--mute);
+}
 
 .all-complete {
-  background: linear-gradient(180deg, rgba(16,185,129,0.08), rgba(167,243,208,0.08));
+  background: linear-gradient(160deg, rgba(5,150,105,0.07) 0%, rgba(167,243,208,0.06) 100%);
   border-radius: var(--radius-lg);
-  margin: 24px auto;
-  max-width: 600px;
-  border: 1px solid rgba(16,185,129,0.15);
+  margin: 32px auto;
+  max-width: 560px;
+  border: 1px solid rgba(5,150,105,0.15);
 }
-.all-complete__title { margin: 0 0 12px; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-xxl); color: var(--success); }
-.all-complete__text  { margin: 0 0 8px; font-size: var(--fs-lg); color: var(--success); }
-.all-complete__sub   { margin: 0; font-size: var(--fs-md); color: var(--success); opacity: 0.85; }
 
-/* Материал */
+.all-complete__icon {
+  color: var(--success);
+  margin-bottom: 16px;
+}
+
+.all-complete__title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-xxl);
+  color: var(--success);
+  letter-spacing: -0.02em;
+}
+
+.all-complete__text {
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+  color: var(--success);
+  font-weight: 500;
+}
+
+.all-complete__sub {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--success);
+  opacity: 0.75;
+}
+
+/* ── Material ── */
 .material-step {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 28px 24px;
   animation: fadeIn var(--motion-normal) ease;
 }
+
 .material-loading {
   padding: 48px;
   text-align: center;
@@ -409,19 +461,81 @@ onMounted(async () => { await loadResults() })
   font-size: var(--fs-md);
 }
 
+/* ── Browse Bar ── */
+.browse-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  max-width: 100%;
+}
+
+.browse-bar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--color-primary-50);
+    border-color: var(--primary);
+  }
+}
+
+.browse-bar__sep {
+  color: var(--mute);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.browse-bar__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* ── Transitions ── */
 .step-replace-enter-active,
-.step-replace-leave-active { transition: opacity var(--motion-normal) ease, transform var(--motion-normal) ease; }
+.step-replace-leave-active {
+  transition: opacity var(--motion-normal) ease, transform var(--motion-normal) ease;
+}
+
 .step-replace-enter-from,
-.step-replace-leave-to { opacity: 0; transform: translateY(12px); }
+.step-replace-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 768px) {
   .course-tabs { padding: 0 12px; }
   .course-tab { padding: 12px 16px; font-size: 13px; }
+  .course-tab--active .course-tab__indicator { left: 16px; right: 16px; }
   .material-step { padding: 16px; }
+  .browse-bar { padding: 10px 12px; gap: 8px; }
+  .browse-bar__back { padding: 6px 10px 6px 8px; font-size: 12px; }
+  .browse-bar__title { font-size: 13px; }
 }
 </style>
