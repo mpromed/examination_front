@@ -32,7 +32,7 @@
     Divider
     RouterLink.mobile-menu__item(
       to="/UserResultsPage"
-      :class="{ 'mobile-menu__item--active': $route.path === '/UserResultsPage' }"
+      :class="{ 'mobile-menu__item--active': $route.path === '/UserResultsPage' || $route.path.startsWith('/CourseResults') }"
     )
       .mobile-menu__item-icon
         i.pi.pi-chart-bar
@@ -42,7 +42,7 @@
     RouterLink.mobile-menu__item(
       v-if="loginInfo.isReporter"
       :to="loginInfo.isReporter === 'division-reporter' ? '/ReporterResults' : '/GroupsResults'"
-      :class="{ 'mobile-menu__item--active': $route.path.includes('Results') && $route.path !== '/UserResultsPage' }"
+      :class="{ 'mobile-menu__item--active': ($route.path === '/GroupsResults' || $route.path === '/ReporterResults' || $route.path.startsWith('/DivisionResults') || $route.path.startsWith('/DivisionDetails') || $route.path.startsWith('/AdminDivisions')) }"
     )
       .mobile-menu__item-icon
         i.pi.pi-users

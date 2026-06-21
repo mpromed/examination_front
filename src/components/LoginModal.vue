@@ -101,10 +101,14 @@ const logining = () => {
       } else if (roles.includes('division-reporter')) {
         loginInfo.isReporter = 'division-reporter'
       } else {
-        loginInfo.isReporter = null
+        loginInfo.isReporter = false
       }
       localStorage.setItem('token', authData.data.data.token.auth_token)
-      localStorage.setItem('isReporter', loginInfo.isReporter)
+      if (loginInfo.isReporter) {
+        localStorage.setItem('isReporter', loginInfo.isReporter)
+      } else {
+        localStorage.removeItem('isReporter')
+      }
       setAuthorizationHeader(authData.data.data.token.auth_token)
       router.push('/')
       if (globalStore.isMobile) {

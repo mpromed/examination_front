@@ -19,35 +19,33 @@
       p.crp-loading__text Загрузка данных...
 
     template(v-else)
-      .crp-empty(v-if="!modulesWithSummary.length")
+      .crp-empty(v-if="!visibleModules.length")
         i.pi.pi-chart-bar.crp-empty__icon
         p.crp-empty__text Нет данных для отображения
 
-      Panel(
-        v-for="module in modulesWithSummary"
-        :key="module.id"
-        v-if="module.show_in_statistics"
-        :header="module.name"
-        toggleable
-        :collapsed="true"
-        class="module-panel"
-      )
-        template(#header)
-          .panel-header
-            .panel-header__icon
-              i.pi.pi-layers
-            .panel-header__info
-              span.panel-header__name {{ module.name }}
-              .panel-header__score(v-if="module.summary")
-                span.score-label Средний балл:
-                span.score-value(:class="scoreValueClass(module.summary)") {{ module.summary }}
-
-        ModuleResults(
-          :module_id="module.id"
-          :course="resultsCourse"
-          :isReporter="false"
-          :group_id="groups.id"
+      template(v-for="module in visibleModules" :key="module.id")
+        Panel(
+          :header="module.name"
+          toggleable
+          :collapsed="true"
+          class="module-panel"
         )
+          template(#header)
+            .panel-header
+              .panel-header__icon
+                i.pi.pi-layers
+              .panel-header__info
+                span.panel-header__name {{ module.name }}
+                .panel-header__score(v-if="module.summary")
+                  span.score-label Средний балл:
+                  span.score-value(:class="scoreValueClass(module.summary)") {{ module.summary }}
+
+          ModuleResults(
+            :module_id="module.id"
+            :course="resultsCourse"
+            :isReporter="false"
+            :group_id="groups.id"
+          )
 </template>
 
 <script setup>
@@ -68,6 +66,19 @@ const groups = ref(null)
 const modulesWithSummary = ref([])
 const baseResultsCourse = ref(globalStore.currentCourse?.course ?? null)
 const resultsCourse = ref(globalStore.currentCourse?.course ?? null)
+
+const visibleModules = computed(() =>
+  modulesWithSummary.value.filter((m) => m && m.show_in_statistics)
+)
+
+console.log('[CourseResults] setup', {
+  routePath: route.path,
+  routeParams: route.params,
+  currentCourseAtMount: !!globalStore.currentCourse,
+  currentCourseId: globalStore.currentCourseId,
+  isReporter: loginInfo.isReporter,
+  userLogin: loginInfo.userLogin,
+})
 
 function scoreValueClass(summary) {
   const num = parseFloat(summary)
@@ -113,24 +124,43 @@ const updateModulesWithSummary = () => {
 }
 
 const tryLoadFullCourseForResults = async () => {
+  const courseId = globalStore?.currentCourse?.course?.id
+  const groupId = globalStore?.group_id
+  const divisionId = globalStore?.divisionId
+  if (!courseId) return
+  if (!groupId) {
+    console.log('[CourseResults] tryLoadFullCourseForResults: skipping — no group_id (would 403)')
+    return
+  }
   try {
-    const courseId = globalStore?.currentCourse?.course?.id
-    if (!courseId) return
-    const res = await scenarious.getCourse(courseId)
+    const res = await scenarious.getCourse(courseId, groupId, divisionId)
     const fullCourse = res?.data?.data?.course
     if (fullCourse && Array.isArray(fullCourse.modules)) {
       baseResultsCourse.value = fullCourse
       syncFilteredResultsCourse()
       updateModulesWithSummary()
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[CourseResults] tryLoadFullCourseForResults:error', e?.response?.status)
+  }
 }
 
 const getGroup = async () => {
   try {
     const response = await statistics.getGroup()
-    groups.value = response.data.data.groups[0]
-  } catch (error) {}
+    const list = response?.data?.data?.groups
+    console.log('[CourseResults] getGroup:response', {
+      hasGroups: Array.isArray(list),
+      count: Array.isArray(list) ? list.length : 0,
+      first: Array.isArray(list) ? list[0] : null,
+    })
+    groups.value = Array.isArray(list) ? list[0] : null
+    if (!groups.value) {
+      console.warn('[CourseResults] getGroup: no group found for user — backend returned empty groups list')
+    }
+  } catch (error) {
+    console.error('[CourseResults] getGroup:error', error?.response?.status, error?.response?.data)
+  }
 }
 
 const getTotalSummary = async () => {
@@ -168,6 +198,12 @@ watch(() => globalStore.currentCourse?.course?.modules, () => {
 }, { deep: true })
 
 onMounted(() => {
+  console.log('[CourseResults] mounted', {
+    hasCurrentCourse: !!globalStore.currentCourse,
+    modulesCount: globalStore.currentCourse?.course?.modules?.length,
+    group_id_from_store: globalStore.group_id,
+    division_id_from_store: globalStore.divisionId,
+  })
   getTotalSummary()
   getGroup()
   const course = globalStore.currentCourse?.course

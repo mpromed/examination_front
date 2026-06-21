@@ -101,8 +101,10 @@ onBeforeMount(async () => {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
     loginInfo.userName = localStorage.getItem('name')
-    loginInfo.isReporter = localStorage.getItem('isReporter')
-    if (loginInfo.isReporter === 'false' || loginInfo.isReporter === null) {
+    const storedReporter = localStorage.getItem('isReporter')
+    if (storedReporter === 'group-reporter' || storedReporter === 'division-reporter') {
+      loginInfo.isReporter = storedReporter
+    } else {
       loginInfo.isReporter = false
     }
     setAuthorizationHeader(token)

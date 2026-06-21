@@ -29,7 +29,7 @@ aside.sidebar
     Divider
     RouterLink.sidebar-nav__item(
       to="/UserResultsPage"
-      :class="{ 'sidebar-nav__item--active': $route.path === '/UserResultsPage' }"
+      :class="{ 'sidebar-nav__item--active': $route.path === '/UserResultsPage' || $route.path.startsWith('/CourseResults') }"
     )
       .sidebar-nav__icon
         i.pi.pi-chart-bar
@@ -39,7 +39,7 @@ aside.sidebar
     RouterLink.sidebar-nav__item(
       v-if="loginInfo.isReporter"
       :to="loginInfo.isReporter === 'division-reporter' ? '/ReporterResults' : '/GroupsResults'"
-      :class="{ 'sidebar-nav__item--active': $route.path.includes('Results') && $route.path !== '/UserResultsPage' }"
+      :class="{ 'sidebar-nav__item--active': ($route.path === '/GroupsResults' || $route.path === '/ReporterResults' || $route.path.startsWith('/DivisionResults') || $route.path.startsWith('/DivisionDetails') || $route.path.startsWith('/DivisionCoursesDetails') || $route.path.startsWith('/DivisionUsersDetails') || $route.path.startsWith('/DivisionTestDetails') || $route.path.startsWith('/UserDetails') || $route.path.startsWith('/AdminDivisions')) }"
     )
       .sidebar-nav__icon
         i.pi.pi-users

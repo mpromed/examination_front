@@ -162,6 +162,16 @@ const getResults = async () => {
   }
 
   isLoadingResults.value = true
+  console.log('[UserResults] getResults:start', {
+    test_id: props.testInfo.id,
+    test_name: props.testInfo.name,
+    group_id: group_id.value,
+    course_id: globalStore.currentCourse?.course?.id,
+    has_group_id: !!group_id.value,
+  })
+  if (!group_id.value) {
+    console.warn('[UserResults] getResults: group_id missing — request would return aggregate data!')
+  }
   try {
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
 
