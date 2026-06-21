@@ -2,7 +2,10 @@
 .results-page
   .results-page__header
     .results-page__header-inner
-      Breadcrumb(:home="home" :model="breadcrumbItems")
+      .results-page__breadcrumb
+        i.pi.pi-home.results-page__breadcrumb-icon
+        span.results-page__breadcrumb-sep /
+        span.results-page__breadcrumb-item Мои результаты
       .results-page__title-row
         h1.results-page__title Результаты обучения
         RouterLink.results-page__back(v-if="globalStore.isMobile" to="/MobileMenu")
@@ -17,12 +20,11 @@
         :key="item.id"
         :to="{ name: 'CourseResults', params: { group_id: item.group_id }}"
         @click="globalStore.getCourse(item.id, item.group_id, item.division_id)"
-        v-if="item.title"
       )
         .course-card__icon
           i.pi.pi-graduation-cap
         .course-card__info
-          p.course-card__title {{ item.title }}
+          p.course-card__title {{ item.title || 'Курс #' + item.id }}
           p.course-card__meta Нажмите для просмотра результатов
         i.pi.pi-chevron-right.course-card__arrow
 </template>
@@ -31,13 +33,9 @@
 import { ref, onMounted } from 'vue'
 import statistics from '@/Services/statistics'
 import { useGlobalStore } from '@/stores/globalStore'
-import Breadcrumb from 'primevue/breadcrumb'
 
 const globalStore = useGlobalStore()
 const groups = ref()
-
-const home = { icon: 'pi pi-home', to: '/' }
-const breadcrumbItems = [{ label: 'Мои результаты' }]
 
 const getGroup = async () => {
   try {
@@ -69,6 +67,19 @@ onMounted(() => { getGroup() })
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
+
+.results-page__breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: var(--fluid-xs);
+  color: var(--mute);
+}
+
+.results-page__breadcrumb-icon { font-size: 12px; }
+.results-page__breadcrumb-sep { opacity: 0.5; }
+.results-page__breadcrumb-item { font-weight: 500; color: var(--primary); }
 
 .results-page__title-row {
   display: flex;
