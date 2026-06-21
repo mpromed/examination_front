@@ -2,43 +2,52 @@
 .course-results-page
   .course-results-page__header
     .crp-header-inner
-      Breadcrumb(:home="home" :model="breadcrumbItems")
+      .crp-breadcrumb
+        RouterLink.crp-breadcrumb__home(to="/UserResultsPage")
+          i.pi.pi-arrow-left
+        span.crp-breadcrumb__sep /
+        span.crp-breadcrumb__item Результаты курса
       .crp-title-row
-        h1.crp-title {{ globalStore.currentCourse.course.name }}
+        h1.crp-title {{ globalStore.currentCourse?.course?.name || '...' }}
         RouterLink.crp-back(v-if="globalStore.isMobile" to="/UserResultsPage")
           i.pi.pi-chevron-left
       p.crp-sub Результаты по модулям курса
 
   .course-results-page__body
-    .crp-empty(v-if="!modulesWithSummary.length")
-      i.pi.pi-chart-bar.crp-empty__icon
-      p.crp-empty__text Нет данных для отображения
+    .crp-loading(v-if="!groups")
+      i.pi.pi-spin.pi-spinner.crp-loading__icon
+      p.crp-loading__text Загрузка данных...
 
-    Panel(
-      v-for="module in modulesWithSummary"
-      :key="module.id"
-      v-if="module.show_in_statistics"
-      :header="module.name"
-      toggleable
-      :collapsed="true"
-      class="module-panel"
-    )
-      template(#header)
-        .panel-header
-          .panel-header__icon
-            i.pi.pi-layers
-          .panel-header__info
-            span.panel-header__name {{ module.name }}
-            .panel-header__score(v-if="module.summary")
-              span.score-label Средний балл:
-              span.score-value(:class="scoreValueClass(module.summary)") {{ module.summary }}
+    template(v-else)
+      .crp-empty(v-if="!modulesWithSummary.length")
+        i.pi.pi-chart-bar.crp-empty__icon
+        p.crp-empty__text Нет данных для отображения
 
-      ModuleResults(
-        :module_id="module.id"
-        :course="resultsCourse"
-        :isReporter="false"
-        :group_id="groups?.id"
+      Panel(
+        v-for="module in modulesWithSummary"
+        :key="module.id"
+        v-if="module.show_in_statistics"
+        :header="module.name"
+        toggleable
+        :collapsed="true"
+        class="module-panel"
       )
+        template(#header)
+          .panel-header
+            .panel-header__icon
+              i.pi.pi-layers
+            .panel-header__info
+              span.panel-header__name {{ module.name }}
+              .panel-header__score(v-if="module.summary")
+                span.score-label Средний балл:
+                span.score-value(:class="scoreValueClass(module.summary)") {{ module.summary }}
+
+        ModuleResults(
+          :module_id="module.id"
+          :course="resultsCourse"
+          :isReporter="false"
+          :group_id="groups.id"
+        )
 </template>
 
 <script setup>
@@ -50,7 +59,6 @@ import { useGlobalStore } from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
 import { resolveRandomizedTests, filterModuleTestsByPickedIds } from '@/utils/courseRandomization'
-import Breadcrumb from 'primevue/breadcrumb'
 import Panel from 'primevue/panel'
 
 const route = useRoute()
@@ -58,14 +66,8 @@ const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 const groups = ref(null)
 const modulesWithSummary = ref([])
-const baseResultsCourse = ref(globalStore.currentCourse.course)
-const resultsCourse = ref(globalStore.currentCourse.course)
-
-const home = { icon: 'pi pi-home', to: '/' }
-const breadcrumbItems = computed(() => [
-  { label: 'Результаты', to: '/UserResultsPage' },
-  { label: globalStore.currentCourse.course.name },
-])
+const baseResultsCourse = ref(globalStore.currentCourse?.course ?? null)
+const resultsCourse = ref(globalStore.currentCourse?.course ?? null)
 
 function scoreValueClass(summary) {
   const num = parseFloat(summary)
@@ -91,12 +93,13 @@ function buildResultsCourseFilteredByLocalStorage(course) {
 }
 
 function syncFilteredResultsCourse() {
-  const base = baseResultsCourse.value || globalStore.currentCourse.course
+  const base = baseResultsCourse.value || globalStore.currentCourse?.course
   resultsCourse.value = buildResultsCourseFilteredByLocalStorage(base)
 }
 
 const updateModulesWithSummary = () => {
-  const course = resultsCourse.value || globalStore.currentCourse.course
+  const course = resultsCourse.value || globalStore.currentCourse?.course
+  if (!course) return
   modulesWithSummary.value = (course.modules || [])
     .filter(module => module.show_in_statistics)
     .map(module => {
@@ -141,7 +144,7 @@ const getTotalSummary = async () => {
       }
       return acc
     }, {})
-    const base = baseResultsCourse.value || globalStore.currentCourse.course
+    const base = baseResultsCourse.value || globalStore.currentCourse?.course
     const filtered = buildResultsCourseFilteredByLocalStorage(base)
     const updatedModules = (filtered.modules || []).map(module => ({
       ...module,
@@ -155,8 +158,10 @@ const getTotalSummary = async () => {
   } catch (error) {}
 }
 
-watch(() => globalStore.currentCourse.course.modules, () => {
-  baseResultsCourse.value = globalStore.currentCourse.course
+watch(() => globalStore.currentCourse?.course?.modules, () => {
+  const course = globalStore.currentCourse?.course
+  if (!course) return
+  baseResultsCourse.value = course
   syncFilteredResultsCourse()
   updateModulesWithSummary()
   tryLoadFullCourseForResults()
@@ -165,9 +170,12 @@ watch(() => globalStore.currentCourse.course.modules, () => {
 onMounted(() => {
   getTotalSummary()
   getGroup()
-  baseResultsCourse.value = globalStore.currentCourse.course
-  syncFilteredResultsCourse()
-  updateModulesWithSummary()
+  const course = globalStore.currentCourse?.course
+  if (course) {
+    baseResultsCourse.value = course
+    syncFilteredResultsCourse()
+    updateModulesWithSummary()
+  }
   tryLoadFullCourseForResults()
 })
 </script>
@@ -192,6 +200,41 @@ onMounted(() => {
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
+
+.crp-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: var(--fluid-xs);
+  color: var(--mute);
+}
+
+.crp-breadcrumb__home {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  &:hover { opacity: 0.8; }
+}
+
+.crp-breadcrumb__sep { opacity: 0.4; }
+.crp-breadcrumb__item { font-weight: 500; }
+
+.crp-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(48px, 7vw, 96px) var(--gutter);
+  color: var(--mute);
+}
+
+.crp-loading__icon { font-size: 32px; margin-bottom: 14px; }
+.crp-loading__text { font-size: var(--fs-md); margin: 0; }
 
 .crp-title-row {
   display: flex;
