@@ -1,39 +1,29 @@
 <template lang="pug">
-  //- div {{props.testInfo}}
-main
-  div(class="test-table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="toggleShowTable" v-loading="props.detailedStats ? testStatus === false : false")
-      .table-title(v-show="props.detailedStats && !globalStore.isMobile && summary && testStatus != 0") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
-      .table-title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
-      .table-title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
-      .table-title(v-if="!props.detailedStats && testStatus === 2 && hasAggregateStats") 
-        | {{ props.testInfo.name }} Пройден. Верно: {{ correctAnswersCount }} ({{ summary }}) · Неверно: {{ wrongAnswersCount }}
-      .table-title(v-if="!props.detailedStats && testStatus === 2 && !hasAggregateStats") {{ props.testInfo.name }} Пройден
-      .table-info(v-show="props.detailedStats && globalStore.isMobile && summary && testStatus != 0")
-        .test-title {{ props.testInfo.name }}
-        .test-answers Верных ответов: {{ summary }}
-      el-button(type="primary" :icon="Minus" plain v-if="props.detailedStats && showTestTable == true")
-      el-button(type="primary" :icon="Plus" plain v-if="props.detailedStats && showTestTable == false")
-  div( class="content-block-transition")
+.user-results
+  button.user-results__row(type="button" :class="{ 'user-results__row--non-detailed': !props.detailedStats }" @click="toggleShowTable")
+    span.user-results__title(v-show="props.detailedStats && !globalStore.isMobile && summary && testStatus != 0") {{ props.testInfo.name }} Пройден. Процент верных ответов = {{ summary }}
+    span.user-results__title(v-if="testStatus === 0") {{ props.testInfo.name }} Не начат
+    span.user-results__title(v-if="testStatus === 1") {{ props.testInfo.name }} Не завершен
+    span.user-results__title(v-if="!props.detailedStats && testStatus === 2 && hasAggregateStats")
+      | {{ props.testInfo.name }} Пройден. Верно: {{ correctAnswersCount }} ({{ summary }}) · Неверно: {{ wrongAnswersCount }}
+    span.user-results__title(v-if="!props.detailedStats && testStatus === 2 && !hasAggregateStats") {{ props.testInfo.name }} Пройден
+    .user-results__info(v-show="props.detailedStats && globalStore.isMobile && summary && testStatus != 0")
+      span.user-results__info-title {{ props.testInfo.name }}
+      span.user-results__info-answers Верных ответов: {{ summary }}
+    i.pi.user-results__chevron(v-if="props.detailedStats" :class="showTestTable ? 'pi-chevron-up' : 'pi-chevron-down'")
 
-  //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 0") Тест не начат
-  //- div(class="warning_text" v-if="globalStore.testStatuses[props.scenarioId] == 1") Тест не пройден
-  el-table(
-    v-loading="singleResult === false"
-    :data="singleResult"
-    :default-sort="{ prop: 'id', order: 'ascending'}"
-    style="width: 100%; height: 100%"
-    border
-    class="table"
-    empty-text="Нет данных"
-    v-if="showTestTable && props.detailedStats"
-  )
-    //- el-table-column(prop="id" label="№" sortable width="65")
-    
-    el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
-    el-table-column(label="Ответ" sortable min-width="80")
-        template(#default="scope")
-          div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-    el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
+  .user-results__table(v-if="showTestTable && props.detailedStats")
+    DataTable(:value="singleResult" :loading="singleResult === false" sortField="id" :sortOrder="1" responsiveLayout="scroll")
+      template(#empty)
+        | Нет данных
+      Column(field="body.question_text" header="Содержание вопроса" sortable style="min-width: 70px")
+      Column(header="Ответ" sortable style="min-width: 80px")
+        template(#body="{ data }")
+          .user-results__answer {{ data.body.answersFormatted }}
+      Column(field="body.isRight" header="Результат" sortable style="min-width: 55px")
+        template(#body="{ data }")
+          Tag(:value="data.body.isRight" :severity="resultSeverity(data.body.isRight)")
+
   .literature-wrapper(v-if="showTestTable && props.detailedStats && literatureParameters")
     .content-title Ссылки на литературу:
     ol.content-list
@@ -43,11 +33,12 @@ main
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Tag from 'primevue/tag'
 import scenarious from '@/Services/scenarious'
 import { useGlobalStore } from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import statistics from '../Services/statistics'
-import { ElLoading } from 'element-plus'
 
 
 const props = defineProps({
@@ -92,7 +83,13 @@ const questionTitleFallbackMap = ref({})
 const hasRequestedResults = ref(false)
 const isLoadingResults = ref(false)
 const deferredLoadTimer = ref(null)
-// const testStatus = globalStore.currentCourse.statuses.test_status[props.testInfo.id]
+
+const resultSeverity = (value) => {
+  if (value === 'Верно') return 'success'
+  if (value === 'Неверно') return 'danger'
+  if (value === 'Подсказка') return 'warning'
+  return 'info'
+}
 
 const normalizeValue = (value) => (value === null || value === undefined ? '' : String(value))
 
@@ -128,12 +125,6 @@ const buildQuestionTitleFallbackMap = async () => {
     })
 
     questionTitleFallbackMap.value = map
-    console.log('[UserResults] fallback-map:built', {
-      testId: props.testInfo.id,
-      questionsCount: questions.length,
-      titlesCount: Object.keys(map).length,
-      mapSample: Object.entries(map).slice(0, 10)
-    })
   } catch (error) {
     console.error('[UserResults] fallback-map:error', error)
     questionTitleFallbackMap.value = {}
@@ -166,59 +157,24 @@ const resolveQuestionText = (item) => {
 
 const getResults = async () => {
   if (hasRequestedResults.value || isLoadingResults.value) {
-    console.log('[UserResults] getResults:skip', {
-      test_id: props.testInfo.id,
-      hasRequested: hasRequestedResults.value,
-      isLoading: isLoadingResults.value
-    })
     return
   }
 
   isLoadingResults.value = true
   try {
-    console.log('[UserResults] getResults:start', {
-      group_id: group_id.value,
-      course_id: globalStore?.currentCourse?.course?.id,
-      test_id: props?.testInfo?.id,
-      test_name: props?.testInfo?.name
-    })
     const response = await statistics.getUserStatistics(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id);
-    console.log('[UserResults] getUserStatistics:response-meta', {
-      status: response?.status,
-      hasData: !!response?.data?.data
-    })
 
     const data = response?.data?.data
-    console.log('[UserResults] getUserStatistics:data-shape', {
-      dataKeys: data ? Object.keys(data) : [],
-      reportIsArray: Array.isArray(data?.report),
-      reportLength: Array.isArray(data?.report) ? data.report.length : null,
-      testKeys: data?.Test ? Object.keys(data.Test) : []
-    })
 
-    // Если данных нет, корректно завершаем без ошибок
     if (!data) {
-      console.log('[UserResults] no-data:empty-state')
       singleResult.value = []
       summary.value = 0
       testStatus.value = 0
       return
     }
 
-    // summary.value = true
     if(Array.isArray(data.report)){
       const reportItems = data.report.filter((item) => item && typeof item === 'object')
-      console.log('[UserResults] report:sample-before-process', reportItems.slice(0, 5).map((item) => ({
-        id: item?.id,
-        internal_id: item?.internal_id,
-        question_id: item?.question_id,
-        question_internal_id: item?.question_internal_id,
-        seq_no: item?.seq_no,
-        question_seq_no: item?.question_seq_no,
-        question_text: item?.question_text,
-        body_questionText: item?.body?.questionText,
-        body_keys: item?.body ? Object.keys(item.body) : []
-      })))
       testStatus.value = 2
       const hintAnswersSet = new Set(
         reportItems
@@ -226,10 +182,6 @@ const getResults = async () => {
           .map(item => toAnswerKey(item?.body?.answers))
           .filter(Boolean)
       );
-      console.log('[UserResults] hints:dedupe-set', {
-        hintAnswersCount: hintAnswersSet.size,
-        hintAnswersSample: Array.from(hintAnswersSet).slice(0, 10)
-      })
 
       await buildQuestionTitleFallbackMap()
 
@@ -237,37 +189,15 @@ const getResults = async () => {
       const nextLiteratureParameters = testBody?.literatureParameters ?? null
       if(nextLiteratureParameters){
         literatureParameters.value = nextLiteratureParameters
-        console.log('[UserResults] literature:found', literatureParameters.value)
-         // literatureParameters.value = {
-        //           "literatureReferences": [
-        //               {
-        //                   "id": 1,
-        //                   "url": "https://www.google.com/maps",
-        //                   "text": "Пример литературы"
-        //               },
-        //               {
-        //                   "id": 2,
-        //                   "url": "https://www.google.com/maps",
-        //                   "text": "Пример литературы text text text text text text text text text text"
-        //               }
-        //           ],
-        //           "showLiteratureReferences": true
-        //       }
-
-        // console.log(response.data.data.Test.body)
       } else {
         literatureParameters.value = null
-        console.log('[UserResults] literature:not-found', {
-          hasTest: !!data?.Test,
-          testBodyType: testBody === null ? 'null' : typeof testBody
-        })
       }
-     
 
-      singleResult.value = Array.isArray(reportItems) 
+
+      singleResult.value = Array.isArray(reportItems)
         ? reportItems
-            .filter(item => 
-              item?.body?.isRight !== undefined && 
+            .filter(item =>
+              item?.body?.isRight !== undefined &&
               (!hintAnswersSet.has(toAnswerKey(item?.body?.answers)) || item?.body?.isHint)
             )
             .map(item => ({
@@ -275,34 +205,19 @@ const getResults = async () => {
                 ...(item.body || {}),
                 question_text: resolveQuestionText(item),
                 answers: item?.body?.answers,
-                isRight: item?.body?.isHint 
-                  ? 'Подсказка' 
+                isRight: item?.body?.isHint
+                  ? 'Подсказка'
                   : (item?.body?.isRight ? 'Верно' : 'Неверно'),
                 answersFormatted: formatAnswers(item?.body?.answers)
               }
             }))
         : [];
 
-      console.log('[UserResults] singleResult:after-process', {
-        rows: Array.isArray(singleResult.value) ? singleResult.value.length : null,
-        sample: Array.isArray(singleResult.value)
-          ? singleResult.value.slice(0, 10).map((item) => ({
-              question_text: item?.body?.question_text,
-              answers: item?.body?.answers,
-              isRight: item?.body?.isRight
-            }))
-          : singleResult.value
-      })
-
     } else {
       testStatus.value = 0
-      console.log('[UserResults] report:not-array', data.report)
     }
     calculateAccuracy()
     hasRequestedResults.value = true
-    // console.log(props.detailedStats)
-    // console.log(testStatus)
-    // console.log(showTestTable)
   } catch (error) {
     console.error('[UserResults] getResults:error', error)
     singleResult.value = []
@@ -333,14 +248,11 @@ const getSummary = async () => {
       }
       summary.value = ((summaryStats.right_answers / (summaryStats.right_answers + summaryStats.wrong_answers)).toFixed(4) * 100) + "%";
       emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
-      // singleResult.value = {
-      //   status: testStatus.value,
-      // }
     } else {
       testStatus.value = 0;
     }
   } catch (error) {
-    
+
   }
 }
 
@@ -349,7 +261,6 @@ const toggleShowTable = () => {
     return
   }
   if(!showTestTable.value && !hasRequestedResults.value){
-    console.log('[UserResults] toggle:force-load-on-open', { test_id: props.testInfo.id })
     getResults()
   }
   showTestTable.value = !showTestTable.value
@@ -358,7 +269,7 @@ const toggleShowTable = () => {
 const calculateAccuracy = () => {
   if(Array.isArray(singleResult.value)){
     const countedQuestions = singleResult.value.filter(result => result.body.isRight !== "Подсказка")
-  
+
     if (countedQuestions.length > 0) {
       const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
       const totalQuestions = countedQuestions.length;
@@ -395,23 +306,13 @@ const formatAnswers = (answers) => {
   return '-';
 };
 
-// getSummary()
 onMounted(() => {
   if (props.preloadPriority < 6) {
-    console.log('[UserResults] preload:immediate', {
-      test_id: props.testInfo.id,
-      preloadPriority: props.preloadPriority
-    })
     getResults()
     return
   }
 
-  console.log('[UserResults] preload:deferred', {
-    test_id: props.testInfo.id,
-    preloadPriority: props.preloadPriority
-  })
   deferredLoadTimer.value = setTimeout(() => {
-    console.log('[UserResults] preload:deferred-run', { test_id: props.testInfo.id })
     getResults()
   }, 1500)
 })
@@ -424,70 +325,100 @@ onUnmounted(() => {
 })
 </script>
 
-<style lang="scss">
-.table-header{
-  margin-top: 3vh;
-  background: #fdfdfd;
-  border: 2px solid #ebeef5;
-}
-.test-table-header{
+<style scoped lang="scss">
+.user-results {
   display: flex;
-  justify-content: space-between;
-  padding: 2vh;
-  margin-top: 3vh;
-  background: #fdfdfd;
-  border: 2px solid #ebeef5;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.table{
-  font-family: 'Inter', sans-serif;
-}
-.warning_text{
-  font-family: 'Inter', sans-serif;
+.user-results__row {
+  width: 100%;
   display: flex;
-  justify-content: center;
-  padding: 2vh;
-  border: 1px solid #ebeef5;
-  color: #334155;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--motion-fast);
+
+  &:hover { border-color: var(--primary-light); }
+
+  &--non-detailed {
+    cursor: default;
+    &:hover { border-color: var(--border); }
+  }
 }
 
-.literature-wrapper{
-  background-color: #fff;
-  padding-left: 15px;
-  padding-bottom: 5px;
+.user-results__title {
+  font-size: var(--fs-md);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.user-results__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-results__info-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.user-results__info-answers {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.user-results__chevron {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.user-results__answer {
+  white-space: pre-line;
+}
+
+.literature-wrapper {
+  background-color: var(--surface);
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .content-title {
-  font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 400;
-    margin-bottom: 4px;
-    padding-top: 14px;
-  }
-  
-  .content-list {
-    padding-left: 20px;
-  }
-  
-  .content-text {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 400;
-    line-height: 22px;
-    letter-spacing: 0em;
-    text-align: left;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    word-wrap: break-word;
-  }
-  
-  .content-text a {
-    text-decoration: none;
-    color: inherit;
-  }
-  
-  .content-text a:hover {
-    text-decoration: underline;
-    cursor: pointer;
-  }
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.content-list {
+  padding-left: 20px;
+  margin: 0;
+}
+
+.content-text {
+  font-size: var(--fs-md);
+  color: var(--text);
+  line-height: 1.4;
+  padding: 2px 0;
+  word-wrap: break-word;
+}
+
+.content-text a {
+  text-decoration: none;
+  color: var(--primary);
+
+  &:hover { text-decoration: underline; }
+}
 </style>

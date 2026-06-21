@@ -1,12 +1,10 @@
 <template lang="pug">
-.materials-library(v-if="materials.length")
+.materials-library(v-if="visibleMaterials.length")
   .materials-library__title Материалы курса
   .materials-library__list
     button.material-card(
-      v-for="m in materials"
+      v-for="m in visibleMaterials"
       :key="m.local_id"
-      :class="{ 'material-card--locked': !isUnlocked(m) }"
-      :disabled="!isUnlocked(m)"
       @click="$emit('open', m)"
     )
       .material-card__icon(:class="`material-card__icon--${m.kind}`")
@@ -17,8 +15,7 @@
         .material-card__title {{ m.title || 'Без названия' }}
         .material-card__meta
           span.material-card__kind {{ kindLabel(m.kind) }}
-          span.material-card__status(v-if="!isUnlocked(m)") · Откроется позже
-          span.material-card__status.material-card__status--done(v-else-if="viewedSet.has(m.local_id)") · Просмотрено
+          span.material-card__status.material-card__status--done(v-if="viewedSet.has(m.local_id)") · Просмотрено
 </template>
 
 <script setup>
@@ -36,22 +33,15 @@ defineEmits(['open'])
 const viewedSet = computed(() => new Set((props.viewedIds || []).map(String)))
 const unlockedSet = computed(() => {
   if (Array.isArray(props.unlockedIds)) return new Set(props.unlockedIds.map(String))
-  return null
+  return new Set()
 })
 
-function isUnlocked(m) {
-  const id = String(m.local_id)
-  if (viewedSet.value.has(id)) return true
-  if (unlockedSet.value && unlockedSet.value.has(id)) return true
-  // Последовательная разблокировка по порядку materials:
-  // материал доступен, если все предыдущие просмотрены.
-  const idx = props.materials.findIndex((x) => String(x.local_id) === id)
-  if (idx <= 0) return idx === 0
-  for (let i = 0; i < idx; i += 1) {
-    if (!viewedSet.value.has(String(props.materials[i].local_id))) return false
-  }
-  return true
-}
+const visibleMaterials = computed(() =>
+  props.materials.filter((m) => {
+    const id = String(m.local_id)
+    return viewedSet.value.has(id) || unlockedSet.value.has(id)
+  })
+)
 
 function kindLabel(kind) {
   if (kind === 'video') return 'Видео'
@@ -62,11 +52,10 @@ function kindLabel(kind) {
 
 <style scoped lang="scss">
 .materials-library {
-  max-width: 1200px;
-  margin: 16px auto 24px;
-  padding: 16px 24px;
-  background: var(--card);
-  border-top: 1px solid var(--border);
+  width: 100%;
+  max-width: var(--content-w);
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 24px) var(--gutter) clamp(20px, 3vw, 32px);
 }
 
 .materials-library__title {
@@ -105,10 +94,6 @@ function kindLabel(kind) {
     box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
   }
 
-  &--locked {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
 }
 
 .material-card__icon {

@@ -1,43 +1,64 @@
 <template lang="pug">
-.content-wrapper
-    .section-title  Результаты
-    //- .subtitle Курсы
-    el-breadcrumb(:separator-icon="ArrowRight")
-        el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}" 
-                            v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.currentDivisionName }}
+.admin-page
+  AdminPageHeader(title="Результаты пользователя" :items="breadcrumbItems")
 
-        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}" 
-                            v-if="route.params.group_id == 16") СМП Дзержинск
-        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}" 
-                            v-if="route.params.group_id == 15") СМП НН. Подстанция 1
-        el-breadcrumb-item(:to="{ name: 'DivisionResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name }}" 
-                            v-if="route.params.group_id == 14") СМП НН. Подстанция 1
-
-
-        el-breadcrumb-item {{route.query.login}}
-    div(v-for="course in globalStore.allCourses")
-        .course-wrapper 
-            .module-title {{ course.name }}
-            UserCourseResults(:group_id="route.params.group_id" :course_id="course.id" :login="route.query.login")
-       
+  .admin-page__course(v-for="course in globalStore.allCourses" :key="course.id")
+    h3.admin-page__course-title {{ course.name }}
+    UserCourseResults(:group_id="route.params.group_id" :course_id="course.id" :login="route.query.login")
 </template>
 <script setup>
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
-import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
-import { RouterLink, useRouter, useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import UserCourseResults from '@/components/Admin/UserCourseResults.vue'
-import {useGlobalStore} from '@/stores/globalStore'
-import statistics from '@/Services/statistics'
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
+import { useGlobalStore } from '@/stores/globalStore'
 
-const route = useRoute();
-const router = useRouter()
+const route = useRoute()
 const globalStore = useGlobalStore()
+
+const divisionLabel = computed(() => {
+  if (route.params.group_id == 16) return 'СМП Дзержинск'
+  if (route.params.group_id == 15) return 'СМП НН. Подстанция 1'
+  if (route.params.group_id == 14) return 'СМП НН. Подстанция 1'
+  return globalStore.currentDivisionName
+})
+
+const breadcrumbItems = computed(() => {
+  const items = [{ label: 'Общие результаты', route: { path: '/ReporterResults' } }]
+  if (divisionLabel.value && globalStore.companyName !== 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область') {
+    items.push({
+      label: divisionLabel.value,
+      route: { name: 'DivisionResults', params: { group_id: route.params.group_id }, query: { group_name: route.query.group_name } },
+    })
+  }
+  items.push({ label: route.query.login })
+  return items
+})
 </script>
-<style scoped>
-.course-wrapper {
-    background: rgb(248, 248, 248);
-    padding: 2vh;
-    margin-top: 4vh;
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.admin-page__course {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-top: 18px;
+}
+
+.admin-page__course-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  color: var(--text);
+}
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
 }
 </style>

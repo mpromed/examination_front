@@ -1,25 +1,26 @@
 <template lang="pug">
-.content-wrapper
-    div(class="content-block-transition" v-if="totalUsersData")
-            div(v-for="(user, userIndex) in totalUsersData[0].users")
-                RouterLink(class="user-header" :to="{ name: 'AdminUsersResults', params: {group_id: route.params.group_id, division_id: props.division_id}, query: { login: user.name, division_name: props.division_name }}")
-                    el-text(class="user-title") {{ userIndex + 1 }}.&nbsp;&nbsp;{{ user.name }}
-                    el-text(class="table-answers" v-if="user.accuracy") Средний % верных ответов: {{ user.accuracy }}
-                    el-text(class="table-answers" v-if="!user.accuracy") Нет данных
+.division-users(v-if="totalUsersData")
+  RouterLink.division-users__item(
+    v-for="(user, userIndex) in totalUsersData[0].users"
+    :key="user.name"
+    :to="{ name: 'AdminUsersResults', params: {group_id: route.params.group_id, division_id: props.division_id}, query: { login: user.name, division_name: props.division_name }}"
+  )
+    span.division-users__index {{ userIndex + 1 }}
+    span.division-users__name {{ user.name }}
+    span.division-users__stat(v-if="user.accuracy") Средний % верных ответов: {{ user.accuracy }}
+    span.division-users__stat.division-users__stat--empty(v-else) Нет данных
+    i.pi.pi-chevron-right.division-users__chevron
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, onBeforeMount } from 'vue'
+import { useRoute } from 'vue-router'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
-import {useGlobalStore} from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { useGlobalStore } from '@/stores/globalStore'
 
 const globalStore = useGlobalStore()
 const route = useRoute()
-const router = useRouter()
-const groups = ref()
 const groupCourses = ref(false)
 const totalUsersData = ref(false)
 const showUsers = ref(false)
@@ -104,71 +105,63 @@ onBeforeMount(() => {
 })
 </script>
 
-<style lang="scss" >
-.subtitle{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 5vh;
-}
-.table-answers{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.7vw !important;
-    margin-top: 0.5vh;
-    
-}
-.table-header{
-    display: flex;
-    justify-content: space-between;
-    margin-top: 4vh;
-    padding: 2vh;
-    border: 1px solid #E2E8F0;
-    background: rgb(248, 248, 248);
+<style scoped lang="scss">
+.division-users {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.course-header{
-    display: flex;
-    justify-content: space-between;
-    padding: 2vh;
-    border: 1px solid #E2E8F0;
-    background: rgb(248, 248, 248);
-}
-.course-header:hover{
-    background: rgb(214, 214, 214);
-}
-.user-header{
-    cursor: pointer;
-    display: flex;
-    justify-content: start;
-    padding: 2vh;
-    border: 1px solid #E2E8F0;
-    background: rgb(248, 248, 248);
-}
-.user-header:hover{
-    background: rgb(214, 214, 214);
-}
-.user-title{
-    min-width: 11vw;
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
-    
+.division-users__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+
+  &:hover {
+    border-color: var(--primary-light);
+    box-shadow: var(--shadow-sm);
+  }
 }
 
-.test_title{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155 !important;
-    font-size: 16px !important;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
+.division-users__index {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary-50);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.division-users__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+  min-width: 160px;
+}
+
+.division-users__stat {
+  font-size: 13px;
+  color: var(--success);
+  font-weight: 500;
+
+  &--empty { color: var(--mute); }
+}
+
+.division-users__chevron {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
 }
 </style>

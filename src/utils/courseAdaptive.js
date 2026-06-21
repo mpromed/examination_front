@@ -37,14 +37,32 @@ function bestPercentByTestId(results, courseId) {
   return best
 }
 
-function viewedKey(courseId, userLogin) {
+function viewedKey(courseId, userLogin, resetCounter) {
   const user = userLogin && String(userLogin).trim() ? String(userLogin).trim() : 'guest'
-  return `courseAdaptive:viewed:${courseId}:${user}`
+  const rc = Number(resetCounter) || 0
+  return `courseAdaptive:viewed:${courseId}:${user}:r${rc}`
 }
 
-export function getViewedMaterialIds(courseId, userLogin) {
+/** Удаляет orphan-ключи прошлых reset_counter версий, чтобы localStorage не разрастался. */
+function pruneOldKeys(prefix, currentKey) {
   try {
-    const raw = localStorage.getItem(viewedKey(courseId, userLogin))
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(prefix) && k !== currentKey) {
+        localStorage.removeItem(k)
+      }
+    }
+  } catch { /* private mode */ }
+}
+
+export function getCourseResetCounter(course) {
+  const rc = course?.body?.reset_counter
+  return Number(rc) || 0
+}
+
+export function getViewedMaterialIds(courseId, userLogin, resetCounter) {
+  try {
+    const raw = localStorage.getItem(viewedKey(courseId, userLogin, resetCounter))
     const arr = JSON.parse(raw || '[]')
     return Array.isArray(arr) ? arr.map(String).filter(Boolean) : []
   } catch {
@@ -52,11 +70,14 @@ export function getViewedMaterialIds(courseId, userLogin) {
   }
 }
 
-export function markMaterialViewed(courseId, userLogin, localId) {
-  const ids = new Set(getViewedMaterialIds(courseId, userLogin))
+export function markMaterialViewed(courseId, userLogin, localId, resetCounter) {
+  const key = viewedKey(courseId, userLogin, resetCounter)
+  const ids = new Set(getViewedMaterialIds(courseId, userLogin, resetCounter))
   ids.add(String(localId))
   try {
-    localStorage.setItem(viewedKey(courseId, userLogin), JSON.stringify([...ids]))
+    localStorage.setItem(key, JSON.stringify([...ids]))
+    const user = userLogin && String(userLogin).trim() ? String(userLogin).trim() : 'guest'
+    pruneOldKeys(`courseAdaptive:viewed:${courseId}:${user}:r`, key)
   } catch { /* quota / private mode */ }
 }
 
@@ -105,11 +126,16 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       Array.isArray(step.remedial_test_ids) &&
       step.remedial_test_ids.length
     ) {
-      remedialItems = step.remedial_test_ids.map((rid) => ({
-        test_id: rid,
-        bestPercent: best[rid] != null ? best[rid] : null,
-        done: best[rid] != null,
-      }))
+      remedialItems = step.remedial_test_ids.map((rid) => {
+        const rPct = best[rid] != null ? best[rid] : null
+        const threshold = Number(step.pass_threshold)
+        return {
+          test_id: rid,
+          bestPercent: rPct,
+          pass_threshold: step.pass_threshold,
+          done: rPct != null && !isNaN(threshold) && rPct >= threshold,
+        }
+      })
     }
 
     // Для материалов прикладываем inline-данные, чтобы не делать API-запрос

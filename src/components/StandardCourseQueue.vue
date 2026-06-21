@@ -9,13 +9,14 @@
     :compact="globalStore.isMobile"
   )
 
-  .course-tabs
-    button.course-tab(
-      v-for="tab in tabs"
-      :key="tab.id"
-      :class="{ 'course-tab--active': activeTab === tab.id }"
-      @click="activeTab = tab.id"
-    ) {{ tab.label }}
+  .course-tabbar
+    .course-tabs
+      button.course-tab(
+        v-for="tab in tabs"
+        :key="tab.id"
+        :class="{ 'course-tab--active': activeTab === tab.id }"
+        @click="activeTab = tab.id"
+      ) {{ tab.label }}
 
   .course-tab-content
     .tab-pane(v-if="activeTab === 'current'")
@@ -74,12 +75,11 @@
     @open="openLibraryMaterial"
   )
 
-  el-dialog(
-    v-model="libraryDialog"
-    :title="libraryMaterial?.title || 'Материал'"
-    :width="globalStore.isMobile ? '96%' : '80%'"
-    align-center
-    destroy-on-close
+  Dialog(
+    v-model:visible="libraryDialog"
+    :header="libraryMaterial?.title || 'Материал'"
+    modal
+    :style="{ width: globalStore.isMobile ? '96vw' : '80vw' }"
     class="material-dialog"
   )
     MaterialViewer(
@@ -93,6 +93,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import Dialog from 'primevue/dialog'
 import CourseLearningHeader from '@/components/CourseLearningHeader.vue'
 import ActiveStepCard from '@/components/ActiveStepCard.vue'
 import AdaptiveHistory from '@/components/AdaptiveHistory.vue'
@@ -108,6 +109,7 @@ import {
   isStandardSequenceComplete,
   getViewedStandardMaterials,
   markStandardMaterialViewed,
+  getCourseResetCounter,
 } from '@/utils/standardCourseSequence'
 import { getCurrentStep, stepTransitionKey } from '@/utils/courseQueue'
 import { isUniformScenarioButtonsForUserLogin } from '@/utils/courseRandomization'
@@ -144,7 +146,8 @@ const sequence = computed(() => {
   void viewedTrigger.value
   const c = course.value
   if (!c) return []
-  const viewed = getViewedStandardMaterials(c.id, loginInfo.userLogin)
+  const rc = getCourseResetCounter(c)
+  const viewed = getViewedStandardMaterials(c.id, loginInfo.userLogin, rc)
   return computeStandardSequence({
     course: c,
     testStatuses: globalStore.currentCourse?.statuses?.test_status || {},
@@ -185,7 +188,8 @@ const currentStepAsMaterial = computed(() => {
 function onMaterialViewed(localId) {
   const c = course.value
   if (!c) return
-  markStandardMaterialViewed(c.id, loginInfo.userLogin, localId)
+  const rc = getCourseResetCounter(c)
+  markStandardMaterialViewed(c.id, loginInfo.userLogin, localId, rc)
   viewedTrigger.value += 1
 }
 
@@ -196,7 +200,8 @@ const viewedMaterialIds = computed(() => {
   void viewedTrigger.value
   const c = course.value
   if (!c) return []
-  return [...getViewedStandardMaterials(c.id, loginInfo.userLogin)]
+  const rc = getCourseResetCounter(c)
+  return [...getViewedStandardMaterials(c.id, loginInfo.userLogin, rc)]
 })
 
 // Материалы, разблокированные текущей последовательностью (done или unlocked).
@@ -277,36 +282,41 @@ onMounted(loadResults)
 .course-learning {
   width: 100%;
   min-height: 100%;
-  background: var(--background);
+  background: var(--canvas);
+}
+
+.course-tabbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
 }
 
 .course-tabs {
   display: flex;
   gap: 0;
-  max-width: 1200px;
+  width: 100%;
+  max-width: var(--content-w);
   margin: 0 auto;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--card);
+  padding: 0 var(--gutter);
 }
 
 .course-tab {
   position: relative;
-  padding: 14px 20px;
+  padding: 15px 22px;
   border: none;
   background: transparent;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: var(--fs-md);
+  font-size: var(--fluid-md);
   color: var(--mute);
   cursor: pointer;
   transition: color var(--motion-fast);
-  min-height: 44px;
+  min-height: 46px;
 
   &:hover { color: var(--primary); }
 
   &--active {
     color: var(--primary);
+    font-weight: 700;
 
     &::after {
       content: '';
@@ -314,23 +324,23 @@ onMounted(loadResults)
       bottom: 0;
       left: 0;
       right: 0;
-      height: 2px;
+      height: 3px;
       background: var(--primary);
-      border-radius: 2px 2px 0 0;
+      border-radius: 3px 3px 0 0;
     }
   }
 }
 
-.course-tab-content { background: var(--background); }
+.course-tab-content { background: transparent; }
 
 .empty-state, .all-complete {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 56px 24px;
+  padding: clamp(48px, 7vw, 96px) var(--gutter);
   text-align: center;
-  max-width: 1200px;
+  max-width: var(--content-w);
   margin: 0 auto;
 }
 
@@ -343,9 +353,11 @@ onMounted(loadResults)
 }
 
 .all-complete {
-  background: linear-gradient(180deg, rgba(16,185,129,0.06), rgba(167,243,208,0.06));
-  border-radius: var(--radius-md);
-  margin: 24px auto;
+  background: linear-gradient(160deg, rgba(5,150,105,0.07), rgba(167,243,208,0.06));
+  border: 1px solid rgba(5,150,105,0.15);
+  border-radius: var(--radius-lg);
+  margin: var(--section-y) auto;
+  max-width: 560px;
 }
 
 .all-complete__title {
@@ -364,9 +376,9 @@ onMounted(loadResults)
 
 /* Материал */
 .material-step {
-  max-width: 1200px;
+  max-width: var(--content-w);
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--section-y) var(--gutter);
   animation: fadeIn var(--motion-normal) ease;
 }
 

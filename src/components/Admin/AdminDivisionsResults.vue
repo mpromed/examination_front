@@ -1,230 +1,159 @@
 <template lang="pug">
-    el-table(class="divisions-table" v-if="resultsData" :data="resultsData.divisions_report" style="width: 100%" @row-click="goToDivisionResults")
-      el-table-column(label="Подразделение" prop="division_id" :label-class-name="'center-label'")
-        template(#default="{ row }")
-          .table-value
-            | {{ getDivisionName(row) }}
-  
-      el-table-column(v-for="course in courseList" :label="course.name" :key="course.id" :label-class-name="'center-label'")
-        el-table-column(label="Процент завершения" :label-class-name="'center-label'")
-          template(#default="{ row }")
-            .table-value
-              | {{ getCompletionPercentage(row, course.id) }}%
-  
-        el-table-column(label="Процент успешных ответов" :label-class-name="'center-label'")
-          template(#default="{ row }")
-            .table-value
-              | {{ getSuccessRate(row, course.id) }}%
-  .chart-wrapper
-    //- Chart(type="bar" :data="chartData1" :options="chartOptions" width="100" height="28" class="bar-chart")
-    Chart(type="bar" :data="chartData" :options="chartOptions" width="80" height="40" class="bar-chart")
+.divisions-results(v-if="resultsData")
+  DataTable.divisions-results__table(:value="resultsData.divisions_report" @row-click="(e) => goToDivisionResults(e.data)" responsiveLayout="scroll")
+    ColumnGroup(type="header")
+      Row
+        Column(header="Подразделение" :rowspan="2")
+        template(v-for="course in courseList" :key="'head-' + course.id")
+          Column(:header="course.name" :colspan="2")
+      Row
+        template(v-for="course in courseList" :key="'subhead-' + course.id")
+          Column(header="Завершение")
+          Column(header="Успешность")
 
+    Column(field="division_id")
+      template(#body="{ data }")
+        span.divisions-results__value {{ getDivisionName(data) }}
+    template(v-for="course in courseList" :key="'cols-' + course.id")
+      Column
+        template(#body="{ data }")
+          span.divisions-results__value {{ getCompletionPercentage(data, course.id) }}%
+      Column
+        template(#body="{ data }")
+          span.divisions-results__value {{ getSuccessRate(data, course.id) }}%
+
+  .divisions-results__chart
+    Chart(type="bar" :data="chartData" :options="chartOptions" class="divisions-results__bar-chart")
 </template>
 
 <script setup>
-import { defineProps, computed } from 'vue';
-import Chart from 'primevue/chart';
-import ChartDataLabels from 'chartjs-plugin-datalabels';
-import { Chart as ChartJS, registerables } from 'chart.js';
-
-// Регистрируем все модули Chart.js и сам плагин
-ChartJS.register(...registerables, ChartDataLabels);
-
-
+import { computed } from 'vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import ColumnGroup from 'primevue/columngroup'
+import Row from 'primevue/row'
+import Chart from 'primevue/chart'
+import ChartDataLabels from 'chartjs-plugin-datalabels'
+import { Chart as ChartJS, registerables } from 'chart.js'
 import { useRouter } from 'vue-router'
-import {useGlobalStore} from '@/stores/globalStore'
+import { useGlobalStore } from '@/stores/globalStore'
+
+ChartJS.register(...registerables, ChartDataLabels)
 
 const globalStore = useGlobalStore()
-
-const props = defineProps({
-  resultsData: Object,
-});
+const props = defineProps({ resultsData: Object })
 const router = useRouter()
 
+const courseList = computed(() => Object.values(props.resultsData.courses))
+const divisionsList = computed(() => Object.values(props.resultsData.divisions))
 
 const chartData = computed(() => {
-  const labels = [];
-  const completionData = [];
-  const successRateData = [];
+  const labels = []
+  const completionData = []
+  const successRateData = []
 
-  // Проверяем, есть ли данные для графика
   if (props.resultsData && props.resultsData.courses && props.resultsData.divisions_report) {
     globalStore.divisionsReport = props.resultsData.divisions_report
-    // console.log(props.resultsData.divisions_report)
-    // Получаем список курсов
-    const courses = Object.values(props.resultsData.courses);
-    
-    // Заполняем метки для графика
-    courses.forEach(course => {
-      labels.push(course.name);
-      completionData.push(0); // Инициализируем данные для процента завершения
-      successRateData.push(0); // Инициализируем данные для процента успешных ответов
-    });
 
-    // Обрабатываем каждое подразделение
-    const divisionCount = props.resultsData.divisions_report.length; // Количество подразделений
-    props.resultsData.divisions_report.forEach(division => {
-      courses.forEach((course, index) => {
-        const completionPercentage = getCompletionPercentage(division, course.id);
-        const successRate = getSuccessRate(division, course.id);
-        
-        // Суммируем данные по всем подразделениям для каждого курса
-        completionData[index] += parseFloat(completionPercentage);
-        successRateData[index] += parseFloat(successRate);
-      });
-    });
+    courseList.value.forEach((course) => {
+      labels.push(course.name)
+      completionData.push(0)
+      successRateData.push(0)
+    })
 
-    // Делим на количество подразделений для получения среднего значения
+    const divisionCount = props.resultsData.divisions_report.length
+    props.resultsData.divisions_report.forEach((division) => {
+      courseList.value.forEach((course, index) => {
+        completionData[index] += parseFloat(getCompletionPercentage(division, course.id))
+        successRateData[index] += parseFloat(getSuccessRate(division, course.id))
+      })
+    })
+
     completionData.forEach((value, index) => {
-      completionData[index] = (value / divisionCount).toFixed(1); // Средний процент завершения
-    });
-
+      completionData[index] = (value / divisionCount).toFixed(1)
+    })
     successRateData.forEach((value, index) => {
-      successRateData[index] = (value / divisionCount).toFixed(1); // Средний процент успешных ответов
-    });
+      successRateData[index] = (value / divisionCount).toFixed(1)
+    })
   }
 
   return {
-    labels: labels,
+    labels,
     datasets: [
-      {
-        label: 'Средний процент завершения',
-        backgroundColor: '#D8838E',
-        borderColor: '#1988E5',
-        data: completionData
-      },
-      {
-        label: 'Средний процент успешных ответов',
-        backgroundColor: '#7FA6D6',
-        borderColor: '#799342',
-        data: successRateData
-      }
-    ]
-  };
-});
+      { label: 'Средний процент завершения', backgroundColor: '#0E7490', data: completionData },
+      { label: 'Средний процент успешных ответов', backgroundColor: '#059669', data: successRateData },
+    ],
+  }
+})
 
 const chartOptions = {
   plugins: {
     datalabels: {
-      display: true,  // Обязательно включаем отображение
-      color: 'white',  // Цвет текста
-      anchor: 'center',   // Привязываем текст к верхнему краю (можно "center")
-      align: 'center', // Центрируем текст по вертикали внутри бара
-      font: {
-        weight: 'bold',
-        size: 16,  // Размер шрифта
-      },
-
-      formatter: (value) => `${value}%` // Форматируем текст с %
-    }
+      display: true,
+      color: 'white',
+      anchor: 'center',
+      align: 'center',
+      font: { weight: 'bold', size: 14 },
+      formatter: (value) => `${value}%`,
+    },
   },
-  scales: {
-    y: {
-      beginAtZero: true,
-      max: 100,
-      ticks: {
-        stepSize: 25
-      }
-    }
-  }
-};
-
-
-
-
-// Получаем список курсов
-const courseList = computed(() => Object.values(props.resultsData.courses));
-const divisionsList = computed(() => Object.values(props.resultsData.divisions));
+  scales: { y: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } } },
+}
 
 const goToDivisionResults = (division) => {
   globalStore.currentDivisionCourses = courseList.value
-  let name = divisionsList.value.find(m => m.id == division.division_id)?.name
+  const name = divisionsList.value.find((m) => m.id == division.division_id)?.name
   globalStore.currentDivisionName = name
   globalStore.currentDivisionId = division.division_id
-    router.push({ name: 'DivisionDetails', params: { division_id: division.division_id, division_name: name } })
+  router.push({ name: 'DivisionDetails', params: { division_id: division.division_id, division_name: name } })
 }
 
-// const goToDivisionResults = (row) => {
-//   console.log(row)
-// }
+const getDivisionName = (row) => divisionsList.value.find((m) => m.id == row.division_id)?.name
 
-const getDivisionName = (row) => {
-    return divisionsList.value.find(m => m.id == row.division_id)?.name
-}
-
-// Функция для получения процента завершения
 const getCompletionPercentage = (division, courseId) => {
-    const course = division.courses.find(c => c.course_id === courseId);
+  const course = division.courses.find((c) => c.course_id === courseId)
+  if (!course) return 0
+  return ((course.completed_tests_users_quantity / (course.course_tests_quantity * division.division_users_quantity)) * 100).toFixed(1)
+}
 
-
-    if (!course) return 0;
-
-    return ((course.completed_tests_users_quantity / (course.course_tests_quantity * division.division_users_quantity)) * 100).toFixed(1);
-};
-
-// Функция для получения процента успешных ответов
 const getSuccessRate = (division, courseId) => {
-    const course = division.courses.find(c => c.course_id === courseId);
-    if (!course || course.completed_tests_users_quantity === 0) return 0;
-
-    return ((course.right_answers / (course.right_answers + course.wrong_answers)) * 100).toFixed(1);
-};
-
+  const course = division.courses.find((c) => c.course_id === courseId)
+  if (!course || course.completed_tests_users_quantity === 0) return 0
+  return ((course.right_answers / (course.right_answers + course.wrong_answers)) * 100).toFixed(1)
+}
 </script>
 
-<style>
-.el-table {
-    width: 100%;
-    font: 16px sans-serif;
-}
-.divisions-table{
-    margin-top: 4%;
-    margin-bottom: 4.5%;
-}
-.table-value{
-  justify-content: center !important;
-  text-align: center !important;
-}
-.bar-chart{
-  margin-right: auto;
-  margin-left: auto;
-  width: 80%;
-}
-.center-label {
-  text-align: center !important; 
-}
-.chart-wrapper {
+<style scoped lang="scss">
+.divisions-results {
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  height: 30vh;
-  margin-left: auto;
-  margin-right: auto;
+  flex-direction: column;
+  gap: 24px;
 }
-.nav-buttons{
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 30px;
-  margin-top: 4vh;
-  margin-bottom: 6vh;
-  width: 580px;
-  display: flex;
-  justify-content: space-between;
+
+.divisions-results__table {
+  :deep(.p-datatable-tbody > tr) {
+    cursor: pointer;
+    transition: background var(--motion-fast);
+    &:hover { background: var(--color-primary-50); }
+  }
 }
-.nav-btn{
-  width: 260px;
+
+.divisions-results__value {
+  display: block;
+  text-align: center;
+  color: var(--text);
 }
-.el-table__row{
-  cursor: pointer;
+
+.divisions-results__chart {
+  height: 320px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
-/* .clickable-division{
-  padding: 0;
-  margin: 0;
-  height: 1.8rem;
-  cursor: pointer;
+
+.divisions-results__bar-chart {
+  height: 100%;
+  width: 100%;
 }
-.clickable-division :hover{
-  color: aqua !important;
-  background-color: black;
-} */
 </style>

@@ -1,49 +1,71 @@
 <template lang="pug">
-    main(v-loading="!testsData")
-        el-breadcrumb(:separator-icon="ArrowRight" class="breadcrumbs")
-            el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-            el-breadcrumb-item(:to="{ name: 'DivisionDetails', params: { division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }") {{globalStore.currentDivisionName }}
-            el-breadcrumb-item(:to="{ name: 'DivisionCoursesDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }") {{globalStore.currentCourseName }}
+.admin-page(v-loading="!testsData")
+  AdminPageHeader(
+    :title="pageTitle"
+    subtitle="В этом отчете показан результат выбранного пользователя во всех кейсах курса. Чтобы посмотреть подробности по каждому кейсу, кликните по его названию или стрелке справа"
+    :items="breadcrumbItems"
+  )
 
-        .section-title Результат пользователя в курсе "{{globalStore.currentCourseName}}"   
-        .section-subtitle В этом отчете показан результат выбранного пользователя во всех кейсах курса. Чтобы посмотреть подробности по каждому кейсу, кликните по его названию или стрелке справа
-        RouterLink(:to="{ name: 'DivisionUsersDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }")
-            el-button(class="back-btn" plain ) Назад к списку пользователей
-        
-        .test-stats-wrapper
-            div(class="test-header")
-                .test-title Кейсы курса
-            div(v-for="test in testsData" :key="test.id" class="content-block-transition")
-                .test-table-header.small(:class="{ 'non-detailed': !test.need_track_stats }" @click="toggleTestTable(test)")
-                    .left-title-group
-                        .table-title-small {{ test.name + ' ' + getSummary(test)}}
-                    el-button(type="primary" class="table-btn-small" :icon="showTestTable[test.test_id] ? ArrowUpBold : ArrowDownBold" plain v-if="test.need_track_stats && test.total_sessions_count > 0")
-                div(v-if="test.need_track_stats && showTestTable[test.test_id]" )
-                    el-table(:data="test.table" class="user-table" border v-loading="!test.table")
-                        template(#empty)
-                            div Нет данных
-                        el-table-column(prop="body.question_text" label="Содержание вопроса" sortable min-width="70")
-                        el-table-column(label="Ответ" sortable min-width="80")
-                            template(#default="scope")
-                                div(:style="{ whiteSpace: 'pre-line' }") {{ scope.row.body.answersFormatted }}
-                        el-table-column(prop="body.isRight" label="Результат" sortable min-width="55")
-    </template>
-    
-    <script setup>
-    import { ref, onMounted } from 'vue';
-    import { ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue';
-    import statistics from '@/Services/statistics';
-    import { useLoginInfo } from '@/stores/logInfo'
-    import { useGlobalStore } from '@/stores/globalStore';
-    import { useRoute } from 'vue-router';
-    
-    const loginInfo = useLoginInfo()
-    const globalStore = useGlobalStore();
-    const route = useRoute();
-    
-    const testsData = ref(null);
-    const showTestTable = ref({});
-    
+  RouterLink.admin-page__back(:to="{ name: 'DivisionUsersDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } }")
+    i.pi.pi-arrow-left
+    | Назад к списку пользователей
+
+  .admin-page__section
+    span.admin-page__section-title Кейсы курса
+
+    .admin-page__list
+      div(v-for="test in testsData" :key="test.id")
+        button.admin-test-details__row(type="button" :class="{ 'admin-test-details__row--static': !test.need_track_stats || test.total_sessions_count === 0 }" @click="toggleTestTable(test)")
+          span.admin-test-details__user {{ test.name }}
+          span.admin-test-details__summary {{ getSummary(test) }}
+          i.pi.admin-test-details__chevron(v-if="test.need_track_stats && test.total_sessions_count > 0" :class="showTestTable[test.test_id] ? 'pi-chevron-up' : 'pi-chevron-down'")
+
+        .admin-test-details__table(v-if="test.need_track_stats && showTestTable[test.test_id]")
+          DataTable(:value="test.table" responsiveLayout="scroll")
+            template(#empty)
+              | Нет данных
+            Column(field="body.question_text" header="Содержание вопроса" sortable style="min-width: 200px")
+            Column(header="Ответ" style="min-width: 150px")
+              template(#body="{ data }")
+                .admin-test-details__answer {{ data.body.answersFormatted }}
+            Column(field="body.isRight" header="Результат" sortable style="min-width: 80px")
+              template(#body="{ data }")
+                Tag(:value="data.body.isRight" :severity="resultSeverity(data.body.isRight)")
+</template>
+
+<script setup>
+import { computed, ref, onMounted } from 'vue';
+import statistics from '@/Services/statistics';
+import { useLoginInfo } from '@/stores/logInfo'
+import { useGlobalStore } from '@/stores/globalStore';
+import { useRoute } from 'vue-router';
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Tag from 'primevue/tag'
+
+const loginInfo = useLoginInfo()
+const globalStore = useGlobalStore();
+const route = useRoute();
+
+const testsData = ref(null);
+const showTestTable = ref({});
+
+const pageTitle = computed(() => `Результат пользователя в курсе "${globalStore.currentCourseName}"`)
+
+const breadcrumbItems = computed(() => [
+  { label: 'Общие результаты', route: { path: '/ReporterResults' } },
+  { label: globalStore.currentDivisionName, route: { name: 'DivisionDetails', params: { division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } } },
+  { label: globalStore.currentCourseName, route: { name: 'DivisionCoursesDetails', params: { course_id: globalStore.currentCourseId, division_id: globalStore.currentDivisionId, division_name: globalStore.currentDivisionName } } },
+])
+
+const resultSeverity = (value) => {
+  if (value === 'Верно') return 'success'
+  if (value === 'Неверно') return 'danger'
+  if (value === 'Подсказка') return 'warning'
+  return 'info'
+}
+
 const normalizeBool = (value, fallback = false) => {
     if (typeof value === 'boolean') return value
     if (typeof value === 'string') {
@@ -79,10 +101,10 @@ const fetchTests = async () => {
             );
         }
 
-        
-        
-        const testDetails = response.data.data.tests; // Данные для имени тестов
-        const reportTests = response.data.data.report.tests; // Данные для отчетов тестов
+
+
+        const testDetails = response.data.data.tests;
+        const reportTests = response.data.data.report.tests;
 
         const emptyReport = {
             right_answers: 0,
@@ -101,25 +123,22 @@ const fetchTests = async () => {
                     false,
                 )
                 return {
-                    ...reportTest, // Данные из report.tests (если есть)
+                    ...reportTest,
                     right_answers: rightAnswers,
                     wrong_answers: wrongAnswers,
                     need_track_stats: needTrackStats,
                     name: test.name || 'Без названия',
-                    test_id: test.id, // Чтобы идентификатор всегда был
-                    table: null, // Или можно взять из reportTest, если нужно
+                    test_id: test.id,
+                    table: null,
                 };
             });
 
-            // Разделяем тесты на две группы
             const withData = tests.filter(test => test.total_sessions_count > 0);
             const withoutData = tests.filter(test => test.total_sessions_count === 0);
 
-            // Сортируем обе группы по name
             withData.sort((a, b) => a.name.localeCompare(b.name));
             withoutData.sort((a, b) => a.name.localeCompare(b.name));
 
-            // Объединяем обратно
             testsData.value = [...withData, ...withoutData];
         }
     } catch (error) {
@@ -128,7 +147,7 @@ const fetchTests = async () => {
 };
 
 
-    
+
 const toggleTestTable = async (test) => {
         if (!test.need_track_stats || test.total_sessions_count === 0) {
             return;
@@ -155,7 +174,7 @@ const toggleTestTable = async (test) => {
                         'by_users'
                     );
                 }
-                
+
                 const hintAnswersSet = new Set(
                     response.data.data.filter(item => item.body && item.body.isHint)
                         .map(item => item.body.answers.toString())
@@ -171,16 +190,16 @@ const toggleTestTable = async (test) => {
                         isRight: item.body.isHint ? 'Подсказка' : (item.body.isRight ? 'Верно' : 'Неверно'),
                         answersFormatted: formatAnswers(item.body.answers)
                     }
-                    }; 
+                    };
                 })
             } catch (error) {
-                console.error(`Ошибка при загрузке данных теста ${testId}:`, error);
+                console.error(`Ошибка при загрузке данных теста ${test.test_id}:`, error);
                 test.table = []
             }
         }
         showTestTable.value[test.test_id] = !showTestTable.value[test.test_id];
     };
-    
+
     const formatAnswers = (answers) => {
     if (answers && answers.length > 0) {
         return answers.map(answer => `- ${answer}`).join(`\n`);
@@ -211,38 +230,102 @@ const toggleTestTable = async (test) => {
         const percent = Math.round((right / total) * 100)
         return `Средний % успешных ответов: ${percent}%`
     }
-    
+
     onMounted(() => {
         fetchTests();
     });
-    </script>
-    
-    <style>
-    main{
-        width: 90% !important;
-        margin-left: auto;
-        margin-right: auto;
-    }
+</script>
 
-    .breadcrumbs {
-        margin-bottom: 4vh;
-    }
-    .test-container {
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
 
-        padding: 15px;
-        border: 1px solid #ebeef5;
-        background: #fdfdfd;
-        margin-bottom: 25px;
-        cursor: pointer;
-    }
-    .test-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .content-block-transition {
-        margin-top: 10px;
-    }
-    </style>
-    
-    
+.admin-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px 14px;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--primary);
+  background: var(--color-primary-50);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: background var(--motion-fast);
+
+  &:hover { background: var(--color-primary-100); }
+}
+
+.admin-page__section {
+  margin-top: 20px;
+}
+
+.admin-page__section-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.admin-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.admin-test-details__row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--motion-fast);
+
+  &:hover { border-color: var(--primary-light); }
+
+  &--static {
+    cursor: default;
+    &:hover { border-color: var(--border); }
+  }
+}
+
+.admin-test-details__user {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.admin-test-details__summary {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.admin-test-details__chevron {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.admin-test-details__table {
+  margin-top: 8px;
+}
+
+.admin-test-details__answer {
+  white-space: pre-line;
+}
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
+}
+</style>

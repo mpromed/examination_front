@@ -1,18 +1,20 @@
 <template lang="pug">
-  main(v-loading="usersData == false && showUsers")
-
-      div(class="table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="handleHeaderClick" v-if="usersData != false")
-          .table-title(v-if="usersData.length === 0") {{ props.testInfo.name }}
-          .table-title(v-if="props.showStats && props.detailedStats") {{ props.name + ' ' + testStatus + ' ' + successRate }}
-          .table-title(v-if="props.showStats && !props.detailedStats && hasAggregateStats") {{ props.name }} {{ testStatus }}. Верно: {{ totalRightAnswers }} ({{ successRate }}) · Неверно: {{ totalWrongAnswers }}
-          .table-title(v-if="props.showStats && !props.detailedStats && !hasAggregateStats") {{ props.name }} {{ testStatus }}
-          .table-title(v-if="!props.showStats") {{ props.name }} Тест без статистики
- 
-      div(class="table-header" :class="{ 'non-detailed': !props.detailedStats }" @click="handleHeaderClick" v-if="usersData == false")
-        .table-title(v-if="props.showStats && props.detailedStats") {{ props.name + ' ' + testStatus }}
-        .table-title(v-if="props.showStats && !props.detailedStats") {{ props.name }} {{ testStatus }}
-        .table-title(v-if="!props.showStats") {{ props.name }} Тест без статистики
-  </template>
+.test-results-row(
+  :class="{ 'test-results-row--clickable': props.detailedStats }"
+  @click="handleHeaderClick"
+)
+  template(v-if="usersData != false")
+    span.test-results-row__title(v-if="usersData.length === 0") {{ props.testInfo.name }}
+    span.test-results-row__title(v-if="props.showStats && props.detailedStats") {{ props.name }} {{ testStatus }} {{ successRate }}
+    span.test-results-row__title(v-if="props.showStats && !props.detailedStats && hasAggregateStats") {{ props.name }} {{ testStatus }}. Верно: {{ totalRightAnswers }} ({{ successRate }}) · Неверно: {{ totalWrongAnswers }}
+    span.test-results-row__title(v-if="props.showStats && !props.detailedStats && !hasAggregateStats") {{ props.name }} {{ testStatus }}
+    span.test-results-row__title(v-if="!props.showStats") {{ props.name }} Тест без статистики
+  template(v-else)
+    span.test-results-row__title(v-if="props.showStats && props.detailedStats") {{ props.name }} {{ testStatus }}
+    span.test-results-row__title(v-if="props.showStats && !props.detailedStats") {{ props.name }} {{ testStatus }}
+    span.test-results-row__title(v-if="!props.showStats") {{ props.name }} Тест без статистики
+  i.pi.pi-chevron-right.test-results-row__chevron(v-if="props.detailedStats")
+</template>
   
   <script setup>
   import { ref, onMounted } from 'vue'
@@ -127,77 +129,31 @@ const handleHeaderClick = () => {
   </script>
 
 <style scoped lang="scss">
-
-/* .table-title{
-    text-decoration: none !important;
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
-    color: #334155;
-    font-size: 14px;
-    padding: 0.05% 1%;
-}
-.table-header {
-    cursor: pointer !important;
-    display: flex;
-    justify-content: space-between;
-    margin-top: 2%;
-    padding: 8px;
-    background: #fdfdfd;
-    border: 2px solid #ebeef5;
-    transition: background 0.3s ease, box-shadow 0.3s ease;
-}
-
-.table-header:hover {
-    background: #f5f5f5;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    border-color: #dcdfe6;
-} */
-
-
-.table{
-    font-family: 'Inter', sans-serif;
-}
-.warning_text{
-    font-family: 'Inter', sans-serif;
-    display: flex;
-    justify-content: center;
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    color: #334155;
-}
-
-
-
-.user-container{
-  padding: 2vh;
-  border: 1px solid #ebeef5;
-  background: rgb(248, 248, 248);
+.test-results-row {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+
+  &--clickable {
+    cursor: pointer;
+    transition: border-color var(--motion-fast);
+    &:hover { border-color: var(--primary-light); }
+  }
 }
-.user_info{
-  font-family: 'Inter', sans-serif;
-  font-weight: 700;
-  color: #334155 !important;
-  font-size: 16px !important;
-  margin-left: 0.5vw;
-  margin-top: 0.5vh;
-  min-width: 10vw;
+
+.test-results-row__title {
+  font-size: var(--fs-md);
+  color: var(--text);
+  font-weight: 500;
 }
-.user_accuracy{
-  // justify-self: start;
-  min-width: 9vw !important;
-}
-.user_total_accuracy{
-  min-width: 35vw;
-}
-.user_index{
-  min-width: 3vw;
-}
-.table-btn{
-  display: flex;
-  // margin-left: 2vw;
-}
-.table{
-  font-family: "Inter", sans-serif !important;
+
+.test-results-row__chevron {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
 }
 </style>

@@ -1,163 +1,202 @@
 <template lang="pug">
-div.wrapper
+div.app-root
+  //- Логин — поверх всего
   LoginModal(v-if="!loginInfo.isAuth")
-  el-container(v-if="showDisplay()")
-    el-header(class="header" v-if="!globalStore.scenarioIsOpen")
-      TopHeader(@click="closeScenarioDisplay")
-    CompanyInfo(v-if="!globalStore.scenarioIsOpen && loginInfo.isAuth && !globalStore.isMobile")
-    el-container
-      LeftMenu(@click="closeScenarioDisplay" v-if="!globalStore.scenarioIsOpen && !globalStore.isMobile")
-      el-main
-        el-button(v-if="globalStore.scenarioIsOpen" class="close-button" :icon="Close" @click="closeScenarioDisplay" circle)
-            
-        iframe(v-if="globalStore.scenarioIsOpen" ref="iframeRef" :src="globalStore.scenarioLink" class="scenario_display")
 
-        Router-view(v-if="!globalStore.scenarioIsOpen")
-  
+  //- Сценарий открыт — на весь экран
+  .scenario-overlay(v-if="globalStore.scenarioIsOpen")
+    button.scenario-close-btn(@click="closeScenarioDisplay")
+      i.pi.pi-times
+    iframe(ref="iframeRef" :src="globalStore.scenarioLink" class="scenario-frame")
+
+  //- Основной shell
+  .app-shell(v-if="showDisplay()" v-show="!globalStore.scenarioIsOpen")
+    //- Боковое меню
+    LeftMenu(v-if="!globalStore.isMobile")
+
+    //- Правая часть
+    .app-content
+      TopHeader
+      CompanyInfo(v-if="!globalStore.isMobile")
+      main.app-main
+        RouterView
 </template>
 
 <script setup>
-import { RouterView, useRouter } from 'vue-router'
+import { RouterView } from 'vue-router'
 import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
-import { useIframeStore } from '@/stores/iframeStore'
-import { onMounted, onBeforeMount, ref, watch } from 'vue'
+import { onBeforeMount, ref, watch } from 'vue'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
-import { ElMessage, ElMessageBox} from 'element-plus'
-import { Close } from '@element-plus/icons-vue'
+import { ElMessageBox } from 'element-plus'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
-const iframeStore = useIframeStore()
-const router = useRouter()
-
 const iframeRef = ref(null)
 
 const closeScenarioDisplay = () => {
-
   if (globalStore.scenarioIsOpen) {
-    ElMessageBox.confirm(
-      'Закрыть сценарий ?',
-      'Предупреждение',
-      {
-        confirmButtonText: 'Да',
-        cancelButtonText: 'Нет',
-        type: 'warning',
-      }
-    )
+    ElMessageBox.confirm('Закрыть сценарий?', 'Предупреждение', {
+      confirmButtonText: 'Да',
+      cancelButtonText: 'Нет',
+      type: 'warning',
+    })
       .then(() => {
         globalStore.currentCourse = null
         globalStore.closeScenario()
       })
-      .catch((error) => {
-        console.error(error)
-      })
+      .catch(() => {})
   }
 }
 
-watch(
-  () => iframeRef.value,
-  (newVal) => {
-    if (newVal) {
-      iframeRef.value.onload = function () {
-        const win = iframeRef.value?.contentWindow
-        if (!win) return
-        const sendToken = () => {
-          const token = localStorage.getItem('token')
-          if (!token) return
-          win.postMessage({ type: 'token', token }, '*')
-        }
-        // Первый postMessage может прийти до того, как во фрейме повесится listener (MainGame onBeforeMount).
-        // Первый postMessage — сразу; второй через 400ms как страховка,
-        // если scenarios_front не успел повесить listener.
-        // Последующие retry не нужны: scenarios_front сам запрашивает токен
-        // через burstRequestScenarioPlayerTokenFromParent при необходимости.
-        sendToken()
-        setTimeout(sendToken, 400)
-      }
+const PTLOG = '[Platform→Scenario]'
+
+function getScenarioFrameWin() {
+  return iframeRef.value?.contentWindow
+    || document.querySelector('iframe.scenario-frame')?.contentWindow
+    || null
+}
+
+function sendTokenToScenario(reason) {
+  const win = getScenarioFrameWin()
+  const token = localStorage.getItem('token')
+  if (!win || !token) return
+  win.postMessage({ type: 'token', token }, '*')
+}
+
+watch(() => iframeRef.value, (newVal) => {
+  if (newVal) {
+    newVal.onload = function () {
+      sendTokenToScenario('onload')
+      setTimeout(() => sendTokenToScenario('onload+400ms'), 400)
     }
+    sendTokenToScenario('iframeRef:immediate')
   }
-)
+}, { flush: 'post' })
+
+let _tokenRetryInterval = null
+watch(() => globalStore.scenarioIsOpen, (isOpen) => {
+  if (_tokenRetryInterval) { clearInterval(_tokenRetryInterval); _tokenRetryInterval = null }
+  if (isOpen) {
+    let attempts = 0
+    sendTokenToScenario('scenarioOpen:attempt_0')
+    _tokenRetryInterval = setInterval(() => {
+      attempts++
+      sendTokenToScenario(`retry:attempt_${attempts}`)
+      if (attempts >= 20) { clearInterval(_tokenRetryInterval); _tokenRetryInterval = null }
+    }, 600)
+  }
+})
 
 onBeforeMount(async () => {
   const checkMobile = () => { globalStore.isMobile = window.innerWidth <= 768 }
   checkMobile()
   window.addEventListener('resize', checkMobile)
   const token = localStorage.getItem('token')
-  // console.log(token)
   if (token) {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
     loginInfo.userName = localStorage.getItem('name')
     loginInfo.isReporter = localStorage.getItem('isReporter')
-    if(loginInfo.isReporter == "false" || null){
+    if (loginInfo.isReporter === 'false' || loginInfo.isReporter === null) {
       loginInfo.isReporter = false
-    } 
+    }
     setAuthorizationHeader(token)
   }
-
-  //Прослушка сообщений для того чтобы закрыть фрейм
-  window.addEventListener("message", (event) => {
-      if (event.data === "closeFrame") {
-        globalStore.currentCourse = null
-        globalStore.closeScenario()
-      }
-    })  
+  window.addEventListener('message', (event) => {
+    if (event.data === 'closeFrame') {
+      globalStore.currentCourse = null
+      globalStore.closeScenario()
+    }
+    if (event.data?.type === 'SCENARIO_PLAYER_READY') {
+      sendTokenToScenario('SCENARIO_PLAYER_READY')
+    }
+    if (event.data?.type === 'AUTOPLAY_COMPLETE') {
+      if (globalStore.scenarioIsOpen) globalStore.closeScenario()
+    }
   })
+})
 
-  const showDisplay = () => {
-  return globalStore.isMobile || loginInfo.isAuth;
-};
+const showDisplay = () => globalStore.isMobile || loginInfo.isAuth
 </script>
 
 <style lang="scss">
 @import "@/styles/tokens.css";
 
-.header {
-  background: var(--card);
-  height: 68px !important;
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
-  padding: 0 !important;
+*, *::before, *::after { box-sizing: border-box; }
+
+.app-root {
+  width: 100%;
+  min-height: 100vh;
+  font-family: var(--font-ui);
 }
 
+/* ─── Main shell: sidebar + content ─── */
+.app-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--canvas);
+}
+
+.app-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--canvas);
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+/* ─── Scenario overlay ─── */
+.scenario-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+}
+
+.scenario-frame {
+  width: 100%;
+  height: 100vh;
+  border: none;
+  display: block;
+}
+
+.scenario-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #DC2626;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+
+  &:hover { background: #B91C1C; }
+}
+
+/* ─── Element Plus overrides (minimal) ─── */
 .el-message-box {
   font-family: var(--font-ui);
   border-radius: var(--radius-md);
-}
-
-.scenario_display {
-  width: 100vw;
-  height: calc(100vh - 4px);
-}
-
-iframe {
-  border: none;
-}
-
-.close-button {
-  position: absolute;
-  z-index: 2;
-  top: 25px;
-  right: 25px;
-  background-color: var(--danger) !important;
-}
-
-.close-button .el-icon {
-  color: white;
-  font-size: 20px;
-}
-
-.el-text {
-  color: var(--text);
-  font-family: var(--font-ui);
-}
-
-.el-main {
-  padding: 0px !important;
 }
 </style>

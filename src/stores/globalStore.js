@@ -129,10 +129,18 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const closeScenario = () => {
     scenarioIsOpen.value = false
-    const course = allCourses.value.find(item => item.id === currentCourseId.value)
-    getCourse(course.id, course.group_id, course.division_id).finally(() => {
-      EventBus.emit('close-scenario');
-    });
+    try {
+      const course = allCourses.value?.find(item => item.id === currentCourseId.value)
+      if (course) {
+        getCourse(course.id, course.group_id, course.division_id).finally(() => {
+          EventBus.emit('close-scenario')
+        })
+      } else {
+        EventBus.emit('close-scenario')
+      }
+    } catch {
+      EventBus.emit('close-scenario')
+    }
   }
     
 

@@ -1,45 +1,39 @@
 <template lang="pug">
-.content-wrapper
-    .section-title  Обратная связь
-        //- .subtitle Тесты
-        el-breadcrumb(:separator-icon="ArrowRight" v-if="route.query.isSingleGroup")
-        el-breadcrumb(:separator-icon="ArrowRight" v-if="!route.query.isSingleGroup")
-            el-breadcrumb-item(:to="{ path: '/FeedbackGroups' }") Выбор группы
-            el-breadcrumb-item {{ route.query.division_name }}
-    div(v-for="item in usersFeedbacks")
-        .test-table-header(@click="toggleFeedback(item.user_login)")
-          .feedback-info
-            .user-login {{ item.user_login }}
-            .feedback-amount {{ item.feedback.length }}
-          el-button(type="primary" :icon="Minus" plain v-if="item.showResults")
-          el-button(type="primary" :icon="Plus" plain v-if="!item.showResults")
-        div(v-show="item.showResults === true" class="content-block-transition")
-                el-table(
-                :data="item.feedback"
-                :default-sort="{ prop: 'index', order: 'ascending'}"
-                style="width: 100%; height: 100%"
-                border
-                class="table"
-                v-loading="!item.feedback"
-                )
-                    el-table-column(prop="date" label="Дата" sortable min-width="17" align="center" )
-                    el-table-column(prop="courseTestTitles" label="Курс, Сценарий" sortable min-width="45")
-                    el-table-column(prop="feedbackRating" label="Оценка" sortable min-width="15" align="center" )
-                    el-table-column(prop="feedbackText" label="Информация" sortable min-width="90")
+.admin-page
+  AdminPageHeader(title="Обратная связь" :items="breadcrumbItems")
+
+  .admin-page__user(v-for="item in usersFeedbacks" :key="item.user_login")
+    button.admin-page__user-header(type="button" @click="toggleFeedback(item.user_login)")
+      span.admin-page__user-login {{ item.user_login }}
+      Tag(:value="String(item.feedback.length)" severity="info" rounded)
+      i.pi(:class="item.showResults ? 'pi-chevron-up' : 'pi-chevron-down'")
+
+    DataTable(v-show="item.showResults" :value="item.feedback" sortField="date" :sortOrder="1" responsiveLayout="scroll" class="admin-table")
+      Column(field="date" header="Дата" sortable style="width:120px")
+      Column(field="courseTestTitles" header="Курс, Сценарий" sortable)
+      Column(field="feedbackRating" header="Оценка" sortable style="width:100px")
+      Column(field="feedbackText" header="Информация" sortable)
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
-import { RouterLink, useRouter, useRoute } from 'vue-router'
+import { ref, computed, onBeforeMount } from 'vue'
+import { useRoute } from 'vue-router'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Tag from 'primevue/tag'
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
-import {useGlobalStore} from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
 
-const globalStore = useGlobalStore()
-const router = useRouter()
 const route = useRoute()
-const groups = ref()
+
+const breadcrumbItems = computed(() => {
+  if (route.query.isSingleGroup) return []
+  return [
+    { label: 'Выбор группы', route: { path: '/FeedbackGroups' } },
+    { label: route.query.division_name },
+  ]
+})
 
 const showUserTable = ref(true)
 const groupCourses = ref()
@@ -113,38 +107,55 @@ onBeforeMount(() => {
 
 </script>
 
-<style lang="scss" >
-.table-header{
-  margin-top: 3vh;
-  background: #fdfdfd;
-  border: 2px solid #ebeef5;
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
 }
-.feedback-info{
+
+.admin-page__user {
+  margin-top: 14px;
+}
+
+.admin-page__user-header {
+  width: 100%;
   display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+
+  i { margin-left: auto; color: var(--mute); font-size: 13px; }
+
+  &:hover { border-color: var(--primary-light); }
 }
-.user-login{
-  font-family: 'Inter', sans-serif;
+
+.admin-page__user-login {
+  font-family: var(--font-display);
   font-weight: 700;
-  color: #334155;
-  font-size: 20px;
-  margin-left: 0.5vw;
-  margin-top: 0.5vh;
-  min-width: 220px;
+  font-size: var(--fs-md);
+  color: var(--text);
 }
-.feedback-amount{
-  font-family: 'Inter', sans-serif;
-  font-weight: 700;
-  color: #334155;
-  font-size: 20px;
-  margin-left: 0.5vw;
-  margin-top: 0.5vh;
+
+.admin-table {
+  margin-top: 8px;
+  :deep(.p-datatable-thead > tr > th) {
+    background: var(--surface);
+    color: var(--mute);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
 }
-.test-table-header{
-  display: flex;
-  justify-content: space-between;
-  padding: 2vh;
-  margin-top: 3vh;
-  background: #fdfdfd;
-  border: 2px solid #ebeef5;
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
 }
 </style>

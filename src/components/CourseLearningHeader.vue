@@ -1,31 +1,24 @@
 <template lang="pug">
 header.clh
   .clh__inner
-    .clh__top(v-if="!compact")
-      .clh__brand
-        .clh__brand-icon
-          svg(width="20" height="20" viewBox="0 0 24 24" fill="none")
-            rect(width="24" height="24" rx="6" fill="#0E7490")
-            path(d="M12 6v12M6 12h12" stroke="#fff" stroke-width="2" stroke-linecap="round")
-        span.clh__brand-name MedGame
-      .clh__title-block
+    .clh__row
+      .clh__icon
+        i.pi.pi-bookmark-fill
+      .clh__titles
         p.clh__label(v-if="subtitle") {{ subtitle }}
         h1.clh__title {{ title }}
-      .clh__progress-pill
-        span.clh__progress-pct {{ Math.round(progressPercent) }}%
+      .clh__progress
+        .clh__progress-num
+          span.clh__pct {{ Math.round(progressPercent) }}
+          span.clh__pct-sign %
+        span.clh__progress-cap пройдено
     .clh__bar-row
-      .clh__bar(
-        role="progressbar"
-        :aria-valuenow="Math.round(progressPercent)"
-        aria-valuemin="0"
-        aria-valuemax="100"
-      )
-        .clh__bar-track
-          .clh__bar-fill(:style="{ width: progressPercent + '%' }")
-      .clh__compact-pct(v-if="compact") {{ Math.round(progressPercent) }}%
+      ProgressBar.clh__pbar(:value="Math.round(progressPercent)" :show-value="false")
 </template>
 
 <script setup>
+import ProgressBar from 'primevue/progressbar'
+
 defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
@@ -41,57 +34,48 @@ defineProps({
   position: sticky;
   top: 0;
   z-index: 20;
-  backdrop-filter: blur(8px);
 }
 
 .clh__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 16px 24px 14px;
+  width: 100%;
+  max-width: var(--content-w);
+  margin-inline: auto;
+  padding: clamp(16px, 2vw, 24px) var(--gutter) clamp(14px, 1.6vw, 20px);
 }
 
-.clh__top {
+.clh__row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: clamp(12px, 1.4vw, 18px);
   margin-bottom: 14px;
 }
 
-.clh__brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.clh__icon {
   flex-shrink: 0;
-}
-
-.clh__brand-icon {
+  width: clamp(40px, 3.4vw, 52px);
+  height: clamp(40px, 3.4vw, 52px);
+  border-radius: 14px;
   display: flex;
   align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  color: #fff;
+  font-size: clamp(18px, 1.6vw, 24px);
+  box-shadow: 0 6px 16px rgba(14, 116, 144, 0.28);
 }
 
-.clh__brand-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: -0.01em;
-  color: var(--primary);
-}
-
-.clh__title-block {
+.clh__titles {
   flex: 1;
   min-width: 0;
-  border-left: 2px solid var(--border);
-  padding-left: 16px;
 }
 
 .clh__label {
   margin: 0 0 3px;
-  font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: var(--fluid-xs);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--mute);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -100,88 +84,67 @@ defineProps({
 .clh__title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 1.3;
+  font-weight: 700;
+  font-size: var(--fluid-xl);
+  line-height: 1.2;
   color: var(--text);
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.clh__progress-pill {
+.clh__progress {
   flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-primary-50);
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.clh__progress-num {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-weight: 800;
   color: var(--primary);
-  border-radius: var(--radius-full);
-  padding: 4px 12px;
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 13px;
-  min-width: 56px;
-  border: 1px solid var(--color-primary-100);
+  letter-spacing: -0.02em;
+}
+
+.clh__pct { font-size: var(--fluid-2xl); }
+.clh__pct-sign { font-size: var(--fluid-md); margin-left: 1px; }
+
+.clh__progress-cap {
+  margin-top: 3px;
+  font-size: var(--fluid-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mute);
+  font-weight: 500;
 }
 
 .clh__bar-row {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 
-.clh__bar {
+.clh__pbar {
   flex: 1;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--muted);
-  overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
-}
-
-.clh__bar-track {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-
-.clh__bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
-  border-radius: var(--radius-full);
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(255,255,255,0.25) 0%, transparent 100%);
-    border-radius: inherit;
+  :deep(.p-progressbar) {
+    height: 9px;
+    border-radius: 99px;
+    background: #E2E8F0;
+  }
+  :deep(.p-progressbar-value) {
+    background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-.clh__compact-pct {
-  font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--mute);
-  white-space: nowrap;
-  min-width: 34px;
-  text-align: right;
-}
-
-@media (max-width: 768px) {
-  .clh__inner { padding: 12px 16px 10px; }
-  .clh__title { font-size: 13px; }
-  .clh__brand-name { display: none; }
-}
-
-@media (max-width: 420px) {
-  .clh__inner { padding: 10px 12px 8px; }
-  .clh__top { gap: 10px; margin-bottom: 10px; }
-  .clh__label { font-size: 9px; }
-  .clh__bar { height: 6px; }
+@media (max-width: 640px) {
+  .clh__row { gap: 12px; margin-bottom: 12px; }
+  .clh__icon { width: 38px; height: 38px; border-radius: 11px; }
+  .clh__progress-cap { display: none; }
 }
 </style>

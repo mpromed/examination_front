@@ -1,73 +1,79 @@
 <template lang="pug">
-.company_wrapper
-    el-text(class="my-course" :class='{"my-course-short": globalStore.scenarioIsOpen}' v-if="!globalStore.isMobile") Мои курсы
-    .company-name(v-if="globalStore.companyName && !(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ globalStore.companyName + ' | ' + globalStore.divisionName}}
-    .company-name(v-else) {{ globalStore.companyName }}
-    
+.company-bar(v-if="globalStore.companyName")
+  .company-bar__inner
+    i.pi.pi-building.company-bar__icon
+    span.company-bar__name {{ displayName }}
+    span.company-bar__sep(v-if="globalStore.divisionName") ·
+    span.company-bar__division(v-if="globalStore.divisionName") {{ globalStore.divisionName }}
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import scenarious from '@/Services/scenarious'
-import { ref, watchEffect, onMounted } from 'vue'
-import {useGlobalStore} from '@/stores/globalStore'
+import { useGlobalStore } from '@/stores/globalStore'
 
 const globalStore = useGlobalStore()
-const company_id = ref()
+
+const EXCLUDE = 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область'
+
+const displayName = computed(() =>
+  globalStore.companyName === EXCLUDE ? globalStore.companyName : globalStore.companyName
+)
 
 const getCompany = async () => {
   try {
-    const response = await scenarious.getCompany();
-
-    company_id.value = response.data.data.id
-    globalStore.companyDivisions = response.data.data.company.divisions
-    globalStore.companyName = response.data.data.company.name
-    globalStore.divisionName = response.data.data.division.name
-    globalStore.divisionId = response.data.data.division.id
-    // console.log(response.data.data)
-  } catch (error) {
-    console.error(error);
-  }
+    const r = await scenarious.getCompany()
+    globalStore.companyDivisions = r.data.data.company.divisions
+    globalStore.companyName = r.data.data.company.name
+    globalStore.divisionName = r.data.data.division.name
+    globalStore.divisionId = r.data.data.division.id
+  } catch {}
 }
 getCompany()
 </script>
 
-<style scoped>
-@import "@/styles/tokens.css";
-
-.company_wrapper {
-  display: flex;
-  align-items: center;
-  height: 52px;
-  background: var(--surface);
+<style scoped lang="scss">
+.company-bar {
+  height: clamp(36px, 2.6vw, 44px);
+  background: var(--canvas);
   border-bottom: 1px solid var(--border);
-}
-
-.my-course {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0 16px;
-  font-family: var(--font-ui);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-muted-700);
-  letter-spacing: var(--letter-spacing-wide);
-  text-transform: uppercase;
-  width: calc(18vw - 1px);
-  border-right: 1px solid var(--border);
   flex-shrink: 0;
 }
 
-.my-course-short {
-  width: calc(10vw - 1px);
+.company-bar__inner {
+  height: 100%;
+  max-width: 100%;
+  padding: 0 var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.company-name {
-  padding-left: 24px;
-  font-family: var(--font-ui);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--mute);
+.company-bar__icon {
+  font-size: 12px;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+.company-bar__name {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.company-bar__sep {
+  color: #CBD5E1;
+  font-size: 12px;
+}
+
+.company-bar__division {
+  font-size: 12px;
+  color: #94A3B8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

@@ -9,47 +9,58 @@
       p.summary-card__value {{ avgScoreText }}
 
   .history-empty(v-if="!sequence.length || !testSteps.length")
-    .history-empty__icon 📚
+    i.pi.pi-book.history-empty__icon
     h3.history-empty__title Курс не настроен
     p.history-empty__text Адаптивная последовательность не задана
 
   .history-empty(v-else-if="!attemptedItems.length")
-    .history-empty__icon ⏱
+    i.pi.pi-clock.history-empty__icon
     h3.history-empty__title Ещё нет попыток
     p.history-empty__text Пройдите первый тест — история появится здесь
 
   .history-timeline(v-else)
-    .timeline-line
     .history-item(
       v-for="(item, idx) in attemptedItems"
       :key="item.index + '-' + (item.remedial ? 'r' : 'm')"
       :class="itemClass(item)"
     )
       .history-item__dot
-        span {{ markerIcon(item) }}
+        i.pi(:class="dotIcon(item)")
 
       .history-item__card
         .history-item__header
           .history-item__meta
-            p.history-item__step {{ item.remedial ? 'Доработка' : 'Тест ' + (idx + 1) }}
+            p.history-item__step {{ item.remedial ? 'Доработка ' + remedialNumber(idx) : 'Тест ' + testNumber(idx) }}
             h3.history-item__title {{ itemTitle(item) }}
-          .history-item__status(:class="statusClass(item)") {{ statusText(item) }}
+          Tag(:value="statusText(item)" :severity="tagSeverity(item)" rounded size="small")
 
         p.history-item__desc(v-if="item.bestPercent != null") {{ itemDescription(item) }}
 
         .history-item__score(v-if="item.bestPercent != null")
-          .score-bar
-            .score-bar__fill(:style="{ width: item.bestPercent + '%', backgroundColor: scoreColor(item) }")
+          ProgressBar.score-pbar(
+            :value="Math.round(item.bestPercent)"
+            :show-value="false"
+            :pt="{ value: { style: { background: scoreColor(item) } } }"
+          )
           .score-row
             span {{ Math.round(item.bestPercent) }}%
             span(v-if="item.pass_threshold") порог: {{ item.pass_threshold }}%
 
         .history-item__actions
-          button.retake-btn(@click="$emit('retake', item.test_id)") Пройти заново
+          Button(
+            label="Пройти заново"
+            icon="pi pi-refresh"
+            size="small"
+            outlined
+            @click="$emit('retake', item.test_id)"
+          )
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import Button from 'primevue/button'
+import Tag from 'primevue/tag'
+import ProgressBar from 'primevue/progressbar'
 
 const props = defineProps({
   sequence: { type: Array, required: true },
@@ -76,14 +87,12 @@ const attemptedItems = computed(() => {
   return items
 })
 
-const completedCount = computed(() => testSteps.value.filter((s) => s.done).length)
+function mainPassed(step) {
+  if (step.pass_threshold == null) return step.done
+  return step.bestPercent != null && step.bestPercent >= step.pass_threshold
+}
 
-const successRate = computed(() => {
-  const done = testSteps.value.filter((s) => s.done)
-  if (!done.length) return 0
-  const passed = done.filter((s) => s.pass_threshold == null || (s.bestPercent != null && s.bestPercent >= s.pass_threshold))
-  return Math.round((passed.length / done.length) * 100)
-})
+const completedCount = computed(() => testSteps.value.filter(mainPassed).length)
 
 const avgScore = computed(() => {
   const withScore = testSteps.value.filter((s) => s.bestPercent != null)
@@ -94,6 +103,22 @@ const avgScore = computed(() => {
 
 const avgScoreText = computed(() => (avgScore.value != null ? `${avgScore.value}%` : '—'))
 
+function testNumber(idx) {
+  let n = 0
+  for (let i = 0; i <= idx; i++) {
+    if (!attemptedItems.value[i].remedial) n++
+  }
+  return n
+}
+
+function remedialNumber(idx) {
+  let n = 0
+  for (let i = 0; i <= idx; i++) {
+    if (attemptedItems.value[i].remedial) n++
+  }
+  return n
+}
+
 function isCurrentStep(item) {
   return item.unlocked && !item.done
 }
@@ -103,33 +128,37 @@ function itemTitle(item) {
 }
 
 function itemClass(item) {
-  if (item.done) return 'history-item--done'
+  if (item.done && mainPassed(item)) return 'history-item--done'
+  if (item.done || item.bestPercent != null) return 'history-item--attempted'
   if (isCurrentStep(item)) return 'history-item--current'
   if (!item.unlocked) return 'history-item--locked'
   return ''
 }
 
-function markerIcon(item) {
-  if (item.done) return '✓'
-  if (isCurrentStep(item)) return '▶'
-  return '◯'
+function dotIcon(item) {
+  if (item.done && mainPassed(item)) return 'pi-check'
+  if (item.bestPercent != null) return 'pi-times'
+  if (isCurrentStep(item)) return 'pi-play'
+  return 'pi-circle'
 }
 
-function statusClass(item) {
-  if (item.done) return 'status--done'
-  if (isCurrentStep(item)) return 'status--current'
-  return 'status--locked'
+function tagSeverity(item) {
+  if (item.done && mainPassed(item)) return 'success'
+  if (item.bestPercent != null) return 'warn'
+  if (isCurrentStep(item)) return 'info'
+  return 'secondary'
 }
 
 function statusText(item) {
-  if (item.done) return 'Пройден'
+  if (item.done && mainPassed(item)) return 'Пройден'
+  if (item.bestPercent != null) return 'Не сдан'
   if (isCurrentStep(item)) return 'Текущий'
   return 'Ожидает'
 }
 
 function scoreColor(item) {
   if (item.pass_threshold == null) return 'var(--success)'
-  return item.bestPercent >= item.pass_threshold ? 'var(--success)' : 'var(--destructive)'
+  return item.bestPercent >= item.pass_threshold ? 'var(--success)' : '#DC2626'
 }
 
 function itemDescription(item) {
@@ -147,23 +176,17 @@ function itemDescription(item) {
 
 <style scoped lang="scss">
 .history-wrapper {
-  max-width: 800px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--section-y) var(--gutter);
   font-family: var(--font-ui);
 }
 
-/* Summary */
 .history-summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   margin-bottom: 32px;
-
-  @media (max-width: 640px) {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
 }
 
 .summary-card {
@@ -176,7 +199,6 @@ function itemDescription(item) {
 
 .summary-card__label {
   margin: 0 0 6px;
-  font-family: var(--font-ui);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -187,15 +209,12 @@ function itemDescription(item) {
 .summary-card__value {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.6rem;
+  font-weight: 800;
+  font-size: var(--fluid-2xl);
   line-height: 1.1;
   color: var(--text);
-
-  &--accent { color: var(--primary); }
 }
 
-/* Empty */
 .history-empty {
   text-align: center;
   padding: 48px 24px;
@@ -203,7 +222,10 @@ function itemDescription(item) {
 
 .history-empty__icon {
   font-size: 40px;
+  color: var(--mute);
+  opacity: 0.5;
   margin-bottom: 12px;
+  display: block;
 }
 
 .history-empty__title {
@@ -220,19 +242,9 @@ function itemDescription(item) {
   font-size: 0.9rem;
 }
 
-/* Timeline */
 .history-timeline {
   position: relative;
   padding-left: 8px;
-}
-
-.timeline-line {
-  position: absolute;
-  left: 27px;
-  top: 20px;
-  bottom: 20px;
-  width: 2px;
-  background: var(--border);
 }
 
 .history-item {
@@ -240,6 +252,21 @@ function itemDescription(item) {
   gap: 16px;
   margin-bottom: 12px;
   position: relative;
+
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 19px;
+    top: 44px;
+    bottom: -12px;
+    width: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+
+  &--done:not(:last-child)::after { background: var(--success); }
+  &--attempted:not(:last-child)::after { background: #F59E0B; }
+  &--current:not(:last-child)::after { background: var(--primary); }
 
   &--current .history-item__dot {
     background: var(--primary);
@@ -254,24 +281,27 @@ function itemDescription(item) {
     color: #fff;
   }
 
-  &--locked {
-    opacity: 0.6;
+  &--attempted .history-item__dot {
+    background: #F59E0B;
+    border-color: #F59E0B;
+    color: #fff;
   }
+
+  &--locked { opacity: 0.6; }
 }
 
 .history-item__dot {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  margin-top: 12px;
+  width: 38px;
+  height: 38px;
+  margin-top: 10px;
   border-radius: 50%;
   border: 2px solid var(--border);
   background: var(--card);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
   color: var(--mute);
   z-index: 1;
 }
@@ -282,15 +312,17 @@ function itemDescription(item) {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px 18px;
-  transition: box-shadow var(--motion-fast);
 
   .history-item--current & {
-    border-color: rgba(14, 116, 144, 0.3);
-    background: rgba(14, 116, 144, 0.03);
+    border-color: rgba(14,116,144,0.3);
+    background: rgba(14,116,144,0.03);
   }
 
-  .history-item--done & {
-    border-color: rgba(16, 185, 129, 0.2);
+  .history-item--done & { border-color: rgba(16,185,129,0.2); }
+
+  .history-item--attempted & {
+    border-color: rgba(245,158,11,0.3);
+    background: rgba(245,158,11,0.02);
   }
 }
 
@@ -305,7 +337,6 @@ function itemDescription(item) {
 
 .history-item__step {
   margin: 0 0 3px;
-  font-family: var(--font-ui);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -322,32 +353,8 @@ function itemDescription(item) {
   color: var(--text);
 }
 
-.history-item__status {
-  padding: 4px 10px;
-  border-radius: 99px;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-
-  &.status--done {
-    background: rgba(16, 185, 129, 0.1);
-    color: var(--success);
-  }
-
-  &.status--current {
-    background: rgba(14, 116, 144, 0.1);
-    color: var(--primary);
-  }
-
-  &.status--locked {
-    background: var(--surface);
-    color: var(--mute);
-  }
-}
-
 .history-item__desc {
-  margin: 0 0 10px;
+  margin: 6px 0 10px;
   font-size: 0.82rem;
   color: var(--mute);
   line-height: 1.5;
@@ -355,16 +362,18 @@ function itemDescription(item) {
 
 .history-item__score { margin-top: 8px; }
 
-.score-bar {
-  height: 5px;
-  background: var(--surface);
-  border-radius: 99px;
-  overflow: hidden;
+.score-pbar {
   margin-bottom: 5px;
+  :deep(.p-progressbar) { height: 5px; border-radius: 99px; }
 }
 
-.score-bar__fill {
-  height: 100%;
+:deep(.p-progressbar) {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--color-muted-200);
+}
+
+:deep(.p-progressbar-value) {
   border-radius: 99px;
   transition: width 0.4s ease-out;
 }
@@ -372,7 +381,6 @@ function itemDescription(item) {
 .score-row {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 500;
   color: var(--mute);
@@ -384,24 +392,6 @@ function itemDescription(item) {
   justify-content: flex-end;
 }
 
-.retake-btn {
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--card);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--primary);
-  cursor: pointer;
-  transition: background var(--motion-fast), border-color var(--motion-fast);
-
-  &:hover {
-    background: var(--color-primary-50);
-    border-color: var(--primary);
-  }
-}
-
 @keyframes pulse {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(14,116,144,0.3); }
   50% { transform: scale(1.05); box-shadow: 0 0 0 5px rgba(14,116,144,0); }
@@ -410,7 +400,6 @@ function itemDescription(item) {
 @media (max-width: 768px) {
   .history-wrapper { padding: 16px; }
   .history-item__header { flex-direction: column; gap: 6px; }
-  .timeline-line { left: 19px; }
   .history-item__dot { width: 28px; height: 28px; font-size: 11px; margin-top: 10px; }
   .history-item { gap: 12px; }
   .summary-card__value { font-size: 1.3rem; }
@@ -424,7 +413,6 @@ function itemDescription(item) {
   .summary-card__label { font-size: 9px; }
   .history-item__card { padding: 12px; }
   .history-item__title { font-size: 0.88rem; }
-  .timeline-line { left: 14px; }
   .history-item__dot { width: 22px; height: 22px; font-size: 10px; margin-top: 8px; }
   .history-item { gap: 8px; }
 }

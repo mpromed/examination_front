@@ -1,11 +1,7 @@
 <template lang="pug">
 .material-viewer
   .material-viewer__header(v-if="material.title && !hideTitle")
-    .material-viewer__kind-badge
-      svg(width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-        path(d="M4 19.5A2.5 2.5 0 016.5 17H20")
-        path(d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z")
-      | Учебный материал
+    Tag.material-kind-tag(value="Учебный материал" severity="success" icon="pi pi-book")
     h2.material-viewer__title {{ material.title }}
     p.material-viewer__desc(v-if="material.description") {{ material.description }}
 
@@ -17,25 +13,27 @@
     template(v-else-if="material.kind === 'video'")
       video.material-video(v-if="isDirectVideo" :src="material.url" controls)
       iframe.material-frame(v-else :src="embedUrl" allowfullscreen)
-    .material-text(v-else v-html="material.text_body")
+    .material-text(v-else ref="textRef" v-html="material.text_body")
 
   .material-viewer__footer
     .material-viewer__done-indicator(v-if="done")
-      svg(width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round")
-        polyline(points="20 6 9 17 4 12")
-      | Материал просмотрен
-    button.material-btn(
-      :class="done ? 'material-btn--done' : 'material-btn--primary'"
+      i.pi.pi-check-circle.done-icon
+      span Материал просмотрен
+    Button(
+      :label="done ? 'Просмотрено' : 'Далее'"
+      :icon="done ? 'pi pi-check' : 'pi pi-chevron-right'"
+      iconPos="right"
+      :severity="done ? 'success' : undefined"
+      :outlined="done"
       :disabled="done"
       @click="$emit('viewed', material.local_id || material.id)"
     )
-      svg.material-btn__icon(v-if="!done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round")
-        polyline(points="9 18 15 12 9 6")
-      | {{ done ? 'Просмотрено' : 'Далее' }}
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import Button from 'primevue/button'
+import Tag from 'primevue/tag'
 
 const props = defineProps({
   material: { type: Object, required: true },
@@ -52,6 +50,36 @@ const embedUrl = computed(() => {
   if (m) return `https://www.youtube.com/embed/${m[1]}`
   return url
 })
+
+const textRef = ref(null)
+
+function wrapImagesWithCaptions() {
+  const root = textRef.value
+  if (!root) return
+  const images = root.querySelectorAll('img:not(.material-figure__img)')
+  images.forEach((img) => {
+    if (img.closest('.material-figure')) return
+    const alt = (img.getAttribute('alt') || '').trim()
+    const neighborText = (img.parentElement?.textContent || '').replace(img.alt || '', '').trim()
+    const figure = document.createElement('figure')
+    figure.className = 'material-figure'
+    img.classList.add('material-figure__img')
+    img.parentNode.insertBefore(figure, img)
+    figure.appendChild(img)
+    if (alt && !neighborText.includes(alt)) {
+      const caption = document.createElement('figcaption')
+      caption.className = 'material-figure__caption'
+      caption.textContent = alt
+      figure.appendChild(caption)
+    }
+  })
+}
+
+watch(
+  () => props.material?.text_body,
+  () => nextTick(wrapImagesWithCaptions),
+  { immediate: true }
+)
 </script>
 
 <style scoped lang="scss">
@@ -70,20 +98,7 @@ const embedUrl = computed(() => {
   background: linear-gradient(135deg, var(--color-primary-50) 0%, #F0F9FF 100%);
 }
 
-.material-viewer__kind-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  background: rgba(5, 150, 105, 0.1);
-  border: 1px solid rgba(5, 150, 105, 0.2);
-  border-radius: var(--radius-full);
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--success);
+.material-kind-tag {
   margin-bottom: 12px;
 }
 
@@ -126,7 +141,6 @@ const embedUrl = computed(() => {
 }
 
 .material-text {
-  font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.7;
   color: var(--text);
@@ -146,6 +160,32 @@ const embedUrl = computed(() => {
     padding-left: 1.4em;
     margin-bottom: 1em;
   }
+
+  :deep(.material-figure) {
+    margin: 1.4em 0;
+    max-width: 100%;
+  }
+
+  :deep(.material-figure__img) {
+    display: block;
+    max-width: 100%;
+    max-height: 60vh;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  :deep(.material-figure__caption) {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--mute);
+    font-style: italic;
+  }
 }
 
 .material-viewer__footer {
@@ -162,54 +202,25 @@ const embedUrl = computed(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 500;
   color: var(--success);
 }
 
-.material-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 22px;
-  border: none;
-  border-radius: 10px;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background var(--motion-fast), transform 0.1s, box-shadow var(--motion-fast);
-
-  &--primary {
-    background: var(--primary);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(14, 116, 144, 0.28);
-
-    &:hover:not(:disabled) {
-      background: var(--primary-hover);
-      box-shadow: 0 6px 16px rgba(14, 116, 144, 0.36);
-      transform: translateY(-1px);
-    }
-  }
-
-  &--done {
-    background: rgba(5, 150, 105, 0.1);
-    color: var(--success);
-    cursor: default;
-    border: 1px solid rgba(5, 150, 105, 0.2);
-  }
-}
-
-.material-btn__icon {
-  flex-shrink: 0;
+.done-icon {
+  color: var(--success);
+  font-size: 16px;
 }
 
 @media (max-width: 768px) {
   .material-viewer__header { padding: 18px 18px 16px; }
   .material-viewer__body { padding: 16px 18px; }
-  .material-viewer__footer { padding: 14px 18px 16px; flex-direction: column; gap: 10px; }
-  .material-btn { width: 100%; justify-content: center; }
+  .material-viewer__footer {
+    padding: 14px 18px 16px;
+    flex-direction: column;
+    gap: 10px;
+    :deep(.p-button) { width: 100%; justify-content: center; }
+  }
   .material-frame { height: 65vh; }
   .material-viewer__title { font-size: 1.1rem; }
 }

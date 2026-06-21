@@ -123,12 +123,31 @@
   /* Breakpoints */
   --bp-mobile: 768px;
   --bp-tablet: 1024px;
+
+  /* ─── Layout system (fluid, large-screen aware) ─── */
+  --canvas: #F4F7FB;            /* page canvas behind white cards */
+  --canvas-2: #EEF3F9;          /* slightly deeper canvas accent */
+  --content-w: 1180px;          /* comfortable reading/content width */
+  --content-w-wide: 1360px;     /* wide layouts (results tables, grids) */
+  --gutter: clamp(16px, 4vw, 56px);   /* horizontal page padding */
+  --section-y: clamp(20px, 3vw, 44px);/* vertical rhythm between sections */
+  --card-radius: 18px;
+  --sidebar-w: clamp(232px, 17vw, 280px);
+
+  /* Fluid type scale — grows on large displays */
+  --fluid-xs: clamp(11px, 0.55vw + 8px, 13px);
+  --fluid-sm: clamp(12px, 0.6vw + 9px, 15px);
+  --fluid-md: clamp(14px, 0.7vw + 10px, 17px);
+  --fluid-lg: clamp(16px, 0.9vw + 11px, 20px);
+  --fluid-xl: clamp(19px, 1.4vw + 12px, 26px);
+  --fluid-2xl: clamp(22px, 1.9vw + 13px, 34px);
+  --fluid-3xl: clamp(26px, 2.6vw + 14px, 44px);
 }
 
 /* Base typography */
 html, body {
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: clamp(14px, 0.35vw + 12px, 17px);
   line-height: var(--line-height-normal);
   color: var(--text);
   background: var(--bg);
@@ -137,10 +156,20 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
+/* Shared content container — centers + caps width, fluid gutters.
+   Keeps content readable on ultrawide while filling small/medium screens. */
+.page-container {
+  width: 100%;
+  max-width: var(--content-w);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.page-container--wide { max-width: var(--content-w-wide); }
+
 /* Headings */
 h1 {
   font-family: var(--font-display);
-  font-size: var(--font-size-5xl);
+  font-size: var(--fluid-3xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
   letter-spacing: var(--letter-spacing-tight);
@@ -148,7 +177,7 @@ h1 {
 
 h2 {
   font-family: var(--font-display);
-  font-size: var(--font-size-4xl);
+  font-size: var(--fluid-2xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
   letter-spacing: var(--letter-spacing-tight);
@@ -205,9 +234,10 @@ code, pre {
 }
 
 .container {
-  max-width: 1200px;
+  width: 100%;
+  max-width: var(--content-w);
   margin: 0 auto;
-  padding: var(--space-4);
+  padding-inline: var(--gutter);
 }
 
 .card {

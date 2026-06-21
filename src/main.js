@@ -13,6 +13,7 @@ import PrimeVue from 'primevue/config';
 import Aura from '@primevue/themes/aura';
 import { definePreset } from '@primevue/themes';
 
+import 'primeicons/primeicons.css'
 import './styles/tokens.css'
 import './assets/main.css'
 

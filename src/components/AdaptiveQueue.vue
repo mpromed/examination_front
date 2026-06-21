@@ -7,46 +7,32 @@
     :compact="globalStore.isMobile"
   )
 
+  //- Browse bar when viewing a library material
   .browse-bar(v-if="browsingMaterial")
-    button.browse-bar__back(@click="browsingMaterial = null")
-      svg(width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round")
-        polyline(points="15 18 9 12 15 6")
-      | Вернуться к шагу
-    span.browse-bar__sep /
+    Button(
+      label="Вернуться к шагу"
+      icon="pi pi-chevron-left"
+      text
+      size="small"
+      @click="browsingMaterial = null"
+    )
+    Divider(layout="vertical")
     span.browse-bar__title {{ browsingMaterial.title }}
 
-  .course-tabs(v-else)
-    button.course-tab(
-      v-for="tab in tabs"
-      :key="tab.id"
-      :class="{ 'course-tab--active': activeTab === tab.id }"
-      @click="activeTab = tab.id"
-    )
-      span.course-tab__label {{ tab.label }}
-      span.course-tab__indicator(v-if="activeTab === tab.id")
+  //- Tabs (main navigation)
+  Tabs(v-else v-model:value="activeTab" class="course-tabs-root")
+    TabList
+      Tab(value="current") Активный
+      Tab(value="history") История
 
-  .course-tab-content
-    .material-step(v-if="browsingMaterial")
-      MaterialViewer(
-        :material="browsingMaterial"
-        :done="true"
-        @viewed="() => {}"
-      )
-
-    template(v-else)
-      .tab-pane(v-if="activeTab === 'current'")
+    TabPanels
+      TabPanel(value="current")
         .empty-state(v-if="!sequence.length")
-          .empty-state__icon
-            svg(width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round")
-              path(d="M4 19.5A2.5 2.5 0 016.5 17H20")
-              path(d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z")
+          i.pi.pi-book.empty-state__icon
           p.empty-state__text Нет доступных шагов.
 
         .all-complete(v-else-if="allComplete")
-          .all-complete__icon
-            svg(width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round")
-              path(d="M22 11.08V12a10 10 0 11-5.93-9.14")
-              polyline(points="22 4 12 14.01 9 11.01")
+          i.pi.pi-check-circle.all-complete__icon
           h2.all-complete__title Поздравляем!
           p.all-complete__text Вы успешно прошли все шаги курса
           p.all-complete__sub Все материалы и тесты завершены
@@ -100,7 +86,7 @@
             @action="startTest(testsById[currentStep.test_id])"
           )
 
-      .tab-pane(v-if="activeTab === 'history'")
+      TabPanel(value="history")
         AdaptiveHistory(
           :sequence="sequence"
           :tests-by-id="testsById"
@@ -137,6 +123,13 @@ import {
   isSequenceComplete,
 } from '@/utils/courseAdaptive'
 import { stepTransitionKey } from '@/utils/courseQueue'
+import Tabs from 'primevue/tabs'
+import TabList from 'primevue/tablist'
+import Tab from 'primevue/tab'
+import TabPanels from 'primevue/tabpanels'
+import TabPanel from 'primevue/tabpanel'
+import Button from 'primevue/button'
+import Divider from 'primevue/divider'
 
 const props = defineProps({
   group_id: { type: Number, required: false, default: undefined },
@@ -149,10 +142,6 @@ const results = ref([])
 const viewedTrigger = ref(0)
 const activeTab = ref('current')
 const extraTestsById = ref({})
-const tabs = [
-  { id: 'current', label: 'Активный' },
-  { id: 'history', label: 'История' },
-]
 
 const course = computed(() => globalStore.currentCourse?.course)
 const steps = computed(() => getAdaptiveConfig(course.value)?.steps || [])
@@ -184,7 +173,7 @@ async function loadMissingTests() {
       const res = await scenarious.getSingleScenarious(id)
       const test = res?.data?.data || res?.data
       if (test?.id) fetched[test.id] = test
-    } catch { /* ignore individual failures */ }
+    } catch { /* ignore */ }
   }))
   if (Object.keys(fetched).length) {
     extraTestsById.value = { ...extraTestsById.value, ...fetched }
@@ -258,13 +247,6 @@ function statusFor(testId) {
   return globalStore.currentCourse?.statuses?.test_status?.[testId] ?? 0
 }
 
-function attemptCount(testId) {
-  const courseId = course.value?.id
-  return results.value.filter(
-    (s) => Number(s?.course_id) === Number(courseId) && Number(s?.test_id) === Number(testId)
-  ).length
-}
-
 function testButtonText(item) {
   if (!item.unlocked) return 'Шаг заблокирован'
   if (item.done) return 'Завершён'
@@ -320,7 +302,6 @@ async function loadResults() {
 const onCloseScenario = async () => { await loadResults() }
 EventBus.on('close-scenario', onCloseScenario)
 onUnmounted(() => EventBus.off('close-scenario', onCloseScenario))
-
 onMounted(async () => { await loadResults() })
 </script>
 
@@ -328,80 +309,55 @@ onMounted(async () => { await loadResults() })
 .course-learning {
   width: 100%;
   min-height: 100%;
-  background: var(--surface);
+  background: var(--canvas);
   font-family: var(--font-ui);
 }
 
-/* ── Tabs ── */
-.course-tabs {
-  display: flex;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
-  gap: 4px;
-}
-
-.course-tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 14px 22px;
-  border: none;
-  background: transparent;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--fs-md);
-  color: var(--mute);
-  cursor: pointer;
-  transition: color var(--motion-fast);
-  min-height: 48px;
-
-  &:hover { color: var(--primary); }
-
-  &--active {
-    color: var(--primary);
-    font-weight: 700;
-
-    .course-tab__indicator {
-      position: absolute;
-      bottom: 0;
-      left: 22px;
-      right: 22px;
-      height: 3px;
-      background: var(--primary);
-      border-radius: 2px 2px 0 0;
-    }
+.course-tabs-root {
+  :deep(.p-tabs) { background: transparent; }
+  :deep(.p-tablist) {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 0 var(--gutter);
   }
+  :deep(.p-tablist-content) {
+    width: 100%;
+    max-width: var(--content-w);
+    margin-inline: auto;
+  }
+  :deep(.p-tab) {
+    font-family: var(--font-display);
+    font-size: var(--fluid-md);
+    padding: 15px 22px;
+    color: var(--mute);
+    transition: color var(--motion-fast);
+    &[data-p-active="true"] { color: var(--primary); font-weight: 700; }
+  }
+  :deep(.p-tablist-active-bar) {
+    background: var(--primary);
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+  }
+  :deep(.p-tabpanels) { background: transparent; padding: 0; }
+  :deep(.p-tabpanel) { padding: 0; }
 }
 
-.course-tab__label {
-  position: relative;
-  z-index: 1;
-}
-
-.course-tab-content {
-  background: var(--surface);
-}
-
-/* ── Empty / Complete ── */
 .empty-state, .all-complete {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 72px 24px;
+  padding: clamp(48px, 7vw, 96px) var(--gutter);
   text-align: center;
-  max-width: 1200px;
+  max-width: var(--content-w);
   margin: 0 auto;
 }
 
 .empty-state__icon {
+  font-size: 48px;
   color: var(--mute);
+  opacity: 0.5;
   margin-bottom: 16px;
-  opacity: 0.6;
 }
 
 .empty-state__text {
@@ -419,6 +375,7 @@ onMounted(async () => { await loadResults() })
 }
 
 .all-complete__icon {
+  font-size: 52px;
   color: var(--success);
   margin-bottom: 16px;
 }
@@ -446,11 +403,10 @@ onMounted(async () => { await loadResults() })
   opacity: 0.75;
 }
 
-/* ── Material ── */
 .material-step {
-  max-width: 1200px;
+  max-width: var(--content-w);
   margin: 0 auto;
-  padding: 28px 24px;
+  padding: var(--section-y) var(--gutter);
   animation: fadeIn var(--motion-normal) ease;
 }
 
@@ -461,44 +417,13 @@ onMounted(async () => { await loadResults() })
   font-size: var(--fs-md);
 }
 
-/* ── Browse Bar ── */
 .browse-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 24px;
+  gap: 8px;
+  padding: 10px var(--gutter);
   background: var(--card);
   border-bottom: 1px solid var(--border);
-  max-width: 100%;
-}
-
-.browse-bar__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px 7px 10px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--primary);
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--motion-fast), border-color var(--motion-fast);
-  flex-shrink: 0;
-
-  &:hover {
-    background: var(--color-primary-50);
-    border-color: var(--primary);
-  }
-}
-
-.browse-bar__sep {
-  color: var(--mute);
-  font-size: 16px;
-  flex-shrink: 0;
 }
 
 .browse-bar__title {
@@ -512,7 +437,6 @@ onMounted(async () => { await loadResults() })
   min-width: 0;
 }
 
-/* ── Transitions ── */
 .step-replace-enter-active,
 .step-replace-leave-active {
   transition: opacity var(--motion-normal) ease, transform var(--motion-normal) ease;
@@ -530,12 +454,11 @@ onMounted(async () => { await loadResults() })
 }
 
 @media (max-width: 768px) {
-  .course-tabs { padding: 0 12px; }
-  .course-tab { padding: 12px 16px; font-size: 13px; }
-  .course-tab--active .course-tab__indicator { left: 16px; right: 16px; }
+  .course-tabs-root {
+    :deep(.p-tablist) { padding: 0 12px; }
+    :deep(.p-tab) { padding: 12px 16px; font-size: 13px; }
+  }
   .material-step { padding: 16px; }
-  .browse-bar { padding: 10px 12px; gap: 8px; }
-  .browse-bar__back { padding: 6px 10px 6px 8px; font-size: 12px; }
-  .browse-bar__title { font-size: 13px; }
+  .browse-bar { padding: 6px 12px; }
 }
 </style>

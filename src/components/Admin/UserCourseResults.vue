@@ -1,27 +1,16 @@
 <template lang="pug">
-.content-wrapper
-    //- el-breadcrumb(:separator-icon="ArrowRight")
-    //-   el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-      //- el-breadcrumb-item() {{ divisionName }}
-    //- div(v-for="item in globalStore.allCourses")
-    //-     RouterLink(:to="{ name: 'CourseResults'}" class="link")
-    //-         div(class="table-header" v-if="item.name" @click="globalStore.getCourse(item.id)")
-    //- .table-title ВСЕ ОК
-    div(v-for="item in singleCourse.course.modules" :key="item.id" v-if="singleCourse")
-            div(class="module-links" v-if="item.name" @click="toggleModule(item.id)")
-                .module-title {{ item.name }} Верных ответов: {{ item.summary !== null ? item.summary : ''}}
-                    el-button(type="success" :icon="ArrowUpBold" plain v-if="item.showResults == true" class="module-button")
-                    el-button(type="success" :icon="ArrowDownBold" plain v-if="!item.showResults" class="module-button")
-                ModuleResults(:module_id="item.id" :course="singleCourse.course" :isReporter="true" :group_id="props.group_id" :login="props.login" v-if="!item.showResults" @click.stop)
-
+.user-course-results(v-if="singleCourse")
+  .user-course-results__module(v-for="item in singleCourse.course.modules" :key="item.id")
+    button.user-course-results__module-header(v-if="item.name" type="button" @click="toggleModule(item.id)")
+      span.user-course-results__module-title {{ item.name }}
+      span.user-course-results__module-summary(v-if="item.summary !== null") Верных ответов: {{ item.summary }}
+      i.pi(:class="item.showResults ? 'pi-chevron-up' : 'pi-chevron-down'")
+    ModuleResults(:module_id="item.id" :course="singleCourse.course" :isReporter="true" :group_id="props.group_id" :login="props.login" v-if="!item.showResults" @click.stop)
 </template>
 <script setup>
 import ModuleResults from '@/components/ModuleResults.vue'
-import { Plus, Minus, Delete, Top, Bottom, ArrowRight, ArrowDownBold } from '@element-plus/icons-vue'
-import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
-import { RouterLink, useRouter, useRoute } from 'vue-router'
-import {useGlobalStore} from '@/stores/globalStore'
-import statistics from '@/Services/statistics'
+import { ref, watch } from 'vue'
+import { useGlobalStore } from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
 
 const props = defineProps({
@@ -89,9 +78,38 @@ watch(
 getCourse(props.course_id)
 const averageAccuracyValue = ref()
 </script>
-<style scoped>
-.module-links{
-    width: 74vw !important;
-    background: rgb(243, 243, 243) !important;
+<style scoped lang="scss">
+.user-course-results__module {
+  margin-top: 10px;
+}
+
+.user-course-results__module-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+
+  i { margin-left: auto; color: var(--mute); font-size: 13px; }
+
+  &:hover { border-color: var(--primary-light); }
+}
+
+.user-course-results__module-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.user-course-results__module-summary {
+  font-size: 13px;
+  color: var(--success);
+  font-weight: 600;
 }
 </style>

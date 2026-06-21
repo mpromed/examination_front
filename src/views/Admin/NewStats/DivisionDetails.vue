@@ -1,69 +1,56 @@
 <template lang="pug">
+.admin-page(v-if="Data")
+  AdminPageHeader(
+    :title="pageTitle"
+    subtitle="Чтобы посмотреть подробные отчеты по каждому курсу, кликните по названию курса в таблице или по кнопкам под диаграммами"
+    :items="breadcrumbItems"
+  )
 
-el-breadcrumb(:separator-icon="ArrowRight" class="breadcrumb")
-        el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-        el-breadcrumb-item() {{ divisionName }}
+  DataTable.admin-page__table(:value="Data.courses" @row-click="(e) => openReportModal(e.data)" responsiveLayout="scroll")
+    Column(header="Курс")
+      template(#body="{ data }")
+        span.admin-page__value {{ getCourseName(data.course_id) }}
+    Column(header="Процент завершения")
+      template(#body="{ data }")
+        span.admin-page__value {{ getCompletionPercentage(data.course_id) }}%
+    Column(header="Процент успешных ответов")
+      template(#body="{ data }")
+        span.admin-page__value {{ getSuccessRate(data.course_id) }}%
 
-.section-title  Статистика подразделения {{ divisionName }}
-.section-subtitle Чтобы посмотреть подробные отчеты по каждому курсу, кликните по названию курса в таблице или по кнопкам под диаграммами 
-.division-details
-        
-    el-table(class="divisions-table" v-if="Data" :data="Data.courses" style="width: 100%" @row-click="openReportModal")
-        el-table-column(label="Курс" prop="course_id" :label-class-name="'center-label'") 
-            template(#default="{ row }")
-                .table-value
-                    | {{ getCourseName(row.course_id) }}
+  .admin-page__chart
+    Chart(type="bar" :data="chartData" :options="chartOptions" class="admin-page__bar-chart")
 
-        el-table-column(label="Процент завершения" :label-class-name="'center-label'") 
-            template(#default="{ row }")
-                .table-value
-                    | {{ getCompletionPercentage(row.course_id) }}%
+  .admin-page__reports
+    .admin-page__report-group(v-for="course in Data.courses" :key="course.course_id")
+      span.admin-page__report-title Отчеты по курсу «{{ getCourseName(course.course_id) }}»
+      .admin-page__report-buttons
+        Button(label="По кейсам курса" outlined @click="goToCoursesResults(course)")
+        Button(label="По пользователям" outlined severity="warning" @click="goToUsersResults(course)")
 
-        el-table-column(label="Процент успешных ответов" :label-class-name="'center-label'") 
-            template(#default="{ row }")
-                .table-value
-                    | {{ getSuccessRate(row.course_id) }}
-
-    Chart(type="bar" :data="chartData" :options="chartOptions" width="100" height="40" class="bar-chart")
-
-    .under-chart-wrapper
-        .report-group(v-for="course in Data.courses" :key="label")
-            .report-title Посмотреть отчеты
-            el-button(type="primary" class='report-btn' @click="goToCoursesResults(course)") По кейсам курса
-            el-button(type="primary" class='report-btn' @click="goToUsersResults(course)") По пользователям
-
-        
-
-    el-dialog(v-model="dialogVisible" width="863"  :befor-close="handleClose")
-        template(#header)
-            .dialog-wrapper
-                .section-title.dialog-title Выберите подробный отчет:
-        template(#footer)
-            
-                .btns-wrapper
-                    el-button(type="primary" class='dialog-btn course-btn' @click="goToCoursesResults") По кейсам курса
-                    el-button(type="primary" class='dialog-btn user-btn' @click="goToUsersResults") По пользователям
-                .discr-wrapper
-                    .discr-text Можно понять, как каждый кейс проходят все пользователи
-                    .discr-text Можно понять, как каждый пользователь проходит все кейсы
-
+  Dialog(v-model:visible="dialogVisible" modal header="Выберите подробный отчет" :style="{ width: '32rem' }")
+    .admin-page__dialog-buttons
+      Button.admin-page__dialog-btn(label="По кейсам курса" @click="goToCoursesResults()")
+      Button.admin-page__dialog-btn(label="По пользователям" severity="warning" @click="goToUsersResults()")
+    .admin-page__dialog-descr
+      p.admin-page__dialog-descr-item По кейсам курса — узнать, как каждый кейс проходят все пользователи
+      p.admin-page__dialog-descr-item По пользователям — узнать, как каждый пользователь проходит все кейсы
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import statistics from '@/Services/statistics'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
 import Chart from 'primevue/chart'
-import {useGlobalStore} from '@/stores/globalStore'
-import {useLoginInfo} from '@/stores/logInfo'
-import { InfoFilled } from '@element-plus/icons-vue'
-import { ElMessageBox } from 'element-plus'
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
+import { useGlobalStore } from '@/stores/globalStore'
+import { useLoginInfo } from '@/stores/logInfo'
 
 const dialogVisible = ref(false)
 const router = useRouter()
 
-const isPopconfirmVisible = ref(false)
-const selectedRow = ref(null)
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 const chosenCourse = ref(null)
@@ -79,6 +66,13 @@ const Data = ref(
 const divisionName = route.params.division_name
 globalStore.currentDivisionName = route.params.division_name
 
+const pageTitle = computed(() => `Статистика подразделения ${divisionName}`)
+
+const breadcrumbItems = computed(() => [
+  { label: 'Общие результаты', route: { path: '/ReporterResults' } },
+  { label: divisionName },
+])
+
 const getCourseName = (courseId) => {
     return globalStore.currentReportData.courses.find(c => c.id === courseId)?.name
 }
@@ -90,7 +84,7 @@ const getCompletionPercentage = (courseId) => {
     } else {
         return ((course.completed_tests_users_quantity / (course.course_tests_quantity * Data.value.division_users_quantity)) * 100).toFixed(1)
     }
-    
+
 }
 
 const getSuccessRate = (courseId) => {
@@ -104,19 +98,17 @@ const chartData = computed(() => {
     const completionData = []
     const successRateData = []
 
-     // Заполняем метки для графика
      Data.value.courses.forEach(course => {
         let name = getCourseName(course.course_id)
         labels.push(name);
-        completionData.push(0); // Инициализируем данные для процента завершения
-        successRateData.push(0); // Инициализируем данные для процента успешных ответов
+        completionData.push(0);
+        successRateData.push(0);
     });
 
         Data.value.courses.forEach((course, index) => {
             const completionPercentage = getCompletionPercentage(course.course_id);
             const successRate = getSuccessRate(course.course_id);
-            
-            // Суммируем данные по всем подразделениям для каждого курса
+
             completionData[index] += parseFloat(completionPercentage);
             successRateData[index] += parseFloat(successRate);
         });
@@ -126,14 +118,12 @@ const chartData = computed(() => {
         datasets: [
         {
             label: 'Процент завершения',
-            backgroundColor: '#D8838E',
-            borderColor: '#1988E5',
+            backgroundColor: '#0E7490',
             data: completionData
         },
         {
             label: 'Процент успешных ответов',
-            backgroundColor: '#7FA6D6',
-            borderColor: '#799342',
+            backgroundColor: '#059669',
             data: successRateData
         }
         ]
@@ -144,15 +134,15 @@ const chartOptions = {
 plugins: {
     datalabels: {
       display: true,
-      color: 'white',  
-      anchor: 'center', 
-      align: 'center', 
+      color: 'white',
+      anchor: 'center',
+      align: 'center',
       font: {
         weight: 'bold',
-        size: 16,  
+        size: 14,
       },
 
-      formatter: (value) => `${value}%` 
+      formatter: (value) => `${value}%`
     }
   },
 scales: {
@@ -166,163 +156,121 @@ scales: {
 }
 }
 
-const goToCoursesResults = (course) => { 
+const goToCoursesResults = (course) => {
 
-    globalStore.getCourse(course.course_id, Data.division_id)
+    globalStore.getCourse(course?.course_id ?? chosenCourse.value.course_id, route.params.division_id)
 
-    if(course.course_id){
+    if(course?.course_id){
         chosenCourse.value = course
     }
-        
+
     dialogVisible.value = false
-    router.push({ name: 'DivisionCoursesDetails', params: { course_id: chosenCourse.value.course_id,  division_id: Data.division_id, division_name: divisionName } })
+    router.push({ name: 'DivisionCoursesDetails', params: { course_id: chosenCourse.value.course_id,  division_id: route.params.division_id, division_name: divisionName } })
 }
-const goToUsersResults = (course) => { 
-    if(course.course_id){
+const goToUsersResults = (course) => {
+    if(course?.course_id){
         chosenCourse.value = course
     }
     dialogVisible.value = false
-    // globalStore.currentCourseName = chosenCourse.value.title
-    router.push({ name: 'DivisionUsersDetails', params: { course_id: chosenCourse.value.course_id,  division_id: Data.division_id, division_name: divisionName } })
+    router.push({ name: 'DivisionUsersDetails', params: { course_id: chosenCourse.value.course_id,  division_id: route.params.division_id, division_name: divisionName } })
 }
 
 const openReportModal = (row) => {
     chosenCourse.value = row
     dialogVisible.value = true
 }
-
-onMounted(() => {
-
-})
 </script>
 
-<style>
-.breadcrumb{
-    margin-left: 2%;
-}
-.section-subtitle{
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
-    font-size: 16px;
-    line-height: 19.36px;
-    letter-spacing: 0%;
-    color: #334155;
-    justify-self: center;
-    text-align: center;
-    margin-top: 20px;
-    width: auto;
-    padding-bottom: 0;
-}
-.division-details {
-    padding: 20px;
-}
-.division-statistics-table {
-    margin-top: 20px;
-}
-.chart-wrapper {
-    margin-top: 40px;
-}
-.bar-chart{
-    margin-bottom: 5vh;
-}
-.dialog-wrapper {
-    display: flex;
-    justify-content: center;
-    flex-direction: column;
-}
-.dialog-title{
-    width: auto;
-    margin-bottom: -30px;
-}
-.btns-wrapper{
-    display: flex;
-    justify-content: space-evenly;
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
 }
 
-.dialog-btn{
-    margin-left: 0 !important;
-    border: none !important;
-    height: 62px !important;
-    width: 367px !important;
-    transition: background 0.3s ease;
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
-    font-size: 20px !important;
-    line-height: 24.2px !important;
-    letter-spacing: 0%;
-    text-align: center;
-    color: white;
-
+.admin-page__table {
+  :deep(.p-datatable-tbody > tr) {
+    cursor: pointer;
+    transition: background var(--motion-fast);
+    &:hover { background: var(--color-primary-50); }
+  }
 }
 
-.course-btn {
-    background: #0891B2 !important;
+.admin-page__value {
+  display: block;
+  text-align: center;
+  color: var(--text);
 }
 
-.course-btn:hover {
-    background: #0E7490 !important;
+.admin-page__chart {
+  margin-top: 24px;
+  height: 320px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
-.user-btn {
-    background: #FF8940 !important;
+.admin-page__bar-chart {
+  height: 100%;
+  width: 100%;
 }
 
-.user-btn:hover {
-    background: #E67830 !important; /* Темнее при наведении */
+.admin-page__reports {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.discr-wrapper{
-    margin-top: 15px;
-    justify-content: space-evenly;
-    display: flex;
+.admin-page__report-group {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
-.discr-text{
-    text-align: center;
-    width: 353px;
-    font-family: 'Inter', sans-serif;
-    font-weight: 300;
-    font-size: 16px;
-    line-height: 19.36px;
-    letter-spacing: 0%;
-
-}
-.el-dialog {
-  top:  calc(50% - 137px) !important;
-  transform: translateY(-50%) !important;
+.admin-page__report-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
 }
 
-.under-chart-wrapper{
-    justify-self: center;
-    display: flex;
-    justify-content: space-around;
-    width: 80%;
+.admin-page__report-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.report-title{
-    color: #334155;
-    font-family: 'Inter', sans-serif;
-    font-weight: 600;
-    font-size: 14px;
-    line-height: 16.94px;
-    letter-spacing: 0%;
-    text-align: center;
-    margin-bottom: 6%;
+.admin-page__dialog-buttons {
+  display: flex;
+  gap: 12px;
 }
 
-.report-btn {
-    border-radius: 0 !important;
-    border: 1px solid #334155 !important;
-    color: #334155 !important;
-    background-color: #fff !important;
-    transition: all 0.3s ease-in-out;
+.admin-page__dialog-btn {
+  flex: 1;
 }
 
-.report-btn:hover {
-    background-color: #334155 !important;
-    color: #fff !important;
-    box-shadow: 0 4px 8px rgba(39, 68, 112, 0.16);
-    transform: translateY(-2px);
+.admin-page__dialog-descr {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
 }
 
+.admin-page__dialog-descr-item {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
+}
 </style>

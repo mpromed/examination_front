@@ -1,68 +1,70 @@
 <template lang="pug">
-    main(v-loading="loading")
-    
-        .section-title Обратная связь   
-        .section-subtitle В этом отчете показана обратная связь пользователей.
-    
-    
-        .test-stats-wrapper
-            div(class="test-header")
-    
-                el-table(:data="feedbackData" border class="feedback-table")
-                    template(#empty)
-                        div Нет данных
-    
-                    el-table-column(prop="answer_body.date" label="Дата" width="120")
-                    el-table-column(prop="user_login" label="Логин пользователя" width="180")
-                    el-table-column(prop="name" label="ФИО" width="120")
-                    el-table-column(prop="course_title" label="Курс" min-width="200")
-                    el-table-column(label="Текст обратной связи" min-width="300")
-                        template(#default="scope")
-                            div {{ scope.row.answer_body.feedbackText || '—' }}
-    
-                    el-table-column(label="Рейтинг" width="150")
-                        template(#default="scope")
-                            el-rate(
-                                v-if="scope.row.answer_body.feedbackRating !== undefined"
-                                v-model="scope.row.answer_body.feedbackRating"
-                                disabled
-                                :max="5"
-                                score-template="{value}"
-                            )
-                            span(v-else) Нет оценки
-    </template>
-    
-    <script setup>
-    import { ref, onMounted } from "vue";
-    import { ArrowRight } from "@element-plus/icons-vue";
-    import statistics from "@/Services/statistics";
-    import { useGlobalStore } from "@/stores/globalStore"; 
-    
-    const globalStore = useGlobalStore(); 
-    const testName = ref("Инфекционные заболевания Обратная связь"); 
-    
-    const feedbackData = ref([]);
-    const loading = ref(true);
-    
-    onMounted(async () => {
-        try {
-            const response = await statistics.getNewFeedback();
-            feedbackData.value = response.data.data || [];
-            
-        } catch (error) {
-            console.error("Ошибка загрузки данных:", error);
-        } finally {
-            loading.value = false;
-        }
-    });
-    </script>
-    
-    <style scoped>
-    .feedback-table {
-        width: 100%;
-    }
-    .test-stats-wrapper{
-        margin-top: 3%;
-    }
-    </style>
-    
+.admin-page
+  AdminPageHeader(title="Обратная связь" subtitle="В этом отчёте показана обратная связь пользователей")
+
+  DataTable(:value="feedbackData" :loading="loading" responsiveLayout="scroll" class="admin-table")
+    template(#empty) Нет данных
+
+    Column(field="answer_body.date" header="Дата" style="width:120px")
+    Column(field="user_login" header="Логин пользователя" style="width:180px")
+    Column(field="name" header="ФИО" style="width:140px")
+    Column(field="course_title" header="Курс")
+    Column(header="Текст обратной связи")
+      template(#body="{ data }") {{ data.answer_body.feedbackText || '—' }}
+    Column(header="Рейтинг" style="width:150px")
+      template(#body="{ data }")
+        Rating(v-if="data.answer_body.feedbackRating !== undefined" :modelValue="data.answer_body.feedbackRating" readonly :cancel="false")
+        span(v-else) Нет оценки
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Rating from 'primevue/rating'
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
+import statistics from '@/Services/statistics'
+
+const feedbackData = ref([])
+const loading = ref(true)
+
+onMounted(async () => {
+  try {
+    const response = await statistics.getNewFeedback()
+    feedbackData.value = response.data.data || []
+  } catch (error) {
+    console.error('Ошибка загрузки данных:', error)
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.admin-table {
+  margin-top: 8px;
+  :deep(.p-datatable-thead > tr > th) {
+    background: var(--surface);
+    color: var(--mute);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  :deep(.p-datatable-tbody > tr > td) {
+    font-size: var(--fs-md);
+    color: var(--text);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
+}
+</style>

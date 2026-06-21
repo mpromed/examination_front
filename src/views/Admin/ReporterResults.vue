@@ -1,37 +1,30 @@
 <template lang="pug">
-.content-wrapper(v-if="!globalStore.isMobile")
-    el-breadcrumb(:separator-icon="ArrowRight")
-        el-breadcrumb-item Общие результаты
-    .section-title  Выберите подразделение для просмотра статистики
+.admin-page(v-if="!globalStore.isMobile")
+  AdminPageHeader(title="Общие результаты" subtitle="Выберите подразделение для просмотра статистики")
 
-    AdminDivisionsResults(:resultsData="divisionsStats")
-    //- div(v-for="group in groups")
-    //-     RouterLink(:to="{ name: 'AdminDivisions', params: { group_id: group.id }, query: { group_name: group.name }}" class="table-header")
-    //-             el-text(class="table-title") {{ group.name }}
-.total-wrapper(v-if="globalStore.isMobile")
-    .total-info
-        .total-results Общие результаты
-        RouterLink(:to="'/MobileMenu'")
-            el-button(type="plain" :icon="Back" plain)
-    .total-warning Общие результаты доступны только на компьютере
+  AdminDivisionsResults(:resultsData="divisionsStats")
+
+.admin-page__mobile-block(v-else)
+  .admin-page__mobile-row
+    span.admin-page__mobile-title Общие результаты
+    RouterLink.admin-page__mobile-back(to="/MobileMenu")
+      i.pi.pi-arrow-left
+  p.admin-page__mobile-warning Общие результаты доступны только на компьютере
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onBeforeMount, onMounted } from 'vue'
-import { RouterLink, useRouter, useRoute } from 'vue-router'
+import { ref, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import AdminDivisionsResults from '@/Components/Admin/AdminDivisionsResults.vue'
-import scenarious from '@/Services/scenarious'
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
 import statistics from '@/Services/statistics'
-import {useGlobalStore} from '@/stores/globalStore'
-import {useLoginInfo} from '@/stores/logInfo'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
+import { useGlobalStore } from '@/stores/globalStore'
+import { useLoginInfo } from '@/stores/logInfo'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
-const router = useRouter()
 const groups = ref()
 const divisionsStats = ref()
-const route = useRoute();
 
 const getGroup = async () => {
     try {
@@ -103,50 +96,48 @@ onMounted(() => {
 })
 </script>
 
-<style lang="scss" >
-.subtitle{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 5vh;
-}
-.table-title{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
-    
-}
-.table-header{
-    display: flex;
-    justify-content: space-between;
-    margin-top: 4vh;
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
 }
 
-.course-header{
-    display: flex;
-    justify-content: space-between;
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
-}
-.course-header:hover{
-    background: rgb(214, 214, 214);
+.admin-page__mobile-block {
+  padding: 24px 16px;
 }
 
-.test_title{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155 !important;
-    font-size: 16px !important;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
+.admin-page__mobile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-page__mobile-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--text);
+}
+
+.admin-page__mobile-back {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary-50);
+  color: var(--primary);
+}
+
+.admin-page__mobile-warning {
+  margin-top: 16px;
+  color: var(--mute);
+  font-size: var(--fs-md);
+}
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
 }
 </style>

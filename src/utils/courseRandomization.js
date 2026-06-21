@@ -146,7 +146,8 @@ export function resolveRandomizedTests({ course, moduleId, userKey, moduleTestsS
 
   const configHash = hashRandomizationConfig(config)
   const safeUser = userKey && String(userKey).trim() ? String(userKey).trim() : 'guest'
-  const storageKey = `courseRandomization:v1:${course.id}:${moduleId}:${safeUser}:${configHash}`
+  const resetCounter = Number(course?.body?.reset_counter) || 0
+  const storageKey = `courseRandomization:v1:${course.id}:${moduleId}:${safeUser}:${configHash}:r${resetCounter}`
 
   let stored = null
   try {

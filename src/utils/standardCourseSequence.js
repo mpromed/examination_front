@@ -7,14 +7,31 @@
 
 // ─── Просмотренные материалы (localStorage) ──────────────────────────────────
 
-function viewedKey(courseId, userLogin) {
+function viewedKey(courseId, userLogin, resetCounter) {
   const u = userLogin && String(userLogin).trim() ? String(userLogin).trim() : 'guest'
-  return `standardCourse:viewed:${courseId}:${u}`
+  const rc = Number(resetCounter) || 0
+  return `standardCourse:viewed:${courseId}:${u}:r${rc}`
 }
 
-export function getViewedStandardMaterials(courseId, userLogin) {
+function pruneOldKeys(prefix, currentKey) {
   try {
-    const raw = localStorage.getItem(viewedKey(courseId, userLogin))
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(prefix) && k !== currentKey) {
+        localStorage.removeItem(k)
+      }
+    }
+  } catch { /* private mode */ }
+}
+
+export function getCourseResetCounter(course) {
+  const rc = course?.body?.reset_counter
+  return Number(rc) || 0
+}
+
+export function getViewedStandardMaterials(courseId, userLogin, resetCounter) {
+  try {
+    const raw = localStorage.getItem(viewedKey(courseId, userLogin, resetCounter))
     const arr = JSON.parse(raw || '[]')
     return new Set(Array.isArray(arr) ? arr.map(String) : [])
   } catch {
@@ -22,11 +39,14 @@ export function getViewedStandardMaterials(courseId, userLogin) {
   }
 }
 
-export function markStandardMaterialViewed(courseId, userLogin, localId) {
-  const set = getViewedStandardMaterials(courseId, userLogin)
+export function markStandardMaterialViewed(courseId, userLogin, localId, resetCounter) {
+  const key = viewedKey(courseId, userLogin, resetCounter)
+  const set = getViewedStandardMaterials(courseId, userLogin, resetCounter)
   set.add(String(localId))
   try {
-    localStorage.setItem(viewedKey(courseId, userLogin), JSON.stringify([...set]))
+    localStorage.setItem(key, JSON.stringify([...set]))
+    const u = userLogin && String(userLogin).trim() ? String(userLogin).trim() : 'guest'
+    pruneOldKeys(`standardCourse:viewed:${courseId}:${u}:r`, key)
   } catch { /* quota / private mode */ }
 }
 

@@ -1,260 +1,299 @@
 <template lang="pug">
-el-aside(class="left-menu" :class='{"wide-menu": !globalStore.scenarioIsOpen}')
-  el-row
-    el-col
-      el-menu(:default-active="activeIndex" class="menu")
-        el-menu-item(v-for="link in links" :key="link.url" class="menu__item" :index="link.index" @click="updateCourse(link.id, link.group_id, link.division_id)")
-          RouterLink(:to="link.url" class="menu-links")
-            el-text(class="left_title") {{link.title}}
-            el-text(class="left_subtitle" v-if="!globalStore.scenarioIsOpen") {{link.subtitle}}
+aside.sidebar
+  //- Logo / brand
+  .sidebar-brand
+    .sidebar-brand__badge
+      img.sidebar-brand__logo(:src="mProLogo" alt="MedGame")
+    span.sidebar-brand__sub Обучающая платформа
+
+  //- Course nav
+  .sidebar-section
+    p.sidebar-section__label Мои курсы
+
+    nav.sidebar-nav
+      RouterLink.sidebar-nav__item(
+        v-for="link in courseLinks"
+        :key="link.url"
+        :to="link.url"
+        :class="{ 'sidebar-nav__item--active': isActive(link) }"
+        @click="updateCourse(link.id, link.group_id, link.division_id)"
+      )
+        .sidebar-nav__icon
+          i.pi.pi-book
+        .sidebar-nav__info
+          span.sidebar-nav__title {{ link.title }}
+          span.sidebar-nav__sub(v-if="link.subtitle") {{ link.subtitle }}
+
+  //- Bottom nav
+  .sidebar-bottom
+    Divider
+    RouterLink.sidebar-nav__item(
+      to="/UserResultsPage"
+      :class="{ 'sidebar-nav__item--active': $route.path === '/UserResultsPage' }"
+    )
+      .sidebar-nav__icon
+        i.pi.pi-chart-bar
+      .sidebar-nav__info
+        span.sidebar-nav__title Мои результаты
+
+    RouterLink.sidebar-nav__item(
+      v-if="loginInfo.isReporter"
+      :to="loginInfo.isReporter === 'division-reporter' ? '/ReporterResults' : '/GroupsResults'"
+      :class="{ 'sidebar-nav__item--active': $route.path.includes('Results') && $route.path !== '/UserResultsPage' }"
+    )
+      .sidebar-nav__icon
+        i.pi.pi-users
+      .sidebar-nav__info
+        span.sidebar-nav__title Общие результаты
+
+    RouterLink.sidebar-nav__item(
+      v-if="loginInfo.isReporter"
+      to="/Feedback"
+      :class="{ 'sidebar-nav__item--active': $route.path === '/Feedback' }"
+    )
+      .sidebar-nav__icon
+        i.pi.pi-comments
+      .sidebar-nav__info
+        span.sidebar-nav__title Обратная связь
 </template>
 
 <script setup>
-import { RouterLink, useRouter } from 'vue-router'
-import { Avatar, Film, FolderOpened} from '@element-plus/icons-vue'
-import { ref, watchEffect, onMounted } from 'vue'
-import {useLoginInfo} from '@/stores/logInfo'
-import {useGlobalStore} from '@/stores/globalStore'
+import { ref, onMounted } from 'vue'
+import { RouterLink, useRouter, useRoute } from 'vue-router'
+import { useLoginInfo } from '@/stores/logInfo'
+import { useGlobalStore } from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
+import Divider from 'primevue/divider'
+import mProLogo from '@/assets/images/mPro_logo.svg'
 
 const router = useRouter()
+const route = useRoute()
 const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
-/** ElMenu / ElMenuItem: index и default-active только string | null (Element Plus) */
-const activeIndex = ref('')
 
+const courseLinks = ref([])
 
-const links = ref([])
-
-watchEffect(() => {
-  const matchingLink = links.value.find((link) => link.url === router.currentRoute.value.path)
-  if (matchingLink && matchingLink.index != null) {
-    activeIndex.value = String(matchingLink.index)
-  }
-})
-
-const updateCourse = (id, group_id, division_id) => {
-    globalStore.getCourse(id, group_id, division_id)
+function isActive(link) {
+  return route.path === link.url
 }
 
-const getCourses = async () => {
-  try {
-    const response = await scenarious.getCourses();
-
-    globalStore.group_courses = response.data.data.group_courses
-    globalStore.allCourses = getAllCourses(globalStore.group_courses)
-    links.value = mapCoursesToLinks(globalStore.group_courses);
-    // console.log(links.value )
-
-
-    links.value.push({
-      url: '/UserResultsPage',
-      index: 'user-results',
-      title: 'Мои результаты',
-    })
-    // console.log(loginInfo.isReporter)
-
-    if(loginInfo.isReporter === 'division-reporter'){
-
-      links.value.push({
-        url: '/ReporterResults',
-        index: 'reporter-division',
-        icon: FolderOpened,
-        title: 'Общие результаты',
-      })
-      links.value.push({
-        url: '/Feedback',
-        index: 'feedback-division',
-        icon: FolderOpened,
-        title: 'Обратная связь',
-      })
-    }
-    if(loginInfo.isReporter === 'group-reporter'){
-
-      links.value.push({
-        url: '/GroupsResults',
-        index: 'reporter-groups',
-        icon: FolderOpened,
-        title: 'Общие результаты',
-      })
-      links.value.push({
-        url: '/Feedback',
-        index: 'feedback-group',
-        icon: FolderOpened,
-        title: 'Обратная связь',
-      })
-    }
-
-  } catch (error) {
-    console.error(error);
-  } 
+function updateCourse(id, group_id, division_id) {
+  if (id) globalStore.getCourse(id, group_id, division_id)
 }
 
 const mapCoursesToLinks = (group_courses) => {
-  const uniqueCourses = new Map();
-
-  group_courses.forEach((group_course) => {
-    group_course.courses.forEach((course, index) => {
-      if (!uniqueCourses.has(course.id)) {
-        uniqueCourses.set(course.id, {
+  const unique = new Map()
+  group_courses.forEach((gc) => {
+    gc.courses.forEach((course) => {
+      if (!unique.has(course.id)) {
+        unique.set(course.id, {
           url: `/course/${course.id}`,
-          index: String(course.id),
           id: course.id,
           title: course.title,
           subtitle: course.subtitle,
-          group_id: group_course.group_id,
-          division_id: group_course.division_id
-        });
+          group_id: gc.group_id,
+          division_id: gc.division_id,
+        })
       }
-    });
-  });
-
-  return Array.from(uniqueCourses.values());
-};
-
+    })
+  })
+  return Array.from(unique.values())
+}
 
 const getAllCourses = (group_courses) => {
-  const uniqueCourses = new Map();
-  
-  group_courses.forEach((group_course) => {
-    group_course.courses.forEach((course, index) => {
-      if (!uniqueCourses.has(course.id)) {
-        uniqueCourses.set(course.id, {
-          index: index,
+  const unique = new Map()
+  group_courses.forEach((gc) => {
+    gc.courses.forEach((course) => {
+      if (!unique.has(course.id)) {
+        unique.set(course.id, {
           id: course.id,
           title: course.title,
-          group_id: group_course.group_id,
-          division_id: group_course.division_id
-        });
+          group_id: gc.group_id,
+          division_id: gc.division_id,
+        })
       }
-    });
-  });
+    })
+  })
+  return Array.from(unique.values())
+}
 
-  return Array.from(uniqueCourses.values());
-};
+onMounted(async () => {
+  try {
+    const response = await scenarious.getCourses()
+    const group_courses = response.data.data.group_courses
+    globalStore.group_courses = group_courses
+    globalStore.allCourses = getAllCourses(group_courses)
+    courseLinks.value = mapCoursesToLinks(group_courses)
 
-
-
-onMounted(() => {
-  getCourses().then(() => {
-    if(globalStore.currentCourseId){
-      const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId)
-      globalStore.getCourse(course.id, course.group_id, course.division_id)
-    } else {
-      router.push(links.value[1]?.url)
-      // console.log(links.value[1])
-      globalStore.getCourse(links.value[1].id, links.value[1].group_id, links.value[1].division_id) // ЕДИНИЦЫ НА НУЛИ ПОМЕНЯТЬ
+    if (globalStore.currentCourseId) {
+      const course = globalStore.allCourses.find(c => c.id === globalStore.currentCourseId)
+      if (course) globalStore.getCourse(course.id, course.group_id, course.division_id)
+    } else if (courseLinks.value.length) {
+      const first = courseLinks.value[0]
+      router.push(first.url)
+      globalStore.getCourse(first.id, first.group_id, first.division_id)
     }
-
-    if(!globalStore.currentCourseId){
-      router.push(links.value[0]?.url)
-      globalStore.getCourse(links.value[0].id, links.value[0].group_id, links.value[0].division_id)
-    }
-    
-  });
+  } catch (e) {
+    console.error(e)
+  }
 })
 </script>
 
-<style lang="scss">
-@import "@/styles/tokens.css";
-
-.menu-links {
+<style scoped lang="scss">
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  min-height: 100vh;
+  background: #0C2D3E;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.1) transparent;
+}
+
+/* ─── Brand ─── */
+.sidebar-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  flex-shrink: 0;
+}
+
+.sidebar-brand__badge {
+  display: flex;
   align-items: center;
-  padding-top: 15px;
-  width: 100%;
-  min-height: 100px;
+  padding: 8px 12px;
+  background: #fff;
+  border-radius: var(--radius-md);
 }
 
-.left-menu {
-  max-width: 10vw;
+.sidebar-brand__logo {
+  height: 24px;
+  width: auto;
+  display: block;
 }
 
-.wide-menu {
-  max-width: 18vw !important;
-  width: 18vw !important;
+.sidebar-brand__sub {
+  font-size: 10px;
+  color: rgba(255,255,255,.45);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  margin-top: 1px;
 }
 
-.left_title {
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: wrap;
-  word-break: keep-all;
-  max-width: 100%;
-  font-family: var(--font-ui);
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-base);
-  color: var(--text);
-  width: 85%;
+/* ─── Section ─── */
+.sidebar-section {
+  padding: 20px 10px 8px;
+  flex: 1;
 }
 
-.left_subtitle {
-  line-height: 1.4;
-  font-size: var(--font-size-xs);
-  text-align: center;
-  text-wrap: wrap;
-  word-break: keep-all;
-  max-width: 100%;
-  font-family: var(--font-ui);
-  color: var(--mute);
-  margin-top: 2px;
+.sidebar-section__label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: rgba(255,255,255,.35);
+  margin: 0 0 8px;
+  padding: 0 8px;
 }
 
-.menu {
-  max-width: 100%;
-  min-height: calc(100vh - 120px);
-  height: 100% !important;
-  background: var(--card);
-  border-right: 1px solid var(--border);
+/* ─── Nav item ─── */
+.sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 
-  &__item {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100px;
-    border-bottom: 1px solid rgba(14, 116, 144, 0.12);
-    padding: 0 !important;
-    transition: background var(--motion-fast);
+.sidebar-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+  color: rgba(255,255,255,.65);
+  border: none;
+  background: transparent;
 
-    &:hover {
-      background: var(--color-primary-50);
-    }
+  &:hover {
+    background: rgba(255,255,255,.07);
+    color: rgba(255,255,255,.9);
+  }
 
-    &:last-child {
-      border-bottom: none;
-    }
+  &--active {
+    background: rgba(6,182,212,.18);
+    color: #67E8F9;
+
+    .sidebar-nav__icon { color: #67E8F9; }
+    .sidebar-nav__title { color: #fff; font-weight: 700; }
   }
 }
 
-.el-icon svg {
-  height: 3em;
-  width: 3em;
+.sidebar-nav__icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 14px;
+  background: rgba(255,255,255,.06);
+  color: rgba(255,255,255,.5);
+  transition: background 0.15s, color 0.15s;
 }
 
-a {
-  text-decoration: none;
-  color: var(--text);
-  font-style: normal;
-  font-weight: var(--font-weight-normal);
-  font-size: var(--font-size-base);
-  border-bottom: none !important;
+.sidebar-nav__item:hover .sidebar-nav__icon {
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.85);
 }
 
-li.is-active {
-  text-decoration: none;
-  color: var(--primary);
-  border-left: 4px var(--primary) solid;
-  font-style: normal;
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-base);
-  background: var(--color-primary-50);
+.sidebar-nav__item--active .sidebar-nav__icon {
+  background: rgba(6,182,212,.25);
 }
 
-.el-menu-item.is-active i {
-  color: var(--primary);
+.sidebar-nav__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar-nav__title {
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-nav__sub {
+  font-size: 10px;
+  color: rgba(255,255,255,.35);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Bottom ─── */
+.sidebar-bottom {
+  padding: 0 10px 16px;
+  flex-shrink: 0;
+
+  :deep(.p-divider) {
+    border-color: rgba(255,255,255,.1) !important;
+    margin: 8px 0;
+  }
+  :deep(.p-divider-horizontal::before) {
+    border-top-color: rgba(255,255,255,.1) !important;
+  }
 }
 </style>

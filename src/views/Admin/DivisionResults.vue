@@ -1,43 +1,51 @@
 <template lang="pug">
-.content-wrapper
-    .section-title  Результаты
-        //- .subtitle Тесты
-        el-breadcrumb(:separator-icon="ArrowRight")
-            el-breadcrumb-item(:to="{ path: '/ReporterResults' }") Общие результаты
-            el-breadcrumb-item(v-if="route.params.group_id == 16") СМП Дзержинск
-            el-breadcrumb-item(v-if="route.params.group_id == 15") СМП НН. Подстанция 1
-            el-breadcrumb-item(v-if="route.params.group_id == 14") СМП НН. Подстанция 1
-            el-breadcrumb-item(v-if="!(globalStore.companyName === 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область')") {{ route.query.division_name }}
-    div(v-for="item in testStats1")
-        div(class="table-header" @click="toggleTestTable(item.id)")
-            .table-title {{ item.title }}
-            el-button(type="primary" :icon="Minus" plain v-if="showTestTable[item.id] == true")
-            el-button(type="primary" :icon="Plus" plain v-if="showTestTable[item.id] == false")
+.admin-page
+  AdminPageHeader(title="Результаты" :items="breadcrumbItems")
 
-        div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 0")
-            div(v-for="course in groupCourses.courses" v-if="groupCourses")
-                RouterLink(class="course-header" :to="{ name: 'AdminCourseResults', params: { group_id: route.params.group_id, division_id: route.params.division_id, course_id: course.id }, query: { division_name: route.query.division_name }}")
-                    el-text(class="table-title") {{ course.title }}
+  .admin-page__section(v-for="item in testStats1" :key="item.id")
+    button.admin-page__section-header(type="button" @click="toggleTestTable(item.id)")
+      span.admin-page__section-title {{ item.title }}
+      i.pi(:class="showTestTable[item.id] ? 'pi-chevron-up' : 'pi-chevron-down'")
 
-        div(v-show="showTestTable[item.id] === true" class="content-block-transition" v-if="item.id === 1")
-            DivisionUsers(:division_id="route.params.division_id" :division_name="route.query.division_name")
+    .admin-page__list(v-show="showTestTable[item.id]" v-if="item.id === 0")
+      RouterLink.admin-list-item(
+        v-for="course in groupCourses.courses"
+        v-if="groupCourses"
+        :key="course.id"
+        :to="{ name: 'AdminCourseResults', params: { group_id: route.params.group_id, division_id: route.params.division_id, course_id: course.id }, query: { division_name: route.query.division_name }}"
+      )
+        span.admin-list-item__title {{ course.title }}
+        i.pi.pi-chevron-right.admin-list-item__chevron
 
+    .admin-page__list(v-show="showTestTable[item.id]" v-if="item.id === 1")
+      DivisionUsers(:division_id="route.params.division_id" :division_name="route.query.division_name")
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onBeforeMount } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, computed, onBeforeMount } from 'vue'
+import { useRoute } from 'vue-router'
 import scenarious from '@/Services/scenarious'
 import DivisionUsers from '@/components/Admin/DivisionUsers.vue'
+import AdminPageHeader from '@/components/Admin/AdminPageHeader.vue'
 import statistics from '@/Services/statistics'
-import {useGlobalStore} from '@/stores/globalStore'
-import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
+import { useGlobalStore } from '@/stores/globalStore'
+import { useLoginInfo } from '@/stores/logInfo'
 
 const globalStore = useGlobalStore()
+const loginInfo = useLoginInfo()
 const route = useRoute()
-const router = useRouter()
-const groups = ref()
 const groupCourses = ref(false)
+
+const breadcrumbItems = computed(() => {
+  const items = [{ label: 'Общие результаты', route: { path: '/ReporterResults' } }]
+  if (route.params.group_id == 16) items.push({ label: 'СМП Дзержинск' })
+  else if (route.params.group_id == 15) items.push({ label: 'СМП НН. Подстанция 1' })
+  else if (route.params.group_id == 14) items.push({ label: 'СМП НН. Подстанция 1' })
+  if (globalStore.companyName !== 'СКОРАЯ МЕДИЦИНСКАЯ ПОМОЩЬ. Н.Новгород и область') {
+    items.push({ label: route.query.division_name })
+  }
+  return items
+})
 const totalUsersData = ref()
 const testsIds = ref([0, 1])
 
@@ -96,85 +104,75 @@ onBeforeMount(() => {
 })
 </script>
 
-<style lang="scss" >
-.subtitle{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 5vh;
-}
-.table-title{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
-    
-}
-.table-header{
-    display: flex;
-    justify-content: space-between;
-    margin-top: 4vh;
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
+<style scoped lang="scss">
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
 }
 
-.course-header{
-    display: flex;
-    justify-content: space-between;
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
-}
-.course-header:hover{
-    background: rgb(214, 214, 214);
-}
-.division-name{
-    display: flex;
-    justify-content: start;
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #4a7fce;
-}
-.division-header{
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
-    display: flex;
-    justify-content: space-between;
-}
-.user-header{
-    cursor: pointer;
-    display: flex;
-    justify-content: start;
-    padding: 2vh;
-    border: 1px solid #ebeef5;
-    background: rgb(248, 248, 248);
-}
-.user-header:hover{
-    background: rgb(214, 214, 214);
-}
-.user-title{
-    min-width: 11vw;
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155;
-    font-size: 20px;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
-    
+.admin-page__section {
+  margin-top: 12px;
 }
 
-.test_title{
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    color: #334155 !important;
-    font-size: 16px !important;
-    margin-left: 0.5vw;
-    margin-top: 0.5vh;
+.admin-page__section-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+
+  i { color: var(--mute); font-size: 13px; }
+
+  &:hover { border-color: var(--primary-light); }
+}
+
+.admin-page__section-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.admin-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: border-color var(--motion-fast);
+
+  &:hover { border-color: var(--primary-light); }
+}
+
+.admin-list-item__title {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.admin-list-item__chevron {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .admin-page { padding: 16px; }
 }
 </style>
