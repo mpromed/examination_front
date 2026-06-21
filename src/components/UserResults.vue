@@ -32,7 +32,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
@@ -48,7 +48,8 @@ const props = defineProps({
   },
   group_id: {
     type: Number,
-    required: true
+    required: false,
+    default: undefined
   },
   showStats: {
     type: Boolean,
@@ -72,7 +73,7 @@ const globalStore = useGlobalStore()
 const summary = ref(false)
 const singleResult = ref(false)
 const showTestTable = ref(false)
-const group_id = ref(props.group_id)
+const group_id = computed(() => props.group_id)
 const testStatus = ref(false)
 const correctAnswersCount = ref(null)
 const wrongAnswersCount = ref(null)
