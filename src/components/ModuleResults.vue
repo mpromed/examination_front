@@ -1,48 +1,57 @@
 <template lang="pug">
 .module-results-wrapper
-  //- Skeleton while tests are loading
-  template(v-if="!showContent")
+  //- Skeleton — shown while tests load in background
+  .skeleton-container(v-if="!showContent")
     .test-skeleton(v-for="n in skeletonCount" :key="n")
       .test-skeleton__line.test-skeleton__line--title
       .test-skeleton__line.test-skeleton__line--sub
 
-  //- Real content — shown after all tests resolved
-  template(v-else)
-    .module-results-empty(v-if="visibleModuleTests.length === 0")
+  //- Tests — mounted immediately but invisible; revealed after all resolved
+  .tests-list(v-show="showContent")
+    .module-results-empty(v-if="showContent && visibleModuleTests.length === 0")
       i.pi.pi-check-circle.module-results-empty__icon
       span.module-results-empty__text Нет пройденных тестов
 
-    div(v-for="(item, testIndex) in visibleModuleTests" :key="item.id ?? item.test_id ?? testIndex")
-      UserResults(:testInfo="item.test"
-                  :showStats="item.show_in_statistics"
-                  :detailedStats="item.need_track_stats"
-                  :group_id="props.group_id" v-if="!props.isReporter"
-                  :preloadPriority="testIndex"
-                  :summary="item.summary"
-                  @update:summary="updateSummary([$event, item.id])"
-                  @not-started="hideTest(item.id ?? item.test_id)"
-                  @resolved="onTestResolved")
+    template(v-for="(item, testIndex) in moduleTestsForResults" :key="item.id ?? item.test_id ?? testIndex")
+      UserResults(
+        v-if="!props.isReporter && !hiddenTestIds.has(item.id ?? item.test_id)"
+        :testInfo="item.test"
+        :showStats="item.show_in_statistics"
+        :detailedStats="item.need_track_stats"
+        :group_id="props.group_id"
+        :preloadPriority="testIndex"
+        :summary="item.summary"
+        @update:summary="updateSummary([$event, item.id])"
+        @not-started="hideTest(item.id ?? item.test_id)"
+        @resolved="onTestResolved"
+      )
 
-      TestResults(:name="item.name"
-                  :test_id="item.test_id"
-                  :showStats="item.show_in_statistics"
-                  :detailedStats="item.need_track_stats"
-                  :course_id="props.course.id"
-                  :division_id="props.division_id"
-                  :group_id="props.group_id" v-if="props.isReporter && !props.login")
+      TestResults(
+        v-if="props.isReporter && !props.login"
+        :name="item.name"
+        :test_id="item.test_id"
+        :showStats="item.show_in_statistics"
+        :detailedStats="item.need_track_stats"
+        :course_id="props.course.id"
+        :division_id="props.division_id"
+        :group_id="props.group_id"
+      )
 
-      AdminUserResults(:testInfo="item.test"
-                      :showStats="item.show_in_statistics"
-                      :detailedStats="item.need_track_stats"
-                      :course_id="props.course.id"
-                      :group_id="props.group_id"
-                      :login="props.login" v-if="props.isReporter && props.login"
-                      :summary="item.summary"
-                      @update:summary="updateSummary([$event, item.id])")
+      AdminUserResults(
+        v-if="props.isReporter && props.login"
+        :testInfo="item.test"
+        :showStats="item.show_in_statistics"
+        :detailedStats="item.need_track_stats"
+        :course_id="props.course.id"
+        :group_id="props.group_id"
+        :login="props.login"
+        :summary="item.summary"
+        @update:summary="updateSummary([$event, item.id])"
+      )
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import UserResults from "@/components/UserResults.vue";
 import TestResults from "@/components/Admin/TestResults.vue";
 import AdminUserResults from "@/components/Admin/AdminUserResults.vue";
@@ -56,14 +65,7 @@ const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'lo
 
 const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
 
-// --- Test visibility (hide not-started) ---
-const hiddenTestIds = ref(new Set())
-function hideTest(id) {
-  const s = new Set(hiddenTestIds.value)
-  s.add(id)
-  hiddenTestIds.value = s
-}
-
+// --- Test list (with randomization filter) ---
 const moduleTestsForResults = computed(() => {
   const course = props.course
   const moduleId = props.module_id
@@ -78,11 +80,23 @@ const moduleTestsForResults = computed(() => {
   return list
 })
 
+// --- Hide not-started tests ---
+const hiddenTestIds = ref(new Set())
+function hideTest(id) {
+  const s = new Set(hiddenTestIds.value)
+  s.add(id)
+  hiddenTestIds.value = s
+}
+
 const visibleModuleTests = computed(() =>
   moduleTestsForResults.value.filter(item => !hiddenTestIds.value.has(item.id ?? item.test_id))
 )
 
-// --- Loading skeleton: wait for all UserResults to resolve ---
+// --- Loading state ---
+// UserResults components are mounted immediately (inside v-show wrapper) so they
+// load data in the background while the skeleton is visible. Only after ALL tests
+// emit 'resolved' (success, not-started, or error) do we flip showContent and
+// reveal the already-filtered list — with no visible pop-in.
 const showContent = ref(false)
 const resolvedCount = ref(0)
 const skeletonCount = ref(3)
@@ -90,8 +104,8 @@ let fallbackTimer = null
 
 function onTestResolved() {
   resolvedCount.value++
-  if (!props.isReporter && resolvedCount.value >= moduleTestsForResults.value.length) {
-    if (fallbackTimer) clearTimeout(fallbackTimer)
+  if (resolvedCount.value >= moduleTestsForResults.value.length) {
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
     showContent.value = true
   }
 }
@@ -102,11 +116,11 @@ onMounted(() => {
     return
   }
   skeletonCount.value = Math.min(moduleTestsForResults.value.length, 5)
-  // Fallback: show content after 3s regardless (covers 1.5s deferred load + API time)
+  // Fallback: reveal after 3 s in case any test never resolves
   fallbackTimer = setTimeout(() => { showContent.value = true }, 3000)
 })
 
-// --- Summary propagation ---
+// --- Summary propagation to CourseResults ---
 const updateSummary = ([newSummary, id]) => {
   moduleInfo.value.module_tests.find((item) => item.id == id).summary = newSummary
   globalStore.currentCourse.course.modules
@@ -121,6 +135,8 @@ const updateSummary = ([newSummary, id]) => {
 }
 
 /* ─── Skeleton ─── */
+.skeleton-container { width: 100%; }
+
 .test-skeleton {
   padding: 14px 20px;
   border-bottom: 1px solid var(--border);
@@ -137,18 +153,12 @@ const updateSummary = ([newSummary, id]) => {
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 
-  &--title {
-    height: 14px;
-    width: 60%;
-  }
-  &--sub {
-    height: 11px;
-    width: 35%;
-  }
+  &--title { height: 14px; width: 60%; }
+  &--sub   { height: 11px; width: 35%; }
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
+  0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
