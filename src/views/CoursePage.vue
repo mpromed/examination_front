@@ -1,6 +1,9 @@
 <template lang="pug">
 MobileCoursePage(v-if="globalStore.isMobile")
-div(v-else-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
+.course-loading(v-else-if="!globalStore.currentCourse")
+  i.pi.pi-spin.pi-spinner.course-loading__icon
+  p.course-loading__text Загрузка курса...
+div(v-else-if="!globalStore.scenarioIsOpen")
   .course-wrapper
     AdaptiveQueue(v-if="isAdaptive && globalStore.group_id" :group_id="globalStore.group_id")
     StandardCourseQueue(v-else-if="globalStore.group_id" :group_id="globalStore.group_id")
@@ -15,6 +18,7 @@ import { useGlobalStore } from '@/stores/globalStore'
 import statistics from '@/Services/statistics'
 import { getAdaptiveConfig } from '@/utils/courseAdaptive'
 
+const props = defineProps({ id: { type: [String, Number], default: null } })
 const globalStore = useGlobalStore()
 
 const isAdaptive = computed(() => !!getAdaptiveConfig(globalStore.currentCourse?.course))
@@ -28,8 +32,13 @@ const getGroup = async () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   getGroup()
+  // Если currentCourse ещё не загружен (прямая навигация по URL / авто-переход),
+  // пробуем загрузить курс сами. getCourse сам найдёт group_id из allCourses.
+  if (!globalStore.currentCourse && props.id && globalStore.currentCourseId !== Number(props.id)) {
+    await globalStore.getCourse(Number(props.id))
+  }
 })
 </script>
 
@@ -37,5 +46,18 @@ onMounted(() => {
 .course-wrapper {
   width: 100%;
   min-height: 100%;
+}
+
+.course-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: 16px;
+  color: var(--mute);
+
+  &__icon { font-size: 32px; color: var(--primary); }
+  &__text { font-size: var(--fs-md); margin: 0; }
 }
 </style>
