@@ -405,8 +405,32 @@ onMounted(() => {
 
 .module-card__body {
   border-top: 1px solid var(--border);
-  background: var(--surface);
-  padding: 4px 0;
+  background: var(--card);
+  padding: 0;
+
+  // Flat list — override UserResults nested-card look
+  :deep(.user-results) { gap: 0; }
+
+  :deep(.user-results__row) {
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--card);
+    padding: 14px 20px;
+
+    &:last-child { border-bottom: none; }
+    &:hover { background: var(--surface); }
+  }
+
+  :deep(.user-results__table) {
+    margin: 0 20px 12px;
+    border-radius: var(--radius-sm);
+  }
+
+  :deep(.literature-wrapper) {
+    margin: 0 20px 12px;
+    border-radius: var(--radius-sm);
+  }
 }
 
 .score-label {

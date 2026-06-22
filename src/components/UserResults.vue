@@ -67,7 +67,7 @@ const props = defineProps({
 
 })
 
-const emit = defineEmits(['update:summary', 'not-started'])
+const emit = defineEmits(['update:summary', 'not-started', 'resolved'])
 
 const globalStore = useGlobalStore()
 const summary = ref(false)
@@ -240,6 +240,7 @@ const getResults = async () => {
     }
   } finally {
     isLoadingResults.value = false
+    emit('resolved')
   }
 }
 
