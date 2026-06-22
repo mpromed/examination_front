@@ -67,7 +67,7 @@ const props = defineProps({
 
 })
 
-const emit = defineEmits(['update-summary'])
+const emit = defineEmits(['update:summary', 'not-started'])
 
 const globalStore = useGlobalStore()
 const summary = ref(false)
@@ -181,6 +181,7 @@ const getResults = async () => {
       singleResult.value = []
       summary.value = 0
       testStatus.value = 0
+      emit('not-started')
       return
     }
 
@@ -226,6 +227,7 @@ const getResults = async () => {
 
     } else {
       testStatus.value = 0
+      emit('not-started')
     }
     calculateAccuracy()
     hasRequestedResults.value = true
@@ -290,6 +292,7 @@ const calculateAccuracy = () => {
       correctAnswersCount.value = correctAnswers
       wrongAnswersCount.value = incorrectAnswers
       hasAggregateStats.value = true
+      emit('update:summary', summary.value)
 
       singleResult.value.push({
         body: {

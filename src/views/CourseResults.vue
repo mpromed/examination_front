@@ -24,28 +24,21 @@
         p.crp-empty__text Нет данных для отображения
 
       template(v-for="module in visibleModules" :key="module.id")
-        Panel(
-          :header="module.name"
-          toggleable
-          :collapsed="true"
-          class="module-panel"
-        )
-          template(#header)
-            .panel-header
-              .panel-header__icon
-                i.pi.pi-layers
-              .panel-header__info
-                span.panel-header__name {{ module.name }}
-                .panel-header__score(v-if="module.summary")
-                  span.score-label Средний балл:
-                  span.score-value(:class="scoreValueClass(module.summary)") {{ module.summary }}
-
-          ModuleResults(
-            :module_id="module.id"
-            :course="resultsCourse"
-            :isReporter="false"
-            :group_id="groups.id"
-          )
+        .module-card
+          .module-card__header(@click="toggleModule(module.id)")
+            .module-card__info
+              span.module-card__name {{ module.name }}
+              .module-card__score(v-if="module.summary")
+                span.score-label Средний балл:&nbsp;
+                span.score-value(:class="scoreValueClass(module.summary)") {{ module.summary }}
+            i.pi.module-card__toggle(:class="openModules.has(module.id) ? 'pi-chevron-up' : 'pi-chevron-down'")
+          .module-card__body(v-if="openModules.has(module.id)")
+            ModuleResults(
+              :module_id="module.id"
+              :course="resultsCourse"
+              :isReporter="false"
+              :group_id="groups.id"
+            )
 </template>
 
 <script setup>
@@ -57,7 +50,6 @@ import { useGlobalStore } from '@/stores/globalStore'
 import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
 import { resolveRandomizedTests, filterModuleTestsByPickedIds } from '@/utils/courseRandomization'
-import Panel from 'primevue/panel'
 
 const route = useRoute()
 const globalStore = useGlobalStore()
@@ -70,6 +62,20 @@ const resultsCourse = ref(globalStore.currentCourse?.course ?? null)
 const visibleModules = computed(() =>
   modulesWithSummary.value.filter((m) => m && m.show_in_statistics)
 )
+
+// Accordion state — all modules start expanded
+const openModules = ref(new Set())
+watch(visibleModules, (mods) => {
+  const s = new Set(openModules.value)
+  mods.forEach(m => s.add(m.id))
+  openModules.value = s
+}, { immediate: true })
+
+function toggleModule(id) {
+  const s = new Set(openModules.value)
+  s.has(id) ? s.delete(id) : s.add(id)
+  openModules.value = s
+}
 
 console.log('[CourseResults] setup', {
   routePath: route.path,
@@ -114,11 +120,15 @@ const updateModulesWithSummary = () => {
   modulesWithSummary.value = (course.modules || [])
     .filter(module => module.show_in_statistics)
     .map(module => {
-      const totalTests = module.module_tests.length
-      const totalCorrect = module.module_tests.reduce((acc, test) => acc + (parseFloat(test.summary) || 0), 0)
+      // Only average tests that actually have a numeric score
+      const scoredTests = (module.module_tests || []).filter(t => {
+        const n = parseFloat(t.summary)
+        return !isNaN(n)
+      })
+      const totalCorrect = scoredTests.reduce((acc, t) => acc + parseFloat(t.summary), 0)
       return {
         ...module,
-        summary: totalTests > 0 ? `${(totalCorrect / totalTests).toFixed(1)}%` : 'Нет данных'
+        summary: scoredTests.length > 0 ? `${(totalCorrect / scoredTests.length).toFixed(1)}%` : null
       }
     })
 }
@@ -345,55 +355,29 @@ onMounted(() => {
   margin: 0;
 }
 
-.module-panel {
-  border-radius: 16px !important;
+.module-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: var(--shadow-sm) !important;
-
-  :deep(.p-panel-header) {
-    padding: 0;
-    background: var(--card);
-    border: none;
-    cursor: pointer;
-  }
-
-  :deep(.p-panel-content) {
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    padding: 4px 0;
-  }
-
-  :deep(.p-panel-toggle-button) {
-    margin-right: 8px;
-    color: var(--mute);
-  }
+  box-shadow: var(--shadow-sm);
 }
 
-.panel-header {
+.module-card__header {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  flex: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--motion-fast);
+
+  &:hover { background: var(--surface); }
 }
 
-.panel-header__icon {
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-primary-50);
-  border-radius: 10px;
-  color: var(--primary);
-  border: 1px solid var(--color-primary-100);
-  font-size: 16px;
-}
+.module-card__info { flex: 1; min-width: 0; }
 
-.panel-header__info { flex: 1; min-width: 0; }
-
-.panel-header__name {
+.module-card__name {
   display: block;
   font-family: var(--font-display);
   font-weight: 700;
@@ -405,10 +389,24 @@ onMounted(() => {
   margin-bottom: 3px;
 }
 
-.panel-header__score {
+.module-card__score {
   display: flex;
   align-items: center;
-  gap: 6px;
+}
+
+.module-card__toggle {
+  flex-shrink: 0;
+  color: var(--mute);
+  font-size: 14px;
+  transition: color var(--motion-fast);
+}
+
+.module-card__header:hover .module-card__toggle { color: var(--primary); }
+
+.module-card__body {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 4px 0;
 }
 
 .score-label {

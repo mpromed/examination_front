@@ -1,13 +1,14 @@
 <template lang="pug">
 .module-results-wrapper
-    div(v-for="(item, testIndex) in moduleTestsForResults" :key="item.id ?? item.test_id ?? testIndex")
-        UserResults(:testInfo="item.test" 
-                    :showStats="item.show_in_statistics" 
+    div(v-for="(item, testIndex) in visibleModuleTests" :key="item.id ?? item.test_id ?? testIndex")
+        UserResults(:testInfo="item.test"
+                    :showStats="item.show_in_statistics"
                     :detailedStats="item.need_track_stats"
                     :group_id="props.group_id" v-if="!props.isReporter"
                     :preloadPriority="testIndex"
                     :summary="item.summary"
-                    @update:summary="updateSummary([$event, item.id])")
+                    @update:summary="updateSummary([$event, item.id])"
+                    @not-started="hideTest(item.id ?? item.test_id)")
 
         TestResults(:name="item.name" 
                     :test_id="item.test_id"
@@ -47,6 +48,17 @@ const loginInfo = useLoginInfo()
 const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'login', 'isReporter'])
 
 const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
+
+const hiddenTestIds = ref(new Set())
+function hideTest(id) {
+  const s = new Set(hiddenTestIds.value)
+  s.add(id)
+  hiddenTestIds.value = s
+}
+
+const visibleModuleTests = computed(() =>
+  moduleTestsForResults.value.filter(item => !hiddenTestIds.value.has(item.id ?? item.test_id))
+)
 
 /**
  * В статистике запрашиваем user/answers только для тех test_id, которые реально выбраны рандомизацией в конструкторе.
