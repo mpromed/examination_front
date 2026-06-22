@@ -29,6 +29,7 @@ import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
 import LoginModal from '@/components/LoginModal.vue'
 import { onBeforeMount, ref, watch } from 'vue'
+import axios from 'axios'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -92,12 +93,73 @@ watch(() => globalStore.scenarioIsOpen, (isOpen) => {
   }
 })
 
+async function tryAutoLoginFromUrl() {
+  const params = new URLSearchParams(window.location.search)
+  const auto = params.get('autologin')
+  if (!auto) return false
+
+  // Очистить параметр из URL сразу — чтобы он не остался в адресной строке
+  params.delete('autologin')
+  const newSearch = params.toString()
+  const newUrl =
+    window.location.pathname +
+    (newSearch ? '?' + newSearch : '') +
+    (window.location.hash || '#/')
+  window.history.replaceState({}, '', newUrl)
+
+  let login, password
+  try {
+    const decoded = atob(auto)
+    const idx = decoded.indexOf(':')
+    if (idx < 0) return false
+    login = decoded.slice(0, idx)
+    password = decoded.slice(idx + 1)
+  } catch (e) {
+    console.warn('[autologin] invalid token', e)
+    return false
+  }
+  if (!login || !password) return false
+
+  try {
+    const res = await axios.post(`${loginInfo.authServer}/signin`, { login, password })
+    const data = res?.data?.data
+    const token = data?.token?.auth_token
+    if (!token) return false
+
+    loginInfo.setAuthorization({
+      isAuth: true,
+      userLogin: data.login,
+      userName: data.name,
+    })
+    const roles = data.roles || []
+    if (roles.includes('group-reporter')) loginInfo.isReporter = 'group-reporter'
+    else if (roles.includes('division-reporter')) loginInfo.isReporter = 'division-reporter'
+    else loginInfo.isReporter = false
+
+    localStorage.setItem('token', token)
+    localStorage.setItem('login', data.login)
+    localStorage.setItem('name', data.name)
+    if (loginInfo.isReporter) localStorage.setItem('isReporter', loginInfo.isReporter)
+    else localStorage.removeItem('isReporter')
+    setAuthorizationHeader(token)
+    console.log('[autologin] success', { login: data.login })
+    return true
+  } catch (e) {
+    console.warn('[autologin] signin failed', e?.response?.status)
+    return false
+  }
+}
+
 onBeforeMount(async () => {
   const checkMobile = () => { globalStore.isMobile = window.innerWidth <= 768 }
   checkMobile()
   window.addEventListener('resize', checkMobile)
+
+  // Автовход по ?autologin=base64(login:password) — только если параметр пришёл в URL
+  const autoLogged = await tryAutoLoginFromUrl()
+
   const token = localStorage.getItem('token')
-  if (token) {
+  if (!autoLogged && token) {
     loginInfo.isAuth = true
     loginInfo.userLogin = localStorage.getItem('login')
     loginInfo.userName = localStorage.getItem('name')
