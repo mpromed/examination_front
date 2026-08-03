@@ -103,17 +103,20 @@ const logining = () => {
       } else {
         loginInfo.isReporter = false
       }
+      loginInfo.roles = Array.isArray(roles) ? roles : []
       localStorage.setItem('token', authData.data.data.token.auth_token)
+      localStorage.setItem('login', authData.data.data.login)
+      localStorage.setItem('name', authData.data.data.name)
+      localStorage.setItem('userRoles', JSON.stringify(loginInfo.roles))
       if (loginInfo.isReporter) {
         localStorage.setItem('isReporter', loginInfo.isReporter)
       } else {
         localStorage.removeItem('isReporter')
       }
       setAuthorizationHeader(authData.data.data.token.auth_token)
-      router.push('/')
-      if (globalStore.isMobile) {
-        router.push('/MobileMenu')
-      }
+      // Вход всегда через экран выбора роли: у кого одна роль — увидит одну
+      // карточку «Студент», у преподавателя/куратора — свои кабинеты.
+      router.push('/RoleSelect')
     })
     .catch((error) => {
       errorMsg.value = 'Неверный логин или пароль'

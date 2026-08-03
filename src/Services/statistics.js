@@ -1,4 +1,5 @@
 import api from '@/Api/api'
+import { isDemo, demo } from '@/demo'
 
 export default {
   getTestQuestions(id) {
@@ -29,6 +30,7 @@ export default {
     return api().get(`report/user-test-answers?group_id=${group_id}&course_id=${course_id}&test_id=${test_id}&login=${login}`)
   },
   getGroup() {
+    if (isDemo()) return demo.groups()
     return api().get(`user/groups`)
   },
   getUserStatistics(group_id, course_id, test_id) {
@@ -47,6 +49,7 @@ export default {
   ///////////// НОВАЯ СТАТИСТИКА //////////////
 
   getDivisionsStats(division_id, course_id, test_id, login, type) {
+    if (isDemo()) return demo.divisionsStats()
     const params = new URLSearchParams();
   
     if (division_id !== undefined) {
@@ -73,6 +76,7 @@ export default {
   },
 
   getGroupsStats(group_id, course_id, test_id, login, type) {
+    if (isDemo()) return demo.groupsStats()
     const params = new URLSearchParams();
   
     if (group_id !== undefined) {
@@ -125,6 +129,7 @@ export default {
   },
 
   getSummary() {
+    if (isDemo()) return demo.results()
     return api().get(`user/results`)
   },
   

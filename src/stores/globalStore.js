@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
 import { EventBus } from '@/Services/eventBus'
+import { ElMessage } from 'element-plus'
+import { isDemo } from '@/demo'
 
 export const useGlobalStore = defineStore('globalStore', () => {
 
@@ -55,6 +57,38 @@ export const useGlobalStore = defineStore('globalStore', () => {
       // Error handling
     }
   }
+  /**
+   * Список курсов пользователя в сторе (allCourses/group_courses).
+   * Раньше его наполняло старое левое меню; теперь — оболочка кабинета,
+   * поэтому страницы результатов и курса работают независимо от навигации.
+   */
+  const loadCourses = async () => {
+    try {
+      const response = await scenarious.getCourses()
+      const groupCourses = response.data.data.group_courses || []
+      group_courses.value = groupCourses
+      const unique = new Map()
+      groupCourses.forEach((gc) => {
+        ;(gc.courses || []).forEach((course) => {
+          if (!unique.has(course.id)) {
+            unique.set(course.id, {
+              id: course.id,
+              title: course.title,
+              subtitle: course.subtitle,
+              group_id: gc.group_id,
+              division_id: gc.division_id,
+            })
+          }
+        })
+      })
+      allCourses.value = [...unique.values()]
+      return allCourses.value
+    } catch (error) {
+      allCourses.value = allCourses.value || []
+      return allCourses.value
+    }
+  }
+
   const getCourse = async (id, groupId, divisionIdArg) => {
     if(id)
       try {
@@ -120,6 +154,11 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
 
   const openScenario = (link) => {
+    // В демо плеера сценариев нет — вместо пустого iframe объясняем это.
+    if (isDemo()) {
+      ElMessage.info('Демо-версия: прохождение теста показывается на боевом стенде')
+      return
+    }
     // Используем переданную ссылку напрямую (внутренние и внешние сценарии)
     // Если это внешний сценарий, он уже содержит параметры платформы
     scenarioLink.value = link
@@ -144,5 +183,5 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
     
 
-  return { groupsReport, currentCourseName, currentReportData, currentDivisionCourses, divisionsReport, group_courses, group_id, currentDivisionName, divisionId, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, openScenario, closeScenario }
+  return { groupsReport, currentCourseName, currentReportData, currentDivisionCourses, divisionsReport, group_courses, group_id, currentDivisionName, divisionId, currentDivisionId, companyName, divisionName, isMobile, companyDivisions, allCourses, currentCourse, currentCourseId, currentModuleTests, testTitles, scenarioLink, testStatuses, scenarioIsOpen, getCourse, getTestTitles, loadCourses, openScenario, closeScenario }
 })

@@ -20,9 +20,43 @@ import DivisionTestDetails from "@/views/Admin/NewStats/DivisionTestDetails.vue"
 import DivisionUsersDetails from "@/views/Admin/NewStats/DivisionUsersDetails.vue";
 import UserDetails from "@/views/Admin/NewStats/UserDetails.vue"
 
+import RoleSelect from '@/views/RoleSelect.vue'
+import StudentCabinet from '@/views/Cabinet/StudentCabinet.vue'
+import TeacherCabinet from '@/views/Cabinet/TeacherCabinet.vue'
+import CuratorCabinet from '@/views/Cabinet/CuratorCabinet.vue'
+import { cabinetByKey, getActiveCabinet, getStoredRoles, homeRoute, setActiveCabinet } from '@/utils/cabinetRoles'
+
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
   routes: [
+
+    ////// РОЛЕВЫЕ КАБИНЕТЫ
+    // Кабинет — оболочка всего приложения (см. App.vue): страницы платформы
+    // (курс, результаты, отчёты) открываются внутри выбранного кабинета.
+    {
+      path: '/RoleSelect',
+      name: 'RoleSelect',
+      component: RoleSelect,
+      meta: { roleSelect: true }
+    },
+    {
+      path: '/cab/student/:page?',
+      name: 'StudentCabinet',
+      component: StudentCabinet,
+      meta: { cabinet: 'student' }
+    },
+    {
+      path: '/cab/teacher/:page?',
+      name: 'TeacherCabinet',
+      component: TeacherCabinet,
+      meta: { cabinet: 'teacher' }
+    },
+    {
+      path: '/cab/curator/:page?',
+      name: 'CuratorCabinet',
+      component: CuratorCabinet,
+      meta: { cabinet: 'curator' }
+    },
 
     {
       path: '/DivisionDetails/:division_id/:division_name',
@@ -136,6 +170,41 @@ const router = createRouter({
       props: true
     }
   ]
+})
+
+// Вход в приложение всегда через выбор роли: пока роль не выбрана, любой
+// маршрут ведёт на /RoleSelect. Выбранная роль определяет сайдбар-оболочку,
+// внутри которой открываются все страницы платформы.
+router.beforeEach((to, from, next) => {
+  if (to.meta?.roleSelect) {
+    next()
+    return
+  }
+
+  const active = getActiveCabinet()
+  if (!active) {
+    next('/RoleSelect')
+    return
+  }
+
+  // Прямая ссылка на кабинет другой роли: если роль доступна — переключаем
+  // оболочку на неё, иначе возвращаем в свой кабинет.
+  if (to.meta?.cabinet && to.meta.cabinet !== active) {
+    const cabinet = cabinetByKey(to.meta.cabinet)
+    if (cabinet && cabinet.hasAccess(getStoredRoles())) {
+      setActiveCabinet(to.meta.cabinet)
+    } else {
+      next(homeRoute(active))
+      return
+    }
+  }
+
+  if (to.path === '/' || to.matched.length === 0) {
+    next(homeRoute(active))
+    return
+  }
+
+  next()
 })
 
 export default router

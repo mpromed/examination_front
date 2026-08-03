@@ -1,0 +1,106 @@
+<template>
+  <div class="cab">
+    <div class="app-shell">
+      <aside class="sidebar" :class="{ collapsed }">
+        <div class="sb-brand">
+          <div class="sb-logo"><CabIcon name="logo" /></div>
+          <div class="sb-brand-text">
+            <div class="sb-pname">{{ cabinet.shortTitle }}</div>
+            <div class="sb-prole">{{ loginInfo.userName || loginInfo.userLogin }}</div>
+          </div>
+        </div>
+        <nav class="sb-nav">
+          <button
+            v-for="item in items"
+            :key="item.key"
+            class="sb-item"
+            :class="{ active: isActive(item) }"
+            @click="go(item)"
+          >
+            <CabIcon :name="item.icon" />
+            <span>{{ item.label }}</span>
+          </button>
+        </nav>
+        <button class="sb-exit" @click="changeRole">
+          <CabIcon name="exit" />
+          <span>{{ multiRole ? 'Сменить роль' : 'Выйти' }}</span>
+        </button>
+      </aside>
+      <main class="workspace" ref="workspaceRef">
+        <div class="ws-topbar">
+          <button class="panel-toggle" @click="collapsed = !collapsed"><CabIcon name="panel" /></button>
+          <span class="crumb">{{ activeLabel }}</span>
+          <span class="ws-user">{{ cabinet.title }} · {{ loginInfo.userName || loginInfo.userLogin }}</span>
+        </div>
+        <slot />
+      </main>
+    </div>
+
+    <div class="toast-host">
+      <div v-for="t in toasts" :key="t.id" class="toast">{{ t.msg }}</div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, provide, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import CabIcon from './CabIcon.vue'
+import { cabinetByKey, navItems, availableCabinets, setActiveCabinet } from '@/utils/cabinetRoles'
+import { useLoginInfo } from '@/stores/logInfo'
+import { useGlobalStore } from '@/stores/globalStore'
+
+const props = defineProps({ role: { type: String, required: true } })
+
+const route = useRoute()
+const router = useRouter()
+const loginInfo = useLoginInfo()
+const globalStore = useGlobalStore()
+
+// Список курсов нужен страницам платформы (результаты, курс) — раньше его
+// загружало старое левое меню, теперь это делает оболочка кабинета.
+onMounted(() => {
+  if (!globalStore.allCourses?.length) globalStore.loadCourses()
+})
+
+const collapsed = ref(false)
+const workspaceRef = ref(null)
+
+const cabinet = computed(() => cabinetByKey(props.role) || { title: '', shortTitle: 'Кабинет' })
+const items = computed(() => navItems(props.role, { isReporter: loginInfo.isReporter }))
+const multiRole = computed(() => availableCabinets(loginInfo.roles).length > 1)
+
+const isActive = (item) => {
+  const path = route.path
+  if (item.match) return item.match(path)
+  return path.toLowerCase() === String(item.to).toLowerCase()
+}
+
+const activeLabel = computed(() => items.value.find((i) => isActive(i))?.label || '')
+
+const go = (item) => {
+  if (route.path.toLowerCase() !== String(item.to).toLowerCase()) router.push(item.to)
+}
+
+const changeRole = () => {
+  setActiveCabinet(null)
+  router.push('/RoleSelect')
+}
+
+// Новая страница внутри кабинета всегда открывается сверху.
+watch(() => route.fullPath, () => {
+  if (workspaceRef.value) workspaceRef.value.scrollTop = 0
+})
+
+// Тосты в стиле кабинета — доступны страницам через inject('cabToast').
+const toasts = ref([])
+let toastId = 0
+const toast = (msg) => {
+  const id = ++toastId
+  toasts.value.push({ id, msg })
+  setTimeout(() => {
+    toasts.value = toasts.value.filter((t) => t.id !== id)
+  }, 3000)
+}
+provide('cabToast', toast)
+</script>

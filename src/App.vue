@@ -9,35 +9,42 @@ div.app-root
       i.pi.pi-times
     iframe(ref="iframeRef" :src="globalStore.scenarioLink" class="scenario-frame")
 
-  //- Основной shell
-  .app-shell(v-if="showDisplay()" v-show="!globalStore.scenarioIsOpen")
-    //- Боковое меню
-    LeftMenu(v-if="!globalStore.isMobile")
+  //- Выбор роли — собственный полноэкранный вид, без оболочки
+  RouterView(v-else-if="isRoleSelect && showDisplay()")
 
-    //- Правая часть
-    .app-content
-      TopHeader
-      CompanyInfo(v-if="!globalStore.isMobile")
-      main.app-main
-        RouterView
+  //- Основная оболочка — кабинет выбранной роли.
+  //- Внутри него открываются все страницы платформы: курс, результаты, отчёты.
+  CabinetShell(v-else-if="activeCabinet && showDisplay()" :role="activeCabinet")
+    RouterView
 </template>
 
 <script setup>
-import { RouterView } from 'vue-router'
-import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
-import LeftMenu from '@/components/Layouts/LeftMenu.vue'
-import TopHeader from '@/components/Layouts/TopHeader.vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import LoginModal from '@/components/LoginModal.vue'
-import { onBeforeMount, ref, watch } from 'vue'
+import CabinetShell from '@/components/Cabinet/CabinetShell.vue'
+import { computed, onBeforeMount, ref, watch } from 'vue'
 import axios from 'axios'
 import { setAuthorizationHeader } from './Api/api'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 import { ElMessageBox } from 'element-plus'
+import { getActiveCabinet } from '@/utils/cabinetRoles'
+import { isDemo, applyDemoSession } from '@/demo'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
+const route = useRoute()
+const router = useRouter()
 const iframeRef = ref(null)
+
+const isRoleSelect = computed(() => Boolean(route.meta?.roleSelect))
+// Активный кабинет пересчитывается на каждой навигации: его меняют
+// экран выбора роли и переход по прямой ссылке в кабинет другой роли.
+const activeCabinet = computed(() => {
+  void route.fullPath
+  void loginInfo.roles
+  return getActiveCabinet()
+})
 
 const closeScenarioDisplay = () => {
   if (globalStore.scenarioIsOpen) {
@@ -135,10 +142,12 @@ async function tryAutoLoginFromUrl() {
     if (roles.includes('group-reporter')) loginInfo.isReporter = 'group-reporter'
     else if (roles.includes('division-reporter')) loginInfo.isReporter = 'division-reporter'
     else loginInfo.isReporter = false
+    loginInfo.roles = roles
 
     localStorage.setItem('token', token)
     localStorage.setItem('login', data.login)
     localStorage.setItem('name', data.name)
+    localStorage.setItem('userRoles', JSON.stringify(roles))
     if (loginInfo.isReporter) localStorage.setItem('isReporter', loginInfo.isReporter)
     else localStorage.removeItem('isReporter')
     setAuthorizationHeader(token)
@@ -155,6 +164,13 @@ onBeforeMount(async () => {
   checkMobile()
   window.addEventListener('resize', checkMobile)
 
+  // Демо-сборка: логин не спрашиваем, сразу открываем экран выбора роли.
+  if (isDemo()) {
+    applyDemoSession(loginInfo)
+    router.push('/RoleSelect')
+    return
+  }
+
   // Автовход по ?autologin=base64(login:password) — только если параметр пришёл в URL
   const autoLogged = await tryAutoLoginFromUrl()
 
@@ -169,6 +185,10 @@ onBeforeMount(async () => {
     } else {
       loginInfo.isReporter = false
     }
+    try {
+      const storedRoles = JSON.parse(localStorage.getItem('userRoles') || '[]')
+      loginInfo.roles = Array.isArray(storedRoles) ? storedRoles : []
+    } catch { loginInfo.roles = [] }
     setAuthorizationHeader(token)
   }
   window.addEventListener('message', (event) => {
