@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
 import { EventBus } from '@/Services/eventBus'
+import { ElMessage } from 'element-plus'
+import { isDemo } from '@/demo'
 
 export const useGlobalStore = defineStore('globalStore', () => {
 
@@ -107,6 +109,11 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
 
   const openScenario = (link) => {
+    // В демо плеера сценариев нет — вместо пустого iframe объясняем это.
+    if (isDemo()) {
+      ElMessage.info('Демо-версия: прохождение теста показывается на боевом стенде')
+      return
+    }
     // Используем переданную ссылку напрямую (внутренние и внешние сценарии)
     // Если это внешний сценарий, он уже содержит параметры платформы
     scenarioLink.value = link

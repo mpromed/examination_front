@@ -33,6 +33,7 @@ import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 import { ElMessage, ElMessageBox} from 'element-plus'
 import { Close } from '@element-plus/icons-vue'
+import { isDemo, applyDemoSession } from '@/demo'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
@@ -101,6 +102,14 @@ onBeforeMount(async () => {
   if (uaMobile || (width > 0 && width <= 600)) {
     globalStore.isMobile = true
   }
+
+  // Демо-сборка: логин не спрашиваем, сразу открываем экран выбора роли.
+  if (isDemo()) {
+    applyDemoSession(loginInfo)
+    router.push('/RoleSelect')
+    return
+  }
+
   const token = localStorage.getItem('token')
   // console.log(token)
   if (token) {

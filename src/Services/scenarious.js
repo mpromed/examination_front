@@ -1,4 +1,5 @@
 import api from '@/Api/api'
+import { isDemo, demo } from '@/demo'
 
 export default {
   getScenarious() {
@@ -11,12 +12,15 @@ export default {
     return api().get(`user/test/${id}`)
   },
   getCourses() {
+    if (isDemo()) return demo.courses()
     return api().get(`user/courses`)
   },
   getGroupCourses(id) {
+    if (isDemo()) return demo.courses()
     return api().get(`user/courses?group_id=${id}`)
   },
   getCompany() {
+    if (isDemo()) return demo.company()
     return api().get(`user/company`)
   },
   //Временно записываем токен в бэк
@@ -24,6 +28,7 @@ export default {
     return api().post(`user/tmp-token`)
   },
   getResults() {
+    if (isDemo()) return demo.results()
     return api().get('user/results')
   },
   getSingleResult(id) {
@@ -40,6 +45,7 @@ export default {
   // },
 
   getCourse(id, group_id, division_id) {
+    if (isDemo()) return demo.course(id)
     const params = new URLSearchParams();
   
     if (division_id) {

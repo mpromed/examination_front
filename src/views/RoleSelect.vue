@@ -1,10 +1,16 @@
 <template>
   <div class="cab">
     <div class="cab-role-select" :style="{ '--rs-cols': cabinets.length }">
-      <div class="rs-eyebrow">ПЛАТФОРМА · АДАПТИВНОЕ ОБУЧЕНИЕ</div>
+      <div class="rs-eyebrow">{{ demoMode ? 'ДЕМО-ВЕРСИЯ · АДАПТИВНОЕ ОБУЧЕНИЕ' : 'ПЛАТФОРМА · АДАПТИВНОЕ ОБУЧЕНИЕ' }}</div>
       <div class="rs-title">{{ cabinets.length > 1 ? 'Выберите роль' : 'Личный кабинет' }}</div>
       <div class="rs-sub">
-        {{ userName ? userName + ' · ' : '' }}Доступ к кабинетам определяется вашими ролями на платформе.
+        <template v-if="demoMode">
+          Демонстрационный стенд: данные учебные, вход выполнен автоматически.
+          Открыты все три кабинета — выберите любой.
+        </template>
+        <template v-else>
+          {{ userName ? userName + ' · ' : '' }}Доступ к кабинетам определяется вашими ролями на платформе.
+        </template>
       </div>
       <div class="rs-cards">
         <button
@@ -23,7 +29,7 @@
           <span class="rs-cta">Открыть кабинет →</span>
         </button>
       </div>
-      <button class="rs-exit" @click="logout">Выйти из аккаунта</button>
+      <button v-if="!demoMode" class="rs-exit" @click="logout">Выйти из аккаунта</button>
 
       <div class="auth-overlay" :class="{ show: authShow }" :style="{ '--rc': authColor }">
         <div class="auth-scan-wrap"><div class="auth-scan"></div></div>
@@ -40,6 +46,7 @@ import { useRouter } from 'vue-router'
 import { useLoginInfo } from '@/stores/logInfo'
 import { availableCabinets } from '@/utils/cabinetRoles'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
+import { isDemo } from '@/demo'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
@@ -52,6 +59,7 @@ const TRACES = {
 }
 const AUTH_STEPS = ['Проверка доступа…', 'Загрузка кабинета…', 'Готово']
 
+const demoMode = isDemo()
 const cabinets = computed(() => availableCabinets(loginInfo.roles))
 const userName = computed(() => loginInfo.userName || loginInfo.userLogin || '')
 

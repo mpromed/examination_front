@@ -25,6 +25,7 @@ import StudentCabinet from '@/views/Cabinet/StudentCabinet.vue'
 import TeacherCabinet from '@/views/Cabinet/TeacherCabinet.vue'
 import CuratorCabinet from '@/views/Cabinet/CuratorCabinet.vue'
 import { cabinetByKey, getStoredRoles } from '@/utils/cabinetRoles'
+import { isDemo } from '@/demo'
 
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
@@ -187,6 +188,11 @@ router.beforeEach((to, from, next) => {
   const isRootOrUnmatched = to.path === '/' || to.matched.length === 0
   if (!isRootOrUnmatched) {
     next()
+    return
+  }
+  // В демо стартовая точка — выбор роли (логина нет).
+  if (isDemo()) {
+    next('/RoleSelect')
     return
   }
   const uaMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)
