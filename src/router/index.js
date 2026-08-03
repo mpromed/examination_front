@@ -20,6 +20,12 @@ import DivisionTestDetails from "@/views/Admin/NewStats/DivisionTestDetails.vue"
 import DivisionUsersDetails from "@/views/Admin/NewStats/DivisionUsersDetails.vue";
 import UserDetails from "@/views/Admin/NewStats/UserDetails.vue"
 
+import RoleSelect from '@/views/RoleSelect.vue'
+import StudentCabinet from '@/views/Cabinet/StudentCabinet.vue'
+import TeacherCabinet from '@/views/Cabinet/TeacherCabinet.vue'
+import CuratorCabinet from '@/views/Cabinet/CuratorCabinet.vue'
+import { cabinetByKey, getStoredRoles } from '@/utils/cabinetRoles'
+
 const router = createRouter({
   history: createWebHashHistory (import.meta.env.BASE_URL),
   routes: [
@@ -57,6 +63,32 @@ const router = createRouter({
       name: 'UserDetails',
       component: UserDetails,
       props: true
+    },
+
+    ////// РОЛЕВЫЕ КАБИНЕТЫ (функционал из uzd-platform-handoff)
+    {
+      path: '/RoleSelect',
+      name: 'RoleSelect',
+      component: RoleSelect,
+      meta: { cabinet: true }
+    },
+    {
+      path: '/Cabinet/Student',
+      name: 'StudentCabinet',
+      component: StudentCabinet,
+      meta: { cabinet: true, cabinetKey: 'student' }
+    },
+    {
+      path: '/Cabinet/Teacher',
+      name: 'TeacherCabinet',
+      component: TeacherCabinet,
+      meta: { cabinet: true, cabinetKey: 'teacher' }
+    },
+    {
+      path: '/Cabinet/Curator',
+      name: 'CuratorCabinet',
+      component: CuratorCabinet,
+      meta: { cabinet: true, cabinetKey: 'curator' }
     },
 
     ////// НОВЫЕ СВЕРХУ
@@ -136,6 +168,35 @@ const router = createRouter({
       props: true
     }
   ]
+})
+
+// Роута '/' не существует, а на /MobileMenu переводил только LoginModal при входе.
+// Из-за этого уже залогиненный пользователь на телефоне открывал сайт, попадал
+// на несуществующий '/', LeftMenu был скрыт (isMobile) — и видел пустой экран.
+// Здесь мобильных с '/' и с несуществующих путей отправляем в мобильное меню.
+router.beforeEach((to, from, next) => {
+  // Кабинет доступен только при наличии соответствующей роли
+  // (роли сохраняются в localStorage при входе).
+  if (to.meta && to.meta.cabinetKey) {
+    const cabinet = cabinetByKey(to.meta.cabinetKey)
+    if (cabinet && !cabinet.hasAccess(getStoredRoles())) {
+      next('/RoleSelect')
+      return
+    }
+  }
+  const isRootOrUnmatched = to.path === '/' || to.matched.length === 0
+  if (!isRootOrUnmatched) {
+    next()
+    return
+  }
+  const uaMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)
+  const width = window.innerWidth || screen.width || 0
+  if (uaMobile || (width > 0 && width <= 600)) {
+    next('/MobileMenu')
+  } else {
+    // Десктоп оставляем как было: LeftMenu сам уводит на первый курс.
+    next()
+  }
 })
 
 export default router

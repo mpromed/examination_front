@@ -5,11 +5,11 @@ import {useGlobalStore} from '@/stores/globalStore'
 
 export const useLoginInfo = defineStore('loginInfo', () => {
 
-  const serverURL = "https://dev2.med-game.ru/api/v1"
-  const authServer = "https://dev2.med-game.ru"
+  // const serverURL = "https://dev2.med-game.ru/api/v1"
+  // const authServer = "https://dev2.med-game.ru"
 
-  // const serverURL = "https://tech2.med-game.ru/api/v1"
-  // const authServer = "https://tech2.med-game.ru"
+  const serverURL = "https://tech2.med-game.ru/api/v1"
+  const authServer = "https://tech2.med-game.ru"
 
   const globalStore = useGlobalStore();
   const isAuth = ref(false)
@@ -18,6 +18,9 @@ export const useLoginInfo = defineStore('loginInfo', () => {
   const error_info = ref()
   const isError = ref(false)
   const isReporter = ref(false)
+  // Полный список ролей из /signin (user-part, group-reporter, division-reporter, admin-part, ...)
+  // — нужен ролевым кабинетам (см. utils/cabinetRoles.js).
+  const roles = ref([])
 
   const setAuthorization = (authData) => {
     isAuth.value = authData.isAuth
@@ -30,6 +33,8 @@ export const useLoginInfo = defineStore('loginInfo', () => {
     userLogin.value = ""
     userName.value = ""
     isReporter.value = false
+    roles.value = []
+    localStorage.removeItem('userRoles')
 
     globalStore.allCourses = null
     globalStore.currentCourse = null
@@ -52,5 +57,5 @@ export const useLoginInfo = defineStore('loginInfo', () => {
     }
   }
 
-  return { isReporter, error_info, isError, serverURL, authServer, isAuth, userLogin, userName, errorHandler, setAuthorization, clearAuthorization }
+  return { isReporter, roles, error_info, isError, serverURL, authServer, isAuth, userLogin, userName, errorHandler, setAuthorization, clearAuthorization }
 })

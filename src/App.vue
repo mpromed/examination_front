@@ -1,7 +1,10 @@
 <template lang="pug">
 div.wrapper
   LoginModal(v-if="!loginInfo.isAuth")
-  el-container(v-if="showDisplay()")
+  //- Ролевые кабинеты рисуют собственный shell — рендерим их вне el-container,
+  //- чтобы скролл жил внутри кабинета, а не на window.
+  Router-view(v-if="isCabinetRoute && loginInfo.isAuth")
+  el-container(v-if="showDisplay() && !isCabinetRoute")
     el-header(class="header" v-if="!globalStore.scenarioIsOpen")
       TopHeader(@click="closeScenarioDisplay")
     CompanyInfo(v-if="!globalStore.scenarioIsOpen && loginInfo.isAuth")
@@ -17,7 +20,8 @@ div.wrapper
 </template>
 
 <script setup>
-import { RouterView, useRouter } from 'vue-router'
+import { RouterView, useRouter, useRoute } from 'vue-router'
+import { computed } from 'vue'
 import CompanyInfo from '@/components/Layouts/CompanyInfo.vue'
 import LeftMenu from '@/components/Layouts/LeftMenu.vue'
 import TopHeader from '@/components/Layouts/TopHeader.vue'
@@ -36,6 +40,11 @@ const iframeStore = useIframeStore()
 const router = useRouter()
 
 const iframeRef = ref(null)
+
+// Ролевые кабинеты (RoleSelect, /Cabinet/*) рисуют собственный shell
+// (сайдбар + рабочая область) — старые шапку/меню на них прячем.
+const route = useRoute()
+const isCabinetRoute = computed(() => Boolean(route.meta && route.meta.cabinet))
 
 const closeScenarioDisplay = () => {
 
@@ -84,7 +93,12 @@ watch(
 )
 
 onBeforeMount(async () => {
-  if(window.innerWidth <= 600){
+  // innerWidth бывает 0 на момент onBeforeMount (внутри iframe, при холодной
+  // загрузке) — тогда 0 <= 600 давало ложный мобильный режим на десктопе.
+  // Поэтому ширина учитывается только когда она реально измерена.
+  const uaMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)
+  const width = window.innerWidth || screen.width || 0
+  if (uaMobile || (width > 0 && width <= 600)) {
     globalStore.isMobile = true
   }
   const token = localStorage.getItem('token')
@@ -96,7 +110,11 @@ onBeforeMount(async () => {
     loginInfo.isReporter = localStorage.getItem('isReporter')
     if(loginInfo.isReporter == "false" || null){
       loginInfo.isReporter = false
-    } 
+    }
+    try {
+      const storedRoles = JSON.parse(localStorage.getItem('userRoles') || '[]')
+      loginInfo.roles = Array.isArray(storedRoles) ? storedRoles : []
+    } catch { loginInfo.roles = [] }
     setAuthorizationHeader(token)
   }
 

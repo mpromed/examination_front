@@ -96,14 +96,17 @@
             loginInfo.isReporter = null; // или любое другое значение по умолчанию
         }
         // loginInfo.isReporter = authData.data.data.roles.includes('division-reporter') || authData.data.data.roles.includes('group-reporter')
+        loginInfo.roles = Array.isArray(roles) ? roles : []
         localStorage.setItem('token', authData.data.data.token.auth_token)
 
         localStorage.setItem('isReporter', loginInfo.isReporter)
+        localStorage.setItem('userRoles', JSON.stringify(loginInfo.roles))
+        localStorage.setItem('login', authData.data.data.login)
+        localStorage.setItem('name', authData.data.data.name)
         setAuthorizationHeader(authData.data.data.token.auth_token)
-        router.push('/')
-        if(globalStore.isMobile) {
-          router.push('/MobileMenu')
-        }
+        // Вход всегда через экран выбора роли: у кого одна роль — увидит одну
+        // карточку «Студент», у преподавателя/куратора — свои кабинеты.
+        router.push('/RoleSelect')
       })
       .catch((error) => {
         

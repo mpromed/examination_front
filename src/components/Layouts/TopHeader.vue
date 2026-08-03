@@ -17,6 +17,7 @@ el-row(:gutter="24")
                     .help-qm ?
                     .help-btn-text Помощь
     el-row(:xs="6" :sm="5" :md="4" :lg="4" class="avatar-exit" :offset="11" v-if="loginInfo.isAuth && !globalStore.isMobile")
+        el-button( size="info" color="#0E7C86" round class="exit" @click="router.push('/RoleSelect')") Личный кабинет
         el-avatar(:icon="UserFilled" class="avatar")
         .user-name {{ loginInfo.userLogin }}
         el-button( size="info" color="#274470" round class="exit" @click="logOut") Выход

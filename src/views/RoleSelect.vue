@@ -1,0 +1,93 @@
+<template>
+  <div class="cab">
+    <div class="cab-role-select" :style="{ '--rs-cols': cabinets.length }">
+      <div class="rs-eyebrow">ПЛАТФОРМА · АДАПТИВНОЕ ОБУЧЕНИЕ</div>
+      <div class="rs-title">{{ cabinets.length > 1 ? 'Выберите роль' : 'Личный кабинет' }}</div>
+      <div class="rs-sub">
+        {{ userName ? userName + ' · ' : '' }}Доступ к кабинетам определяется вашими ролями на платформе.
+      </div>
+      <div class="rs-cards">
+        <button
+          v-for="c in cabinets"
+          :key="c.key"
+          class="rs-card"
+          :style="{ '--rc': c.color }"
+          @click="enter(c)"
+        >
+          <CabIcon class="rs-glyph" :name="GLYPHS[c.key]" strokeWidth="1.4" />
+          <h3>{{ c.title }}</h3>
+          <p>{{ c.subtitle }}</p>
+          <svg class="rs-trace" viewBox="0 0 260 34" fill="none">
+            <path :d="TRACES[c.key]" :stroke="c.color" stroke-width="1.6" />
+          </svg>
+          <span class="rs-cta">Открыть кабинет →</span>
+        </button>
+      </div>
+      <button class="rs-exit" @click="logout">Выйти из аккаунта</button>
+
+      <div class="auth-overlay" :class="{ show: authShow }" :style="{ '--rc': authColor }">
+        <div class="auth-scan-wrap"><div class="auth-scan"></div></div>
+        <div class="auth-role">{{ authRole }}</div>
+        <div class="auth-status">{{ authStatus }}</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { useLoginInfo } from '@/stores/logInfo'
+import { availableCabinets } from '@/utils/cabinetRoles'
+import CabIcon from '@/components/Cabinet/CabIcon.vue'
+
+const router = useRouter()
+const loginInfo = useLoginInfo()
+
+const GLYPHS = { student: 'user', teacher: 'teach', curator: 'stats' }
+const TRACES = {
+  student: 'M4 10 Q40 6 60 20 Q75 30 90 26 L92 10 Q120 4 150 16 Q170 24 190 12 Q210 4 240 18',
+  teacher: 'M4 22 L40 22 L40 8 L90 8 L90 24 L130 24 L130 12 L180 12 L180 20 L240 20',
+  curator: 'M4 6 L20 6 L20 28 L60 28 L60 14 L100 14 L100 22 L150 22 L150 4 L200 4 L200 18 L240 18',
+}
+const AUTH_STEPS = ['Проверка доступа…', 'Загрузка кабинета…', 'Готово']
+
+const cabinets = computed(() => availableCabinets(loginInfo.roles))
+const userName = computed(() => loginInfo.userName || loginInfo.userLogin || '')
+
+const authShow = ref(false)
+const authRole = ref('')
+const authStatus = ref('')
+const authColor = ref('#7FB9BD')
+let authTimer = null
+let navTimer = null
+
+const enter = (cabinet) => {
+  clearInterval(authTimer)
+  clearTimeout(navTimer)
+  authRole.value = cabinet.title
+  authColor.value = cabinet.color
+  authShow.value = true
+  let stepI = 0
+  authStatus.value = AUTH_STEPS[0]
+  authTimer = setInterval(() => {
+    stepI += 1
+    if (stepI < AUTH_STEPS.length) authStatus.value = AUTH_STEPS[stepI]
+  }, 320)
+  navTimer = setTimeout(() => {
+    clearInterval(authTimer)
+    router.push(cabinet.route)
+  }, 1000)
+}
+
+const logout = () => {
+  localStorage.removeItem('token')
+  loginInfo.clearAuthorization()
+  router.push('/')
+}
+
+onBeforeUnmount(() => {
+  clearInterval(authTimer)
+  clearTimeout(navTimer)
+})
+</script>
