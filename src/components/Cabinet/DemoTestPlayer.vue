@@ -1,0 +1,162 @@
+<template>
+  <div class="cab">
+    <div class="dtp-overlay">
+      <div class="dtp-box">
+        <!-- шапка -->
+        <div class="dtp-head">
+          <div class="dtp-head-main">
+            <div class="dtp-eyebrow">{{ finished ? 'Результат теста' : `Вопрос ${index + 1} из ${questions.length}` }}</div>
+            <h2 class="dtp-title">{{ testName }}</h2>
+          </div>
+          <button class="dtp-close" title="Закрыть" @click="close">✕</button>
+        </div>
+        <div class="dtp-progress"><i :style="{ width: progressWidth }"></i></div>
+
+        <!-- вопросы -->
+        <div v-if="!finished && current" class="dtp-body">
+          <div class="dtp-question">{{ current.q }}</div>
+          <div class="dtp-options">
+            <button
+              v-for="(opt, i) in current.options"
+              :key="i"
+              class="dtp-option"
+              :class="optionClass(i)"
+              :disabled="answered"
+              @click="selected = i"
+            >
+              <span class="dtp-option-mark">{{ LETTERS[i] }}</span>
+              <span class="dtp-option-text">{{ opt }}</span>
+            </button>
+          </div>
+
+          <div v-if="answered" class="dtp-explain" :class="isCorrect ? 'ok' : 'crit'">
+            <b>{{ isCorrect ? 'Верно' : 'Неверно' }}</b>
+            <span v-if="!isCorrect"> · правильный ответ: {{ LETTERS[current.correct] }} — {{ current.options[current.correct] }}</span>
+            <p v-if="current.explain">{{ current.explain }}</p>
+          </div>
+
+          <div class="dtp-actions">
+            <button v-if="!answered" class="btn primary" :disabled="selected === null" @click="answer">Ответить</button>
+            <button v-else class="btn primary" @click="next">
+              {{ index + 1 < questions.length ? 'Следующий вопрос' : 'Завершить тест' }}
+            </button>
+            <span class="dtp-counter">Правильных: {{ rightCount }} из {{ answeredCount }}</span>
+          </div>
+        </div>
+
+        <!-- итог -->
+        <div v-else-if="finished" class="dtp-body">
+          <div class="dtp-result" :class="passed ? 'ok' : 'crit'">
+            <div class="dtp-result-score">{{ percent }}<span>%</span></div>
+            <div class="dtp-result-text">
+              <b>{{ passed ? 'Тест сдан' : 'Порог не пройден' }}</b>
+              <span>{{ rightCount }} из {{ questions.length }} правильных ответов · порог {{ passThreshold }}%</span>
+            </div>
+          </div>
+          <p class="dtp-note">
+            Результат записан так же, как настоящая попытка: шаг курса, прогресс и сигналы
+            в кабинетах пересчитаны.
+          </p>
+          <div class="dtp-actions">
+            <button class="btn primary" @click="close">Вернуться к курсу</button>
+            <button class="btn" @click="restart">Пройти заново</button>
+          </div>
+        </div>
+
+        <div v-else class="dtp-body">
+          <p class="dtp-note">Для этого теста в демо ещё нет вопросов.</p>
+          <div class="dtp-actions"><button class="btn primary" @click="close">Закрыть</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { questionsForTest } from '@/demo/demoQuestions'
+import { DEMO_TESTS, DEMO_COURSES } from '@/demo/demoData'
+import { demoRunner, closeDemoTest, recordDemoSession } from '@/demo'
+import { EventBus } from '@/Services/eventBus'
+
+const LETTERS = ['А', 'Б', 'В', 'Г', 'Д']
+
+const questions = computed(() => questionsForTest(demoRunner.testId))
+const testName = computed(() => DEMO_TESTS[Number(demoRunner.testId)]?.name || 'Тест')
+
+/** Порог берём из шага курса — как в адаптивной последовательности. */
+const passThreshold = computed(() => {
+  const course = DEMO_COURSES.find((c) => c.id === Number(demoRunner.courseId))
+  const step = course?.steps.find((s) => s.kind === 'test' && s.test_id === Number(demoRunner.testId))
+  return step?.pass_threshold ?? 70
+})
+
+const index = ref(0)
+const selected = ref(null)
+const answered = ref(false)
+const rightCount = ref(0)
+const answeredCount = ref(0)
+const finished = ref(false)
+
+const current = computed(() => questions.value[index.value] || null)
+const isCorrect = computed(() => answered.value && selected.value === current.value?.correct)
+const percent = computed(() =>
+  questions.value.length ? Math.round((rightCount.value / questions.value.length) * 100) : 0
+)
+const passed = computed(() => percent.value >= passThreshold.value)
+const progressWidth = computed(() => {
+  if (finished.value) return '100%'
+  if (!questions.value.length) return '0%'
+  return `${(index.value / questions.value.length) * 100}%`
+})
+
+const optionClass = (i) => {
+  if (!answered.value) return { selected: selected.value === i }
+  if (i === current.value.correct) return 'correct'
+  if (i === selected.value) return 'wrong'
+  return ''
+}
+
+const answer = () => {
+  if (selected.value === null) return
+  answered.value = true
+  answeredCount.value += 1
+  if (selected.value === current.value.correct) rightCount.value += 1
+}
+
+const next = () => {
+  if (index.value + 1 < questions.value.length) {
+    index.value += 1
+    selected.value = null
+    answered.value = false
+    return
+  }
+  finish()
+}
+
+const finish = () => {
+  finished.value = true
+  recordDemoSession({
+    courseId: demoRunner.courseId,
+    testId: demoRunner.testId,
+    right: rightCount.value,
+    wrong: questions.value.length - rightCount.value,
+  })
+}
+
+const restart = () => {
+  index.value = 0
+  selected.value = null
+  answered.value = false
+  rightCount.value = 0
+  answeredCount.value = 0
+  finished.value = false
+}
+
+const close = () => {
+  closeDemoTest()
+  // Тот же сигнал, что и после закрытия настоящего плеера сценариев:
+  // курс перечитывает результаты и обновляет шаги.
+  EventBus.emit('close-scenario')
+}
+</script>

@@ -2,10 +2,12 @@
  * Демо-режим платформы (сборка с VITE_DEMO_MODE=true).
  *
  * Зачем: показывать ролевые кабинеты без логина и без живого бэкенда —
- * автоматический вход, все три роли сразу, заранее заполненные данные.
+ * автоматический вход, все три роли сразу, заранее заполненные данные,
+ * проходимые тесты со встроенным плеером.
  * В обычной сборке isDemo() = false, и ни один вызов ниже не выполняется.
  */
 
+import { reactive } from 'vue'
 import {
   DEMO_USER,
   DEMO_VIEWED_MATERIALS,
@@ -13,6 +15,7 @@ import {
   DEMO_DIVISION,
   DEMO_COMPANY,
   DEMO_RESULTS,
+  DEMO_TESTS,
   DEMO_GROUPS_REPORT,
   DEMO_DIVISIONS_REPORT,
   demoCourseDetail,
@@ -30,6 +33,12 @@ export function demoResponse(payload, delay = 220) {
   })
 }
 
+/* ────────────────────────────────────────────────────────────────────────────
+   Прогресс демо-студента
+   ──────────────────────────────────────────────────────────────────────────── */
+
+const SESSIONS_KEY = 'demoSessions:v1'
+
 /**
  * Прогресс демо-студента: часть материалов помечена просмотренными.
  * Ключ повторяет формат courseAdaptive.js (`…:r<reset_counter>`);
@@ -37,15 +46,56 @@ export function demoResponse(payload, delay = 220) {
  */
 function seedDemoProgress() {
   for (const [courseId, ids] of Object.entries(DEMO_VIEWED_MATERIALS)) {
+    const key = `courseAdaptive:viewed:${courseId}:${DEMO_USER.login}:r0`
     try {
-      localStorage.setItem(
-        `courseAdaptive:viewed:${courseId}:${DEMO_USER.login}:r0`,
-        JSON.stringify(ids)
-      )
+      // Просмотры материалов пользователь мог дополнить сам — стартовые
+      // проставляем только один раз, чтобы не затирать его прогресс.
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(ids))
     } catch {
       /* приватный режим браузера */
     }
   }
+}
+
+/** Сессии, набранные прохождением тестов в самом демо. */
+function readDemoSessions() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(SESSIONS_KEY) || '[]')
+    return Array.isArray(arr) ? arr : []
+  } catch {
+    return []
+  }
+}
+
+/** Записать результат пройденного в демо теста (формат сессии платформы). */
+export function recordDemoSession({ courseId, testId, right, wrong }) {
+  const sessions = readDemoSessions()
+  sessions.push({
+    course_id: Number(courseId),
+    test_id: Number(testId),
+    is_complete: true,
+    right_answers: Number(right) || 0,
+    wrong_answers: Number(wrong) || 0,
+  })
+  try {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions))
+  } catch {
+    /* quota / приватный режим */
+  }
+  return sessions
+}
+
+/** Сбросить всё, что пользователь наделал в демо, к исходной картинке показа. */
+export function resetDemoProgress() {
+  try {
+    localStorage.removeItem(SESSIONS_KEY)
+    for (const courseId of Object.keys(DEMO_VIEWED_MATERIALS)) {
+      localStorage.removeItem(`courseAdaptive:viewed:${courseId}:${DEMO_USER.login}:r0`)
+    }
+  } catch {
+    /* приватный режим браузера */
+  }
+  seedDemoProgress()
 }
 
 /** Автовход: подставляем демо-пользователя со всеми тремя ролями. */
@@ -69,10 +119,45 @@ export function applyDemoSession(loginInfo) {
   seedDemoProgress()
 }
 
+/* ────────────────────────────────────────────────────────────────────────────
+   Запуск теста внутри демо
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Состояние встроенного плеера тестов. В боевой платформе тест открывается
+ * в iframe плеера сценариев; в демо globalStore.openScenario вызывает
+ * openDemoTest(link), а App.vue показывает DemoTestPlayer.
+ */
+export const demoRunner = reactive({
+  open: false,
+  testId: null,
+  courseId: null,
+})
+
+/** Достаём id теста и курса из ссылки, которую построила платформа. */
+export function openDemoTest(link) {
+  const url = String(link || '')
+  const testId = Number((url.match(/#\/game\/(\d+)/) || [])[1] || (url.match(/[?&]test_id=(\d+)/) || [])[1])
+  const courseId = Number((url.match(/[?&]course_id=(\d+)/) || [])[1])
+  if (!testId) return false
+  demoRunner.testId = testId
+  demoRunner.courseId = courseId || null
+  demoRunner.open = true
+  return true
+}
+
+export function closeDemoTest() {
+  demoRunner.open = false
+  demoRunner.testId = null
+  demoRunner.courseId = null
+}
+
 export const demo = {
   courses: () => demoResponse(demoGroupCourses()),
   course: (id) => demoResponse(demoCourseDetail(id)),
-  results: () => demoResponse(DEMO_RESULTS),
+  // Базовые результаты показа + то, что пользователь прошёл в демо сам.
+  results: () => demoResponse([...DEMO_RESULTS, ...readDemoSessions()]),
+  test: (id) => demoResponse(DEMO_TESTS[Number(id)] || null),
   groups: () => demoResponse({ groups: [DEMO_GROUP] }),
   company: () =>
     demoResponse({

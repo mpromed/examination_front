@@ -16,12 +16,16 @@ div.app-root
   //- Внутри него открываются все страницы платформы: курс, результаты, отчёты.
   CabinetShell(v-else-if="activeCabinet && showDisplay()" :role="activeCabinet")
     RouterView
+
+  //- Демо: прохождение теста встроенным плеером (вместо плеера сценариев)
+  DemoTestPlayer(v-if="demoRunner.open")
 </template>
 
 <script setup>
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import LoginModal from '@/components/LoginModal.vue'
 import CabinetShell from '@/components/Cabinet/CabinetShell.vue'
+import DemoTestPlayer from '@/components/Cabinet/DemoTestPlayer.vue'
 import { computed, onBeforeMount, ref, watch } from 'vue'
 import axios from 'axios'
 import { setAuthorizationHeader } from './Api/api'
@@ -29,7 +33,7 @@ import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 import { ElMessageBox } from 'element-plus'
 import { getActiveCabinet } from '@/utils/cabinetRoles'
-import { isDemo, applyDemoSession } from '@/demo'
+import { isDemo, applyDemoSession, demoRunner } from '@/demo'
 
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()

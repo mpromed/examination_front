@@ -30,6 +30,9 @@
         </button>
       </div>
       <button v-if="!demoMode" class="rs-exit" @click="logout">Выйти из аккаунта</button>
+      <button v-else class="rs-exit" @click="resetDemo">
+        {{ resetDone ? 'Прогресс сброшен ✓' : 'Сбросить демо-прогресс' }}
+      </button>
 
       <div class="auth-overlay" :class="{ show: authShow }" :style="{ '--rc': authColor }">
         <div class="auth-scan-wrap"><div class="auth-scan"></div></div>
@@ -46,7 +49,7 @@ import { useRouter } from 'vue-router'
 import { useLoginInfo } from '@/stores/logInfo'
 import { availableCabinets, setActiveCabinet, homeRoute } from '@/utils/cabinetRoles'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
-import { isDemo } from '@/demo'
+import { isDemo, resetDemoProgress } from '@/demo'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
@@ -88,6 +91,15 @@ const enter = (cabinet) => {
     setActiveCabinet(cabinet.key)
     router.push(homeRoute(cabinet.key))
   }, 1000)
+}
+
+// Показ можно начать «с чистого листа»: убирает пройденные в демо тесты
+// и возвращает исходную картинку прогресса.
+const resetDone = ref(false)
+const resetDemo = () => {
+  resetDemoProgress()
+  resetDone.value = true
+  setTimeout(() => { resetDone.value = false }, 2500)
 }
 
 const logout = () => {

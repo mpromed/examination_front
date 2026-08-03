@@ -4,7 +4,7 @@ import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
 import { EventBus } from '@/Services/eventBus'
 import { ElMessage } from 'element-plus'
-import { isDemo } from '@/demo'
+import { isDemo, openDemoTest } from '@/demo'
 
 export const useGlobalStore = defineStore('globalStore', () => {
 
@@ -154,9 +154,12 @@ export const useGlobalStore = defineStore('globalStore', () => {
   }
 
   const openScenario = (link) => {
-    // В демо плеера сценариев нет — вместо пустого iframe объясняем это.
+    // В демо плеера сценариев нет: тест проходится встроенным плеером
+    // (DemoTestPlayer), результат пишется в демо-сессии.
     if (isDemo()) {
-      ElMessage.info('Демо-версия: прохождение теста показывается на боевом стенде')
+      if (!openDemoTest(link)) {
+        ElMessage.info('Демо-версия: для этого теста ещё нет вопросов')
+      }
       return
     }
     // Используем переданную ссылку напрямую (внутренние и внешние сценарии)
