@@ -1,7 +1,7 @@
 <template>
   <CabinetShell
     v-model="page"
-    brand-title="Платформа · Обучение"
+    brand-title="Кабинет студента"
     :brand-sub="loginInfo.userName || loginInfo.userLogin"
     :user-label="'Студент · ' + (loginInfo.userName || loginInfo.userLogin)"
     :nav-items="NAV"
@@ -159,6 +159,7 @@ import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
 import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import scenarious from '@/Services/scenarious'
+import materialsApi from '@/Services/materials'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 import { getAdaptiveConfig, computeAdaptiveSequence, getViewedMaterialIds } from '@/utils/courseAdaptive'
@@ -181,6 +182,35 @@ const courses = ref([]) // {id,title,subtitle,group_id,division_id,adaptive,sequ
 
 // Сколько курсов детализируем (по запросу на курс) — защитный предел.
 const MAX_COURSE_DETAILS = 10
+// Названия материалов подгружаются отдельными запросами, поэтому их тоже ограничиваем.
+const MAX_MATERIAL_TITLES = 24
+
+const materialTitles = ref({}) // material_id -> title
+
+/** Названия материалов для подписей шагов; без них шаг подписан «Материал №N». */
+const loadMaterialTitles = async (list) => {
+  const ids = []
+  for (const c of list) {
+    for (const s of c.sequence) {
+      if (s.kind === 'material' && s.material_id != null && !ids.includes(s.material_id)) {
+        ids.push(s.material_id)
+      }
+    }
+  }
+  const loaded = {}
+  await Promise.all(
+    ids.slice(0, MAX_MATERIAL_TITLES).map(async (id) => {
+      try {
+        const resp = await materialsApi.getMaterial(id)
+        const title = resp?.data?.data?.title
+        if (title) loaded[id] = title
+      } catch {
+        /* материал недоступен — останется подпись по номеру */
+      }
+    })
+  )
+  materialTitles.value = loaded
+}
 
 const load = async () => {
   loading.value = true
@@ -241,6 +271,7 @@ const load = async () => {
       })
     )
     courses.value = detailed
+    loadMaterialTitles(detailed)
   } catch {
     courses.value = []
   } finally {
@@ -284,7 +315,7 @@ const passedTests = computed(() =>
 
 const stepLabel = (course, step) => {
   if (step.kind === 'test') return course.testsById[step.test_id]?.name || `Тест №${step.test_id}`
-  return `Материал №${step.material_id}`
+  return materialTitles.value[step.material_id] || `Материал №${step.material_id}`
 }
 
 const stepState = (s) => {

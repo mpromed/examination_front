@@ -137,6 +137,12 @@ const getAllCourses = (group_courses) => {
 
 onMounted(() => {
   getCourses().then(() => {
+    // Курсы грузятся асинхронно: пока шёл запрос, пользователь мог уйти
+    // в ролевой кабинет (или в демо туда увёл автовход) — тогда не перебиваем
+    // его маршрут автопереходом на первый курс.
+    if(router.currentRoute.value.meta?.cabinet){
+      return
+    }
     if(globalStore.currentCourseId){
       const course = globalStore.allCourses.find(item => item.id === globalStore.currentCourseId)
       globalStore.getCourse(course.id, course.group_id, course.division_id)

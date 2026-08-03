@@ -1,7 +1,7 @@
 <template>
   <CabinetShell
     v-model="page"
-    brand-title="Платформа · Куратор"
+    brand-title="Кабинет куратора"
     :brand-sub="loginInfo.userName || loginInfo.userLogin"
     :user-label="'Куратор образовательного процесса · ' + (loginInfo.userName || loginInfo.userLogin)"
     :nav-items="NAV"

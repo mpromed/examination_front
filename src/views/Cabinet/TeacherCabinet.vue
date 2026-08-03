@@ -1,7 +1,7 @@
 <template>
   <CabinetShell
     v-model="page"
-    brand-title="Платформа · Преподаватель"
+    brand-title="Кабинет преподавателя"
     :brand-sub="loginInfo.userName || loginInfo.userLogin"
     :user-label="'Преподаватель · ' + (loginInfo.userName || loginInfo.userLogin)"
     :nav-items="NAV"

@@ -1,8 +1,16 @@
+/* Фон страницы задан явно: без него браузер с тёмной системной темой
+   красит незаполненную область чёрным, и интерфейс на светлых карточках
+   оказывается на чёрном поле. */
+html {
+    background: #ffffff;
+    color-scheme: light;
+}
 body {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
     scroll-behavior: smooth;
+    background: #ffffff;
 }
 .wrapper {
     max-width: 1920px;
