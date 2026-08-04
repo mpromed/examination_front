@@ -8,21 +8,28 @@
       </div>
       <div v-if="loading" class="wg-empty">Загрузка данных…</div>
       <div v-else class="widget-grid">
-        <WidgetCard title="Продолжить обучение" icon="track">
+        <!-- главный блок экрана: следующий шаг обучения -->
+        <WidgetCard title="Продолжить обучение" icon="track" hero>
           <template v-if="nextCourse">
-            <div class="wg-sub" style="font-weight: 500; color: var(--ink)">{{ nextCourse.title }}</div>
-            <div style="font-size: 12px; color: var(--ink-faint); margin-bottom: 12px">
+            <div class="hero-title">{{ nextCourse.title }}</div>
+            <div class="hero-meta">
               Шаг {{ nextCourse.currentStep.index + 1 }} из {{ nextCourse.sequence.length }} ·
               {{ stepLabel(nextCourse, nextCourse.currentStep) }}
             </div>
-            <button class="hw-link" @click="openCourse(nextCourse)">Открыть курс →</button>
+            <div class="hero-actions">
+              <button class="btn hero-btn" @click="openCourse(nextCourse)">Продолжить →</button>
+              <div class="hero-progress">
+                <div class="progress-bar"><i :style="{ width: (nextCourse.progressPercent || 0) + '%' }"></i></div>
+                <span class="num">{{ nextCourse.progressPercent || 0 }}%</span>
+              </div>
+            </div>
           </template>
           <template v-else-if="courses.length">
-            <div class="wg-sub" style="font-weight: 500; color: var(--ink)">{{ courses[0].title }}</div>
-            <div style="font-size: 12px; color: var(--ink-faint); margin-bottom: 12px">
-              {{ courses[0].adaptive ? 'адаптивная последовательность' : 'стандартный режим' }}
+            <div class="hero-title">{{ courses[0].title }}</div>
+            <div class="hero-meta">Все доступные шаги пройдены — можно повторить материал</div>
+            <div class="hero-actions">
+              <button class="btn hero-btn" @click="openCourse(courses[0])">Открыть курс →</button>
             </div>
-            <button class="hw-link" @click="openCourse(courses[0])">Открыть курс →</button>
           </template>
           <div v-else class="wg-empty">Курсы пока не назначены</div>
         </WidgetCard>

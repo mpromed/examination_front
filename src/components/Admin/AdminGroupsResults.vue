@@ -80,24 +80,90 @@ const chartData = computed(() => {
   return {
     labels,
     datasets: [
-      { label: 'Средний процент завершения', backgroundColor: '#0E7490', data: completionData },
-      { label: 'Средний процент успешных ответов', backgroundColor: '#059669', data: successRateData },
+      {
+        label: 'Средний процент завершения',
+        backgroundColor: '#0891B2',
+        borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+        borderSkipped: false,
+        maxBarThickness: 34,
+        data: completionData,
+      },
+      {
+        label: 'Средний процент успешных ответов',
+        backgroundColor: '#B7791F',
+        borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+        borderSkipped: false,
+        maxBarThickness: 34,
+        data: successRateData,
+      },
     ],
   }
 })
 
 const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  // Значения читаются в подсказке при наведении, а не подписью на каждом столбце:
+  // числа на всех марках превращают график в таблицу и мешают сравнивать высоты.
+  interaction: { mode: 'index', intersect: false },
   plugins: {
-    datalabels: {
-      display: true,
-      color: 'white',
-      anchor: 'center',
-      align: 'center',
-      font: { weight: 'bold', size: 14 },
-      formatter: (value) => `${value}%`,
+    datalabels: { display: false },
+    legend: {
+      position: 'top',
+      align: 'start',
+      labels: {
+        usePointStyle: true,
+        pointStyle: 'rectRounded',
+        boxWidth: 9,
+        boxHeight: 9,
+        padding: 18,
+        color: '#475467',
+        font: { size: 12.5, family: "'Inter', sans-serif" },
+      },
+    },
+    tooltip: {
+      backgroundColor: '#101828',
+      padding: 12,
+      cornerRadius: 10,
+      titleFont: { size: 12.5, family: "'Inter', sans-serif", weight: '600' },
+      bodyFont: { size: 12.5, family: "'Inter', sans-serif" },
+      bodySpacing: 6,
+      displayColors: true,
+      usePointStyle: true,
+      callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` },
     },
   },
-  scales: { y: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } } },
+  // Сетка рецессивна: только горизонтальные линии, оси без рамки.
+  scales: {
+    y: {
+      beginAtZero: true,
+      max: 100,
+      border: { display: false },
+      grid: { color: '#E7EAEF', drawTicks: false },
+      ticks: {
+        stepSize: 25,
+        padding: 10,
+        color: '#8A94A6',
+        font: { size: 11.5, family: "'Inter', sans-serif" },
+        callback: (v) => `${v}%`,
+      },
+    },
+    x: {
+      border: { display: false },
+      grid: { display: false },
+      ticks: {
+        color: '#475467',
+        font: { size: 12, family: "'Inter', sans-serif" },
+        maxRotation: 0,
+        autoSkip: false,
+        callback(value) {
+          // длинные названия курсов переносим, а не обрезаем
+          const label = String(this.getLabelForValue(value))
+          return label.length > 28 ? label.match(/.{1,28}(\s|$)/g).map((s) => s.trim()) : label
+        },
+      },
+    },
+  },
 }
 
 const goToGroupResults = (group) => {
