@@ -142,9 +142,21 @@
     <div class="page-inner">
       <div class="page-head">
         <h1>Расписание <SimFlag tip="schedule-algo" /></h1>
-        <p>Демо-данные · построение расписания под учреждение — следующий этап</p>
+        <p>Занятия вашей группы: лекции, практика в кабинетах и семинары</p>
       </div>
-      <ScheduleCalendar :rows="DEMO_SCHEDULE" />
+
+      <!-- расписание строит куратор — до этого показывать нечего -->
+      <div v-if="!scheduleBuilt" class="card">
+        <div class="empty-state">
+          <div class="empty-state__icon"><CabIcon name="sched" /></div>
+          <div class="empty-state__title">Расписание ещё не опубликовано</div>
+          <div class="empty-state__text">
+            Куратор образовательного процесса пока не построил расписание учреждения.
+            Как только оно появится, здесь будут занятия вашей группы с датами и аудиториями.
+          </div>
+        </div>
+      </div>
+      <ScheduleCalendar v-else :rows="DEMO_SCHEDULE" />
     </div>
   </div>
 </template>
@@ -166,7 +178,7 @@ import {
   buildMaterialsMap,
   getCourseResetCounter,
 } from '@/utils/courseAdaptive'
-import { DEMO_SCHEDULE } from '@/utils/cabinetSchedule'
+import { DEMO_SCHEDULE, isScheduleBuilt } from '@/utils/cabinetSchedule'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
@@ -178,6 +190,8 @@ const globalStore = useGlobalStore()
 
 
 const loading = ref(true)
+// Расписание публикует куратор — флаг общий для всех кабинетов.
+const scheduleBuilt = ref(isScheduleBuilt())
 const courses = ref([]) // {id,title,subtitle,group_id,division_id,adaptive,sequence,testsById,progressPercent}
 
 // Сколько курсов детализируем (по запросу на курс) — защитный предел.

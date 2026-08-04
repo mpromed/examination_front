@@ -207,7 +207,7 @@ import SimFlag from '@/components/Cabinet/SimFlag.vue'
 import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
-import { DEMO_SCHEDULE, DEMO_TODAY } from '@/utils/cabinetSchedule'
+import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
 
 const loginInfo = useLoginInfo()
 const route = useRoute()
@@ -332,8 +332,9 @@ const generateProgram = () => {
   }, PROGRAM_GEN_STEPS.length * 380 + 260))
 }
 
-/* ---------- Расписание: собирается по кнопке из программы и календаря ---------- */
-const SCHEDULE_KEY = 'curatorSchedule:v1'
+/* ---------- Расписание: собирается по кнопке из программы и календаря ----------
+   Флаг общий для всех кабинетов (utils/cabinetSchedule.js): пока куратор не
+   построил расписание, преподаватель и студент видят пустое состояние. */
 const scheduleReady = ref(false)
 const buildingSchedule = ref(false)
 const schedText = ref('')
@@ -358,14 +359,14 @@ const generateSchedule = () => {
     buildingSchedule.value = false
     schedText.value = ''
     scheduleReady.value = true
-    try { localStorage.setItem(SCHEDULE_KEY, '1') } catch { /* приватный режим */ }
+    setScheduleBuilt(true)
     toast('Расписание построено')
   }, SCHEDULE_GEN_STEPS.length * 380 + 260))
 }
 
 const resetSchedule = () => {
   scheduleReady.value = false
-  try { localStorage.removeItem(SCHEDULE_KEY) } catch { /* приватный режим */ }
+  setScheduleBuilt(false)
 }
 
 /* ---------- Сигналы (реальные данные — если у куратора есть reporter-роль) ---------- */
@@ -411,10 +412,7 @@ const reviewSignal = (s) => {
 }
 
 /* ---------- Виджет расписания ---------- */
-const upcoming = computed(() => {
-  const idx = DEMO_SCHEDULE.findIndex((r) => r.d === DEMO_TODAY)
-  return DEMO_SCHEDULE.slice(idx + 1, idx + 4)
-})
+const upcoming = computed(() => upcomingRows(DEMO_SCHEDULE, 3))
 
 onMounted(() => {
   loadFiles()
@@ -427,7 +425,7 @@ onMounted(() => {
       genText.value = PROGRAM_RESULT
       programStatus.value = PROGRAM_RESULT
     }
-    scheduleReady.value = localStorage.getItem(SCHEDULE_KEY) === '1'
+    scheduleReady.value = isScheduleBuilt()
   } catch { /* приватный режим */ }
 })
 </script>

@@ -45,6 +45,24 @@
           </div>
         </WidgetCard>
 
+        <WidgetCard title="Мои занятия" icon="sched" sim-tip="teacher-schedule">
+          <template v-if="!scheduleBuilt">
+            <div class="wg-empty">Куратор ещё не построил расписание</div>
+            <button class="wg-link" @click="$router.push('/cab/teacher/sched')">Открыть расписание →</button>
+          </template>
+          <template v-else-if="myUpcoming.length">
+            <div v-for="(r, i) in myUpcoming" :key="i" class="wg-row">
+              <span class="wgn">{{ r.topic.length > 40 ? r.topic.slice(0, 40) + '…' : r.topic }}</span>
+              <span class="wgd">{{ r.d }}<br>{{ r.w }}</span>
+            </div>
+            <button class="wg-link" @click="$router.push('/cab/teacher/sched')">Всё моё расписание →</button>
+          </template>
+          <template v-else>
+            <div class="wg-empty">Впереди занятий нет</div>
+            <button class="wg-link" @click="$router.push('/cab/teacher/sched')">Открыть расписание →</button>
+          </template>
+        </WidgetCard>
+
         <WidgetCard title="На проверке" icon="review" sim-tip="assessment-lifecycle">
           <div class="wg-count">{{ reviewItems.length }}</div>
           <div class="wg-sub">заданий ожидают вашей проверки</div>
@@ -81,6 +99,68 @@
         </div>
         <div v-if="!u.courses.length" class="track-row">
           <div class="track-topic"><div class="ts">По этой группе пока нет данных</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== МОЁ РАСПИСАНИЕ ======== -->
+  <div v-if="page === 'sched'" class="page">
+    <div class="page-inner">
+      <div class="page-head">
+        <h1>Моё расписание <SimFlag tip="teacher-schedule" /></h1>
+        <p>Занятия, которые ведёте вы: лекции, семинары и практика по закреплённым блокам</p>
+      </div>
+
+      <!-- расписание строит куратор — до этого показывать нечего -->
+      <div v-if="!scheduleBuilt" class="card">
+        <div class="empty-state">
+          <div class="empty-state__icon"><CabIcon name="sched" /></div>
+          <div class="empty-state__title">Расписание ещё не построено</div>
+          <div class="empty-state__text">
+            Расписание учреждения собирает куратор образовательного процесса из программы:
+            блоки и лекции, преподаватели с отпусками, шаблон недели и аудитории.
+            Как только он его построит, здесь появятся ваши занятия.
+          </div>
+        </div>
+      </div>
+
+      <template v-else-if="myRows.length">
+        <div class="widget-grid" style="margin-bottom: 18px">
+          <WidgetCard title="Ближайшее занятие" icon="sched">
+            <template v-if="myUpcoming.length">
+              <div class="wg-sub" style="font-weight: 600; color: var(--ink)">{{ myUpcoming[0].topic }}</div>
+              <div class="wg-row">
+                <span class="wgn">{{ MOD_LABEL[myUpcoming[0].mod] || myUpcoming[0].mod }} · {{ myUpcoming[0].room }}</span>
+                <span class="wgd">{{ myUpcoming[0].d }}<br>{{ myUpcoming[0].w }}</span>
+              </div>
+            </template>
+            <div v-else class="wg-empty">Впереди занятий нет</div>
+          </WidgetCard>
+
+          <WidgetCard title="Нагрузка в расписании" icon="stats">
+            <div class="wg-count">{{ myRows.length }}</div>
+            <div class="wg-sub">занятий закреплено за вами</div>
+            <div class="wg-row">
+              <span class="wgn">Лекции</span><span class="wgd">{{ myLectures }}</span>
+            </div>
+            <div class="wg-row">
+              <span class="wgn">Практика и семинары</span><span class="wgd">{{ myPractice }}</span>
+            </div>
+          </WidgetCard>
+        </div>
+
+        <ScheduleCalendar :rows="myRows" />
+      </template>
+
+      <div v-else class="card">
+        <div class="empty-state">
+          <div class="empty-state__icon"><CabIcon name="sched" /></div>
+          <div class="empty-state__title">В расписании нет ваших занятий</div>
+          <div class="empty-state__text">
+            Расписание построено, но за вами не закреплено ни одного занятия.
+            Закрепление лектора за блоком делает куратор.
+          </div>
         </div>
       </div>
     </div>
@@ -124,9 +204,11 @@ import { computed, inject, onMounted, ref } from 'vue'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
+import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
+import { MOD_LABEL, isScheduleBuilt, teacherRows, upcomingRows } from '@/utils/cabinetSchedule'
 
 const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
@@ -138,6 +220,13 @@ const page = computed(() => route.params.page || 'desk')
 
 
 const SIGNAL_THRESHOLD = 70
+
+/* ---------- Моё расписание: занятия, закреплённые за преподавателем ---------- */
+const scheduleBuilt = ref(false)
+const myRows = computed(() => teacherRows())
+const myUpcoming = computed(() => upcomingRows(myRows.value, 3))
+const myLectures = computed(() => myRows.value.filter((r) => String(r.mod).startsWith('Л')).length)
+const myPractice = computed(() => myRows.value.filter((r) => r.mod === 'ПР').length)
 
 const loading = ref(true)
 const isDivision = computed(() => loginInfo.isReporter === 'division-reporter')
@@ -177,7 +266,10 @@ const load = async () => {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  scheduleBuilt.value = isScheduleBuilt()
+})
 
 const courseName = (id) => courseNames.value[id] || `Курс №${id}`
 

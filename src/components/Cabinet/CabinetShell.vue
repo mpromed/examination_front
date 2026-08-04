@@ -30,9 +30,25 @@
         <div class="ws-topbar">
           <button class="panel-toggle" @click="collapsed = !collapsed"><CabIcon name="panel" /></button>
           <span class="crumb">{{ activeLabel }}</span>
-          <span class="ws-user">{{ cabinet.title }} · {{ loginInfo.userName || loginInfo.userLogin }}</span>
-          <!-- на телефоне сайдбара нет, поэтому смена роли живёт в шапке -->
-          <button class="ws-role-btn" :title="multiRole ? 'Сменить роль' : 'Выйти'" @click="changeRole">
+          <span class="ws-user">{{ loginInfo.userName || loginInfo.userLogin }}</span>
+
+          <!-- быстрый переход между своими кабинетами, без возврата к выбору роли -->
+          <div v-if="multiRole" class="role-switch" role="group" aria-label="Кабинет">
+            <button
+              v-for="c in myCabinets"
+              :key="c.key"
+              class="role-switch__item"
+              :class="{ active: c.key === role }"
+              :title="c.title"
+              @click="switchTo(c.key)"
+            >
+              <CabIcon :name="ROLE_GLYPHS[c.key]" />
+              <span>{{ c.title.split(' ')[0] }}</span>
+            </button>
+          </div>
+
+          <!-- на телефоне сайдбара нет, поэтому выход живёт в шапке -->
+          <button class="ws-role-btn" :title="multiRole ? 'К выбору роли' : 'Выйти'" @click="changeRole">
             <CabIcon name="exit" />
           </button>
         </div>
@@ -64,7 +80,7 @@
 import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CabIcon from './CabIcon.vue'
-import { cabinetByKey, navItems, availableCabinets, setActiveCabinet } from '@/utils/cabinetRoles'
+import { cabinetByKey, navItems, availableCabinets, setActiveCabinet, homeRoute } from '@/utils/cabinetRoles'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 
@@ -88,7 +104,16 @@ const cabinet = computed(() => cabinetByKey(props.role) || { title: '', shortTit
 const items = computed(() =>
   navItems(props.role, { isReporter: loginInfo.isReporter, isMobile: globalStore.isMobile })
 )
-const multiRole = computed(() => availableCabinets(loginInfo.roles).length > 1)
+const myCabinets = computed(() => availableCabinets(loginInfo.roles))
+const multiRole = computed(() => myCabinets.value.length > 1)
+const ROLE_GLYPHS = { student: 'user', teacher: 'teach', curator: 'stats' }
+
+/** Переход в другой свой кабинет одним кликом — без экрана выбора роли. */
+const switchTo = (key) => {
+  if (key === props.role) return
+  setActiveCabinet(key)
+  router.push(homeRoute(key))
+}
 
 const isActive = (item) => {
   const path = route.path
@@ -105,6 +130,7 @@ const SHORT_LABELS = {
   'Мой трек': 'Трек',
   'Мои результаты': 'Итоги',
   'Расписание': 'График',
+  'Моё расписание': 'График',
   'Мои студенты': 'Студенты',
   'Отчёты по группам': 'Отчёты',
   'Обратная связь': 'Отзывы',
