@@ -55,7 +55,7 @@
               <span class="wgn">{{ r.topic.length > 40 ? r.topic.slice(0, 40) + '…' : r.topic }}</span>
               <span class="wgd">{{ r.d }}<br>{{ r.w }}</span>
             </div>
-            <button class="wg-link" @click="$router.push('/cab/teacher/sched')">Всё моё расписание →</button>
+            <button class="wg-link" @click="$router.push('/cab/teacher/lessons')">Материалы к занятиям →</button>
           </template>
           <template v-else>
             <div class="wg-empty">Впереди занятий нет</div>
@@ -141,6 +141,7 @@
                 </span>
                 <span class="wgd">{{ myUpcoming[0].d }}<br>{{ myUpcoming[0].w }}</span>
               </div>
+              <button class="wg-link" @click="openLesson(myUpcoming[0])">Материалы к занятию →</button>
             </template>
             <div v-else class="wg-empty">Впереди занятий нет</div>
           </WidgetCard>
@@ -170,6 +171,196 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ======== МАТЕРИАЛЫ ЗАНЯТИЙ ======== -->
+  <div v-if="page === 'lessons'" class="page">
+    <div class="page-inner">
+      <!-- ---- конкретное занятие: пакет материалов ---- -->
+      <template v-if="lesson">
+        <button class="back-link" @click="$router.push('/cab/teacher/lessons')">
+          ← Все занятия
+        </button>
+        <div class="page-head">
+          <h1>{{ lesson.topic }} <SimFlag tip="lesson-package" /></h1>
+          <p>
+            {{ pack.form }} · {{ lesson.d }} ({{ lesson.w }}) ·
+            {{ lesson.group ? 'группа ' + lesson.group : 'весь поток' }} · {{ lesson.room }}
+          </p>
+        </div>
+
+        <div v-if="pack.status === 'draft'" class="alert-card" style="margin-bottom: 18px">
+          <CabIcon name="alert" class="alert-icon" />
+          <div class="alert-body">
+            <div class="at">Пакет собран автоматически и ждёт вашей проверки</div>
+            <div class="ad">
+              Тезисы и слайды извлечены из материалов темы. Пока вы их не подтвердили,
+              ординаторы этот пакет не видят.
+            </div>
+          </div>
+          <button class="btn primary" @click="approvePack(true)">Подтвердить</button>
+          <button class="btn" @click="approvePack(false)">На доработку</button>
+        </div>
+
+        <div class="lesson-goal card card-pad">
+          <div class="lg-label">Цель занятия</div>
+          <div class="lg-text">{{ pack.goal }}</div>
+          <div class="lg-origin">Источник: {{ pack.origin }}</div>
+        </div>
+
+        <!-- презентация -->
+        <div class="card slides-card">
+          <div class="slides-head">
+            <h3>Презентация <SimFlag tip="lesson-package" /></h3>
+            <span class="slides-counter num">{{ slideIndex + 1 }} / {{ pack.slides.length }}</span>
+          </div>
+          <div class="slide">
+            <div class="slide-kicker">{{ pack.form }} · {{ lesson.topic }}</div>
+            <div class="slide-title">{{ currentSlide.t }}</div>
+            <ul class="slide-list">
+              <li v-for="(b, i) in currentSlide.b" :key="i">{{ b }}</li>
+            </ul>
+          </div>
+          <div class="slide-note">
+            <b>Заметка лектору</b>
+            <span>{{ currentSlide.note }}</span>
+          </div>
+          <div class="slides-actions">
+            <button class="btn" :disabled="slideIndex === 0" @click="slideIndex -= 1">← Назад</button>
+            <button class="btn primary" :disabled="slideIndex === pack.slides.length - 1" @click="slideIndex += 1">
+              Далее →
+            </button>
+            <div class="slide-dots">
+              <button
+                v-for="(s, i) in pack.slides"
+                :key="i"
+                class="slide-dot"
+                :class="{ active: i === slideIndex }"
+                :title="s.t"
+                @click="slideIndex = i"
+              ></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- обязательные тезисы -->
+        <div class="card" style="margin-top: 18px">
+          <div class="doc-checklist-head" style="padding: 18px 20px 0">
+            <h3>Обязательные тезисы</h3>
+            <span class="wg-badge">{{ marks.length }} из {{ pack.theses.length }}</span>
+          </div>
+          <div class="wg-sub" style="padding: 6px 20px 4px">
+            Что обязано прозвучать на занятии, независимо от того, кто его ведёт.
+            Отметки — ваши, ординаторы их не видят.
+          </div>
+          <button
+            v-for="(t, i) in pack.theses"
+            :key="i"
+            class="thesis-row"
+            :class="{ done: marks.includes(i) }"
+            @click="toggleThesis(i)"
+          >
+            <span class="thesis-box">{{ marks.includes(i) ? '✓' : '' }}</span>
+            <span class="thesis-text">{{ t }}</span>
+          </button>
+        </div>
+
+        <!-- материалы темы -->
+        <div class="card" style="margin-top: 18px">
+          <div class="doc-checklist-head" style="padding: 18px 20px 10px">
+            <h3>Материалы и контроль по теме</h3>
+          </div>
+          <div v-for="(s, i) in pack.sources" :key="i" class="doc-row">
+            <CabIcon :name="sourceIcon(s.kind)" class="fi" />
+            <div class="doc-row-name">
+              {{ s.title }}
+              <div class="ts">{{ s.note }}</div>
+            </div>
+            <span class="state-pill" :class="s.kind === 'test' ? 'ok' : 'pending'">{{ SOURCE_LABEL[s.kind] }}</span>
+          </div>
+        </div>
+      </template>
+
+      <!-- ---- список занятий ---- -->
+      <template v-else>
+        <div class="page-head">
+          <h1>Материалы занятий <SimFlag tip="lesson-package" /></h1>
+          <p>
+            Пакет к каждому занятию: цель, обязательные тезисы и презентация, собранная
+            из контент-банка. Открывается перед парой — по нему и ведётся занятие.
+          </p>
+        </div>
+
+        <div v-if="!scheduleBuilt" class="card">
+          <div class="empty-state">
+            <div class="empty-state__icon"><CabIcon name="slides" /></div>
+            <div class="empty-state__title">Занятий пока нет</div>
+            <div class="empty-state__text">
+              Материалы привязаны к занятиям расписания. Как только куратор построит
+              расписание, здесь появятся пакеты к вашим парам.
+            </div>
+          </div>
+        </div>
+
+        <template v-else-if="myRows.length">
+          <div class="widget-grid" style="margin-bottom: 18px">
+            <WidgetCard v-if="nextLesson" title="Ближайшее занятие" icon="slides" hero>
+              <div class="hero-title">{{ nextLesson.topic }}</div>
+              <div class="hero-meta">
+                {{ nextLesson.d }} ({{ nextLesson.w }}) ·
+                {{ MOD_LABEL[nextLesson.mod] || nextLesson.mod }} ·
+                {{ nextLesson.group ? 'группа ' + nextLesson.group : 'поток' }} · {{ nextLesson.room }}
+              </div>
+              <div class="hero-actions">
+                <button class="btn hero-btn" @click="openLesson(nextLesson)">Открыть материалы</button>
+                <span class="wg-sub" style="margin: 0; color: #DCEFF4">{{ nextLessonSummary }}</span>
+              </div>
+            </WidgetCard>
+
+            <WidgetCard title="Готовность материалов" icon="review">
+              <div class="wg-count">{{ readyCount }}</div>
+              <div class="wg-sub">подтверждённых пакетов из {{ contentRows.length }} занятий с материалами</div>
+              <div class="wg-row">
+                <span class="wgn">Черновики на проверке</span><span class="wgd">{{ draftCount }}</span>
+              </div>
+              <div class="wg-row">
+                <span class="wgn">Практические протоколы</span><span class="wgd">{{ practiceCount }}</span>
+              </div>
+            </WidgetCard>
+          </div>
+
+          <div class="card">
+            <div v-for="(r, i) in myRows" :key="i" class="lesson-row" :class="{ past: isPast(r) }">
+              <div class="lesson-date">
+                <span class="num">{{ r.d.slice(0, 5) }}</span>
+                <span class="lesson-week">{{ r.w }}</span>
+              </div>
+              <span class="mod-tag" :class="modTagClass(r.mod)">{{ MOD_LABEL[r.mod] || r.mod }}</span>
+              <div class="lesson-main">
+                <div class="lesson-topic">{{ r.topic }}</div>
+                <div class="ts">
+                  {{ r.group ? 'группа ' + r.group : 'весь поток' }}<template v-if="r.room && r.room !== '—'"> · {{ r.room }}</template>
+                </div>
+              </div>
+              <span class="state-pill" :class="packageState(r).cls">{{ packageState(r).label }}</span>
+              <button
+                v-if="packageState(r).key !== 'none'"
+                class="hw-link"
+                @click="openLesson(r)"
+              >Материалы →</button>
+            </div>
+          </div>
+        </template>
+
+        <div v-else class="card">
+          <div class="empty-state">
+            <div class="empty-state__icon"><CabIcon name="slides" /></div>
+            <div class="empty-state__title">За вами не закреплено занятий</div>
+            <div class="empty-state__text">Закрепление лектора за блоком делает куратор.</div>
+          </div>
+        </div>
+      </template>
     </div>
   </div>
 
@@ -206,8 +397,8 @@
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router'
-import { computed, inject, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
@@ -215,7 +406,12 @@ import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
-import { MOD_LABEL, isScheduleBuilt, teacherRows, upcomingRows } from '@/utils/cabinetSchedule'
+import {
+  MOD_LABEL, DEMO_TODAY, isScheduleBuilt, modTagClass, parseRowDate, teacherRows, upcomingRows,
+} from '@/utils/cabinetSchedule'
+import {
+  findLesson, getThesisMarks, lessonId, lessonPackage, packageState, plural, toggleThesisMark,
+} from '@/utils/lessonMaterials'
 
 const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
@@ -234,6 +430,52 @@ const myRows = computed(() => teacherRows())
 const myUpcoming = computed(() => upcomingRows(myRows.value, 3))
 const myLectures = computed(() => myRows.value.filter((r) => String(r.mod).startsWith('Л')).length)
 const myPractice = computed(() => myRows.value.filter((r) => r.mod === 'ПР').length)
+
+/* ---------- Материалы занятий: пакет к каждой паре ---------- */
+const router = useRouter()
+// /cab/teacher/lessons/<id занятия> — второй сегмент адреса
+const lesson = computed(() => (route.params.sub ? findLesson(myRows.value, route.params.sub) : null))
+const pack = computed(() => (lesson.value ? lessonPackage(lesson.value) : null))
+const slideIndex = ref(0)
+const marks = ref([])
+
+const SOURCE_LABEL = { video: 'видео', doc: 'документ', protocol: 'протокол', test: 'контроль' }
+const sourceIcon = (kind) => ({ video: 'courses', doc: 'file', protocol: 'review', test: 'hw' }[kind] || 'file')
+
+// занятия с содержанием: резерв и оргсобрание материалов не имеют
+const contentRows = computed(() => myRows.value.filter((r) => packageState(r).key !== 'none'))
+const readyCount = computed(() => contentRows.value.filter((r) => packageState(r).key === 'ready').length)
+const draftCount = computed(() => contentRows.value.filter((r) => packageState(r).key === 'draft').length)
+const practiceCount = computed(() => contentRows.value.filter((r) => r.mod === 'ПР').length)
+const nextLesson = computed(() => upcomingRows(contentRows.value, 1)[0] || null)
+const nextLessonSummary = computed(() => {
+  const p = nextLesson.value && lessonPackage(nextLesson.value)
+  if (!p) return ''
+  return `${plural(p.slides.length, ['слайд', 'слайда', 'слайдов'])} · ${plural(p.theses.length, ['обязательный тезис', 'обязательных тезиса', 'обязательных тезисов'])}`
+})
+
+const todayTs = parseRowDate(DEMO_TODAY).getTime()
+const isPast = (r) => parseRowDate(r.d).getTime() < todayTs
+
+const openLesson = (row) => {
+  router.push(`/cab/teacher/lessons/${lessonId(row)}`)
+}
+const toggleThesis = (i) => {
+  marks.value = toggleThesisMark(lessonId(lesson.value), i)
+}
+const approvePack = (approved) => {
+  toast(approved
+    ? 'Пакет подтверждён — материалы доступны ординаторам'
+    : 'Пакет отправлен на доработку в контент-банк')
+}
+
+// при переходе к другому занятию начинаем презентацию с первого слайда
+watch(lesson, (l) => {
+  slideIndex.value = 0
+  marks.value = l ? getThesisMarks(lessonId(l)) : []
+}, { immediate: true })
+
+const currentSlide = computed(() => pack.value?.slides[slideIndex.value] || { t: '', b: [], note: '' })
 
 const loading = ref(true)
 const isDivision = computed(() => loginInfo.isReporter === 'division-reporter')

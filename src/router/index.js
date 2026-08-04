@@ -46,7 +46,8 @@ const router = createRouter({
       meta: { cabinet: 'student' }
     },
     {
-      path: '/cab/teacher/:page?',
+      // второй сегмент — конкретное занятие на странице материалов
+      path: '/cab/teacher/:page?/:sub?',
       name: 'TeacherCabinet',
       component: TeacherCabinet,
       meta: { cabinet: 'teacher' }

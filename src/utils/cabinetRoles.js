@@ -115,6 +115,10 @@ export function navItems(role, ctx = {}) {
       { key: 'students', label: 'Мои студенты', icon: 'students', to: '/cab/teacher/students' },
       { key: 'sched', label: 'Моё расписание', icon: 'sched', to: '/cab/teacher/sched' },
       {
+        key: 'lessons', label: 'Материалы занятий', icon: 'slides', to: '/cab/teacher/lessons',
+        match: (p) => starts(p, '/cab/teacher/lessons'),
+      },
+      {
         key: 'reports', label: 'Отчёты по группам', icon: 'stats', to: reportsRoute,
         match: (p) => ['/groupsresults', '/reporterresults', '/divisionresults', '/divisiondetails',
           '/divisioncoursesdetails', '/divisionusersdetails', '/divisiontestdetails', '/userdetails',
@@ -123,7 +127,9 @@ export function navItems(role, ctx = {}) {
       { key: 'feedback', label: 'Обратная связь', icon: 'review', to: '/Feedback' },
       { key: 'review', label: 'На проверке', icon: 'review', to: '/cab/teacher/review' },
     ]
-    return ctx.isMobile ? items.filter((i) => i.key !== 'reports') : items
+    // На телефоне в ряд вкладок помещается пять пунктов: убираем отчёты
+    // (таблицы во всю ширину) и обратную связь — она есть на рабочем столе.
+    return ctx.isMobile ? items.filter((i) => i.key !== 'reports' && i.key !== 'feedback') : items
   }
 
   return [
@@ -159,6 +165,8 @@ export const SIM_NOTES = {
     'Кнопка показывает, как это будет работать: сейчас за ней заранее подготовленное расписание, а в рабочей версии его строит алгоритм по данным программы — лекторы и их отпуска, праздничный календарь, шаблон недели учреждения, ротация групп и занятость аудиторий.',
   'student-schedule':
     'Показаны занятия вашей подгруппы: лекции идут потоком, а практика и семинары разведены по подгруппам, поэтому расписание студента и преподавателя не совпадают. В рабочей версии подгруппа берётся из данных группы, а не задаётся демо-настройкой.',
+  'lesson-package':
+    'Пакет занятия (цель, обязательные тезисы, слайды) в рабочей версии собирается из контент-банка: документы разбираются на элементы контента, слайды генерируются по теме занятия и попадают к преподавателю в статусе «черновик» — до его подтверждения ординаторы их не видят. Сейчас показаны заранее подготовленные пакеты, кнопки подтверждения меняют только экран.',
   'teacher-schedule':
     'Занятия отбираются по преподавателю из расписания, которое построил куратор. В рабочей версии сюда же попадут замены, переносы и занятость аудиторий; сейчас это демонстрация связки «куратор построил → преподаватель увидел своё».',
   'doc-state':
