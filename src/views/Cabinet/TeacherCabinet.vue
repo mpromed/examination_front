@@ -109,7 +109,10 @@
     <div class="page-inner">
       <div class="page-head">
         <h1>Моё расписание <SimFlag tip="teacher-schedule" /></h1>
-        <p>Занятия, которые ведёте вы: лекции, семинары и практика по закреплённым блокам</p>
+        <p>
+          Занятия, которые ведёте вы: лекции идут на весь поток, практика и семинары —
+          по подгруппам, поэтому их больше, чем в расписании одного студента
+        </p>
       </div>
 
       <!-- расписание строит куратор — до этого показывать нечего -->
@@ -131,7 +134,11 @@
             <template v-if="myUpcoming.length">
               <div class="wg-sub" style="font-weight: 600; color: var(--ink)">{{ myUpcoming[0].topic }}</div>
               <div class="wg-row">
-                <span class="wgn">{{ MOD_LABEL[myUpcoming[0].mod] || myUpcoming[0].mod }} · {{ myUpcoming[0].room }}</span>
+                <span class="wgn">
+                  {{ MOD_LABEL[myUpcoming[0].mod] || myUpcoming[0].mod }} ·
+                  {{ myUpcoming[0].group ? 'группа ' + myUpcoming[0].group : 'поток' }} ·
+                  {{ myUpcoming[0].room }}
+                </span>
                 <span class="wgd">{{ myUpcoming[0].d }}<br>{{ myUpcoming[0].w }}</span>
               </div>
             </template>
@@ -150,7 +157,7 @@
           </WidgetCard>
         </div>
 
-        <ScheduleCalendar :rows="myRows" />
+        <ScheduleCalendar :rows="myRows" perspective="teacher" />
       </template>
 
       <div v-else class="card">

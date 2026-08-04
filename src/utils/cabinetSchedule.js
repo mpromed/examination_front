@@ -130,9 +130,34 @@ export function setScheduleBuilt(built) {
  */
 export const DEMO_TEACHER = 'Шевякова Е.В.'
 
+/** Группа, под которой показывается демо-студент (в рабочей версии — его группа). */
+export const DEMO_STUDENT_GROUP = 1
+
+/**
+ * Расписание группы студента: лекции идут потоком (без группы), а практика
+ * и семинары — только своей группы: остальные подгруппы в это время в других
+ * кабинетах. Поэтому расписания студента и преподавателя не совпадают:
+ * студент видит один поток и свою подгруппу, преподаватель — все свои занятия
+ * со всеми подгруппами.
+ */
+export function studentRows(group = DEMO_STUDENT_GROUP, rows = DEMO_SCHEDULE) {
+  return rows.filter((r) => !r.group || r.group === group)
+}
+
 /** Занятия конкретного преподавателя: лекции + его семинары и практики. */
 export function teacherRows(teacher = DEMO_TEACHER, rows = DEMO_SCHEDULE) {
   return rows.filter((r) => r.teacher === teacher)
+}
+
+/**
+ * Подпись занятия зависит от того, кто смотрит:
+ * студенту важно, кто ведёт, преподавателю — с какой подгруппой, куратору — и то и другое.
+ */
+export function rowWho(row, perspective = 'curator') {
+  if (row.mod === 'РЕЗЕРВ' || row.mod === 'ОРГ') return row.who
+  if (perspective === 'student') return row.teacher || row.who
+  if (perspective === 'teacher') return row.group ? `Группа ${row.group}` : 'Поток'
+  return row.who
 }
 
 /** Ближайшие занятия после опорной даты — для виджета на рабочем столе. */

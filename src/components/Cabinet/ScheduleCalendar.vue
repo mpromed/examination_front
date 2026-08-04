@@ -10,7 +10,7 @@
         <span class="mod-tag" :class="modTagClass(r.mod)">{{ MOD_LABEL[r.mod] || r.mod }}</span>
         <div class="sched-item-body">
           <div class="sched-item-topic">{{ r.topic }}</div>
-          <div class="sched-item-meta">{{ r.who }}<template v-if="r.room && r.room !== '—'"> · {{ r.room }}</template></div>
+          <div class="sched-item-meta">{{ rowWho(r, perspective) }}<template v-if="r.room && r.room !== '—'"> · {{ r.room }}</template></div>
         </div>
       </div>
     </div>
@@ -42,7 +42,7 @@
               :title="`${r.topic} · ${r.who} · ${r.room}`"
             >
               <span class="ce-mod">{{ MOD_LABEL[r.mod] || r.mod }}</span>
-              <span class="ce-who">{{ r.who }}</span>
+              <span class="ce-who">{{ rowWho(r, perspective) }}</span>
               <span class="ce-room">{{ r.room }}</span>
             </div>
           </div>
@@ -55,7 +55,7 @@
 <script setup>
 import { computed } from 'vue'
 import {
-  CALENDAR_MONTHS, MOD_LABEL, modTagClass, parseRowDate, dateKey, buildMonthCells, DEMO_TODAY,
+  CALENDAR_MONTHS, MOD_LABEL, modTagClass, parseRowDate, dateKey, buildMonthCells, DEMO_TODAY, rowWho,
 } from '@/utils/cabinetSchedule'
 import { useGlobalStore } from '@/stores/globalStore'
 
@@ -65,6 +65,8 @@ const isMobile = computed(() => globalStore.isMobile)
 const props = defineProps({
   rows: { type: Array, required: true },
   months: { type: Array, default: () => CALENDAR_MONTHS },
+  /** Кто смотрит: студенту показываем преподавателя, преподавателю — подгруппу. */
+  perspective: { type: String, default: 'curator' },
 })
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']

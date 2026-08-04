@@ -141,8 +141,10 @@
   <div v-if="page === 'sched'" class="page">
     <div class="page-inner">
       <div class="page-head">
-        <h1>Расписание <SimFlag tip="schedule-algo" /></h1>
-        <p>Занятия вашей группы: лекции, практика в кабинетах и семинары</p>
+        <h1>Расписание <SimFlag tip="student-schedule" /></h1>
+        <p>
+          Группа {{ DEMO_STUDENT_GROUP }} · лекции идут потоком, практика и семинары — только у вашей подгруппы
+        </p>
       </div>
 
       <!-- расписание строит куратор — до этого показывать нечего -->
@@ -156,7 +158,7 @@
           </div>
         </div>
       </div>
-      <ScheduleCalendar v-else :rows="DEMO_SCHEDULE" />
+      <ScheduleCalendar v-else :rows="myGroupRows" perspective="student" />
     </div>
   </div>
 </template>
@@ -178,7 +180,7 @@ import {
   buildMaterialsMap,
   getCourseResetCounter,
 } from '@/utils/courseAdaptive'
-import { DEMO_SCHEDULE, isScheduleBuilt } from '@/utils/cabinetSchedule'
+import { isScheduleBuilt, studentRows, DEMO_STUDENT_GROUP } from '@/utils/cabinetSchedule'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
@@ -192,6 +194,8 @@ const globalStore = useGlobalStore()
 const loading = ref(true)
 // Расписание публикует куратор — флаг общий для всех кабинетов.
 const scheduleBuilt = ref(isScheduleBuilt())
+// Студент видит поток и свою подгруппу — у преподавателя набор занятий другой.
+const myGroupRows = computed(() => studentRows())
 const courses = ref([]) // {id,title,subtitle,group_id,division_id,adaptive,sequence,testsById,progressPercent}
 
 // Сколько курсов детализируем (по запросу на курс) — защитный предел.
