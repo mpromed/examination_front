@@ -568,3 +568,15 @@
   .cab .dtp-counter{margin-left:0; text-align:center;}
   .cab .dtp-result{flex-direction:column; align-items:flex-start; gap:10px;}
 }
+
+/* Плашка «результат генерации» над построенным расписанием/программой */
+.cab .gen-result-bar{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  background:var(--ok-soft); border:1px solid #CFE8DC; border-radius:var(--radius);
+  padding:12px 16px; margin-bottom:14px;
+}
+.cab .gen-result-text{flex:1; min-width:200px; font-size:13px; color:#065F46;}
+@media(max-width:760px){
+  .cab .gen-result-bar{padding:12px 14px;}
+  .cab .gen-result-bar .btn{width:100%;}
+}

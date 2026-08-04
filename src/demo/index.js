@@ -89,6 +89,9 @@ export function recordDemoSession({ courseId, testId, right, wrong }) {
 export function resetDemoProgress() {
   try {
     localStorage.removeItem(SESSIONS_KEY)
+    // сгенерированные на показе программа и расписание — тоже к исходному виду
+    localStorage.removeItem('curatorProgram:v1')
+    localStorage.removeItem('curatorSchedule:v1')
     for (const courseId of Object.keys(DEMO_VIEWED_MATERIALS)) {
       localStorage.removeItem(`courseAdaptive:viewed:${courseId}:${DEMO_USER.login}:r0`)
     }

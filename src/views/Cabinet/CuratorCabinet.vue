@@ -31,12 +31,18 @@
           <button class="wg-link" @click="$router.push('/cab/curator/program')">Перейти к программе →</button>
         </WidgetCard>
 
-        <WidgetCard title="Расписание — ближайшие дни" icon="sched" sim-tip="schedule-algo">
-          <div v-for="(r, i) in upcoming" :key="i" class="wg-row">
-            <span class="wgn">{{ r.topic.length > 42 ? r.topic.slice(0, 42) + '…' : r.topic }}</span>
-            <span class="wgd">{{ r.d }}<br>{{ r.w }}</span>
-          </div>
-          <button class="wg-link" @click="$router.push('/cab/curator/sched')">Всё расписание →</button>
+        <WidgetCard title="Расписание" icon="sched" sim-tip="schedule-algo">
+          <template v-if="scheduleReady">
+            <div v-for="(r, i) in upcoming" :key="i" class="wg-row">
+              <span class="wgn">{{ r.topic.length > 42 ? r.topic.slice(0, 42) + '…' : r.topic }}</span>
+              <span class="wgd">{{ r.d }}<br>{{ r.w }}</span>
+            </div>
+            <button class="wg-link" @click="$router.push('/cab/curator/sched')">Всё расписание →</button>
+          </template>
+          <template v-else>
+            <div class="wg-empty">Не построено</div>
+            <button class="wg-link" @click="$router.push('/cab/curator/sched')">Построить расписание →</button>
+          </template>
         </WidgetCard>
       </div>
     </div>
@@ -120,14 +126,43 @@
     </div>
   </div>
 
-  <!-- ======== РАСПИСАНИЕ УЧРЕЖДЕНИЯ (демо) ======== -->
+  <!-- ======== РАСПИСАНИЕ УЧРЕЖДЕНИЯ ======== -->
   <div v-if="page === 'sched'" class="page">
     <div class="page-inner">
       <div class="page-head">
         <h1>Расписание учреждения <SimFlag tip="schedule-algo" /></h1>
-        <p>Демо-данные · построение расписания под учреждение — следующий этап</p>
+        <p>Строится из программы: лекторы, их отпуска, шаблон недели и аудитории</p>
       </div>
-      <ScheduleCalendar :rows="DEMO_SCHEDULE" />
+
+      <!-- до сборки: объясняем, что произойдёт, и даём кнопку -->
+      <div v-if="!scheduleReady" class="card card-pad gen-box">
+        <div class="wg-sub" style="margin: 0">
+          Расписание не построено. Сборка идёт по тем же данным, что и программа:
+          блоки и лекции, список преподавателей с отпусками, праздничный календарь,
+          шаблон недели учреждения и доступные аудитории.
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start">
+          <button class="btn primary" :disabled="buildingSchedule" @click="generateSchedule">
+            Построить расписание
+          </button>
+          <SimFlag tip="schedule-algo" />
+        </div>
+        <div class="gen-status">
+          <span v-if="buildingSchedule" class="spinner"></span>
+          <span>{{ schedText }}</span>
+        </div>
+      </div>
+
+      <!-- после сборки: сам календарь -->
+      <template v-else>
+        <div class="gen-result-bar">
+          <span class="gen-result-text">
+            Расписание построено · сентябрь–октябрь 2026 · 8 блоков, резервные дни после каждого
+          </span>
+          <button class="btn" @click="resetSchedule">Построить заново</button>
+        </div>
+        <ScheduleCalendar :rows="DEMO_SCHEDULE" />
+      </template>
     </div>
   </div>
 
@@ -248,12 +283,22 @@ const docStats = computed(() => {
   return { uploaded, skipped, left: docs.value.length - uploaded - skipped }
 })
 
-/* ---------- Программостроитель (имитация; реальная генерация курса — следующий этап) ---------- */
+/* ---------- Программостроитель (имитация; реальная генерация курса — следующий этап) ----------
+   Шаги показа повторяют реальный конвейер, которым курсы собираются сейчас
+   вручную: документы → векторная база → дерево тем → программа → задания. */
+const PROGRAM_KEY = 'curatorProgram:v1'
 const generating = ref(false)
 const genText = ref('')
 const blocks = ref([])
 const programStatus = ref('')
 let genTimers = []
+
+const PROGRAM_GEN_STEPS = [
+  'Читаю загруженные документы и контент-банк…',
+  'Векторизую материалы и ищу повторяющиеся темы…',
+  'Строю дерево тем: блок → тема → компетенция…',
+  'Раскладываю темы по блокам и лекторам…',
+]
 
 const DEMO_BLOCKS = [
   { n: 1, t: 'Физика УЗ', l: 'Онгоев Н.А. · 2 лекции' },
@@ -266,20 +311,61 @@ const DEMO_BLOCKS = [
   { n: 8, t: 'Сосуды', l: 'Онгоев/Шевякова · 8' },
 ]
 
+const PROGRAM_RESULT = 'Сформирована · 93 лекции · 8 блоков'
+
 const generateProgram = () => {
   genTimers.forEach(clearTimeout)
   genTimers = []
   blocks.value = []
   generating.value = true
-  genText.value = 'Анализирую загруженные документы…'
-  genTimers.push(setTimeout(() => { genText.value = 'Строю дерево тем и порядок блоков…' }, 900))
+  // Каждый шаг ~380 мс: показ не должен ждать, но должен быть виден.
+  PROGRAM_GEN_STEPS.forEach((text, i) => {
+    genTimers.push(setTimeout(() => { genText.value = text }, i * 380))
+  })
   genTimers.push(setTimeout(() => {
     generating.value = false
-    genText.value = 'Программа сформирована · 93 лекции · 8 блоков (демо)'
+    genText.value = PROGRAM_RESULT
     blocks.value = DEMO_BLOCKS
-    programStatus.value = 'Сформирована · 93 лекции · 8 блоков (демо)'
+    programStatus.value = PROGRAM_RESULT
+    try { localStorage.setItem(PROGRAM_KEY, '1') } catch { /* приватный режим */ }
     toast('Программа готова к утверждению')
-  }, 1900))
+  }, PROGRAM_GEN_STEPS.length * 380 + 260))
+}
+
+/* ---------- Расписание: собирается по кнопке из программы и календаря ---------- */
+const SCHEDULE_KEY = 'curatorSchedule:v1'
+const scheduleReady = ref(false)
+const buildingSchedule = ref(false)
+const schedText = ref('')
+let schedTimers = []
+
+const SCHEDULE_GEN_STEPS = [
+  'Беру блоки и лекции из программы…',
+  'Сопоставляю лекторов, их отпуска и праздники…',
+  'Раскладываю по шаблону недели учреждения…',
+  'Развожу группы по кабинетам и добавляю резервные дни…',
+]
+
+const generateSchedule = () => {
+  schedTimers.forEach(clearTimeout)
+  schedTimers = []
+  scheduleReady.value = false
+  buildingSchedule.value = true
+  SCHEDULE_GEN_STEPS.forEach((text, i) => {
+    schedTimers.push(setTimeout(() => { schedText.value = text }, i * 380))
+  })
+  schedTimers.push(setTimeout(() => {
+    buildingSchedule.value = false
+    schedText.value = ''
+    scheduleReady.value = true
+    try { localStorage.setItem(SCHEDULE_KEY, '1') } catch { /* приватный режим */ }
+    toast('Расписание построено')
+  }, SCHEDULE_GEN_STEPS.length * 380 + 260))
+}
+
+const resetSchedule = () => {
+  scheduleReady.value = false
+  try { localStorage.removeItem(SCHEDULE_KEY) } catch { /* приватный режим */ }
 }
 
 /* ---------- Сигналы (реальные данные — если у куратора есть reporter-роль) ---------- */
@@ -334,5 +420,14 @@ onMounted(() => {
   loadFiles()
   loadDocs()
   loadSignals()
+  // Сгенерированные программа и расписание переживают переходы между разделами.
+  try {
+    if (localStorage.getItem(PROGRAM_KEY) === '1') {
+      blocks.value = DEMO_BLOCKS
+      genText.value = PROGRAM_RESULT
+      programStatus.value = PROGRAM_RESULT
+    }
+    scheduleReady.value = localStorage.getItem(SCHEDULE_KEY) === '1'
+  } catch { /* приватный режим */ }
 })
 </script>
