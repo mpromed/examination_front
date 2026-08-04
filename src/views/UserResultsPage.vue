@@ -8,8 +8,6 @@
         span.results-page__breadcrumb-item Мои результаты
       .results-page__title-row
         h1.results-page__title Результаты обучения
-        RouterLink.results-page__back(v-if="globalStore.isMobile" to="/MobileMenu")
-          i.pi.pi-chevron-left
       p.results-page__sub Выберите курс для просмотра детальной статистики
 
   .results-page__body

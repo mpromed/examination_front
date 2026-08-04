@@ -221,7 +221,8 @@ watch(
     gap: 10px;
     :deep(.p-button) { width: 100%; justify-content: center; }
   }
-  .material-frame { height: 65vh; }
+  /* Видео и PDF на телефоне — по пропорциям кадра, а не во весь экран */
+  .material-frame { height: auto; aspect-ratio: 16 / 9; min-height: 200px; max-height: 46vh; }
   .material-viewer__title { font-size: 1.1rem; }
 }
 

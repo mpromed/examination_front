@@ -108,7 +108,9 @@ export function navItems(role, ctx = {}) {
   }
 
   if (role === 'teacher') {
-    return [
+    // Детальные отчёты — таблицы во всю ширину, на телефоне их не показываем:
+    // сводка по группам и курсам есть на странице «Мои студенты».
+    const items = [
       { key: 'desk', label: 'Рабочий стол', icon: 'desk', to: '/cab/teacher/desk' },
       { key: 'students', label: 'Мои студенты', icon: 'students', to: '/cab/teacher/students' },
       {
@@ -120,6 +122,7 @@ export function navItems(role, ctx = {}) {
       { key: 'feedback', label: 'Обратная связь', icon: 'review', to: '/Feedback' },
       { key: 'review', label: 'На проверке', icon: 'review', to: '/cab/teacher/review' },
     ]
+    return ctx.isMobile ? items.filter((i) => i.key !== 'reports') : items
   }
 
   return [

@@ -1,5 +1,22 @@
 <template>
-  <div class="card">
+  <!-- На телефоне сетка 7×N нечитаема — показываем ленту занятий по дням -->
+  <div v-if="isMobile" class="card sched-list">
+    <div v-for="(day, i) in agenda" :key="i" class="sched-day">
+      <div class="sched-day-head">
+        <span class="sched-day-date">{{ day.d }}</span>
+        <span class="sched-day-week">{{ day.w }}</span>
+      </div>
+      <div v-for="(r, j) in day.events" :key="j" class="sched-item">
+        <span class="mod-tag" :class="modTagClass(r.mod)">{{ MOD_LABEL[r.mod] || r.mod }}</span>
+        <div class="sched-item-body">
+          <div class="sched-item-topic">{{ r.topic }}</div>
+          <div class="sched-item-meta">{{ r.who }}<template v-if="r.room && r.room !== '—'"> · {{ r.room }}</template></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div v-else class="card">
     <div class="room-legend">
       <span><i style="background: var(--accent-dark)"></i>Л — лекционный зал</span>
       <span><i style="background: #6B4FA0"></i>ПР — кабинет (практика)</span>
@@ -40,6 +57,10 @@ import { computed } from 'vue'
 import {
   CALENDAR_MONTHS, MOD_LABEL, modTagClass, parseRowDate, dateKey, buildMonthCells, DEMO_TODAY,
 } from '@/utils/cabinetSchedule'
+import { useGlobalStore } from '@/stores/globalStore'
+
+const globalStore = useGlobalStore()
+const isMobile = computed(() => globalStore.isMobile)
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -60,6 +81,17 @@ const rowsByDate = computed(() => {
 })
 
 const monthKeys = computed(() => new Set(props.months.map((m) => `${m.year}-${m.month}`)))
+
+/** Лента занятий для телефона: дни по порядку, внутри дня — события. */
+const agenda = computed(() => {
+  const days = []
+  for (const r of props.rows) {
+    const last = days[days.length - 1]
+    if (last && last.d === r.d) last.events.push(r)
+    else days.push({ d: r.d, w: r.w, events: [r] })
+  }
+  return days
+})
 
 const monthCells = (m) => {
   return buildMonthCells(m.year, m.month).map((c) => {

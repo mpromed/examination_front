@@ -31,10 +31,28 @@
           <button class="panel-toggle" @click="collapsed = !collapsed"><CabIcon name="panel" /></button>
           <span class="crumb">{{ activeLabel }}</span>
           <span class="ws-user">{{ cabinet.title }} · {{ loginInfo.userName || loginInfo.userLogin }}</span>
+          <!-- на телефоне сайдбара нет, поэтому смена роли живёт в шапке -->
+          <button class="ws-role-btn" :title="multiRole ? 'Сменить роль' : 'Выйти'" @click="changeRole">
+            <CabIcon name="exit" />
+          </button>
         </div>
         <slot />
       </main>
     </div>
+
+    <!-- Мобильная навигация: вкладки внизу экрана -->
+    <nav class="mob-tabs">
+      <button
+        v-for="item in items"
+        :key="'m-' + item.key"
+        class="mob-tab"
+        :class="{ active: isActive(item) }"
+        @click="go(item)"
+      >
+        <CabIcon :name="item.icon" />
+        <span>{{ shortLabel(item.label) }}</span>
+      </button>
+    </nav>
 
     <div class="toast-host">
       <div v-for="t in toasts" :key="t.id" class="toast">{{ t.msg }}</div>
@@ -67,7 +85,9 @@ const collapsed = ref(false)
 const workspaceRef = ref(null)
 
 const cabinet = computed(() => cabinetByKey(props.role) || { title: '', shortTitle: 'Кабинет' })
-const items = computed(() => navItems(props.role, { isReporter: loginInfo.isReporter }))
+const items = computed(() =>
+  navItems(props.role, { isReporter: loginInfo.isReporter, isMobile: globalStore.isMobile })
+)
 const multiRole = computed(() => availableCabinets(loginInfo.roles).length > 1)
 
 const isActive = (item) => {
@@ -77,6 +97,23 @@ const isActive = (item) => {
 }
 
 const activeLabel = computed(() => items.value.find((i) => isActive(i))?.label || '')
+
+/** Подписи вкладок на телефоне: короткие, чтобы помещались в ряд. */
+const SHORT_LABELS = {
+  'Рабочий стол': 'Главная',
+  'Мои курсы': 'Курсы',
+  'Мой трек': 'Трек',
+  'Мои результаты': 'Итоги',
+  'Расписание': 'График',
+  'Мои студенты': 'Студенты',
+  'Отчёты по группам': 'Отчёты',
+  'Обратная связь': 'Отзывы',
+  'На проверке': 'Проверка',
+  'Контент-банк': 'Контент',
+  'Программостроитель': 'Программа',
+  'Сигналы': 'Сигналы',
+}
+const shortLabel = (label) => SHORT_LABELS[label] || label
 
 const go = (item) => {
   if (route.path.toLowerCase() !== String(item.to).toLowerCase()) router.push(item.to)

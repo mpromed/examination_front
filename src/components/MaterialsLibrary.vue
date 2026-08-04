@@ -96,6 +96,21 @@ function kindLabel(kind) {
 
 }
 
+/* На телефоне горизонтальная лента карточек обрезается по краю экрана —
+   переводим её в вертикальный список во всю ширину. */
+@media (max-width: 760px) {
+  .materials-library__list {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+
+  .material-card {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+}
+
 .material-card__icon {
   flex-shrink: 0;
   width: 36px;

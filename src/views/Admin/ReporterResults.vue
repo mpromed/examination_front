@@ -7,9 +7,9 @@
 .admin-page__mobile-block(v-else)
   .admin-page__mobile-row
     span.admin-page__mobile-title Общие результаты
-    RouterLink.admin-page__mobile-back(to="/MobileMenu")
+    RouterLink.admin-page__mobile-back(to="/cab/teacher/students")
       i.pi.pi-arrow-left
-  p.admin-page__mobile-warning Общие результаты доступны только на компьютере
+  p.admin-page__mobile-warning Подробные таблицы доступны на компьютере. Сводка по группам и курсам есть в разделе «Мои студенты».
 </template>
 
 <script setup>

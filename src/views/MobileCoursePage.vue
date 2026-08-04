@@ -1,12 +1,7 @@
 <template lang="pug">
+//- Название курса и навигация приходят из оболочки кабинета,
+//- поэтому собственная шапка здесь не нужна.
 .mobile-course(v-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
-  .mobile-course__topbar
-    RouterLink.back-btn(:to="'/MobileMenu'")
-      span ←
-    .topbar-info
-      span.topbar-label Курс
-      span.topbar-title {{ globalStore.currentCourse.course.title }}
-
   .mobile-course__content
     AdaptiveQueue(v-if="isAdaptive && globalStore.group_id" :group_id="globalStore.group_id")
     StandardCourseQueue(v-else-if="globalStore.group_id" :group_id="globalStore.group_id")

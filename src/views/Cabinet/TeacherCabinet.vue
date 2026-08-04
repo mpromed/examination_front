@@ -34,8 +34,11 @@
 
         <WidgetCard title="Отчёты и статистика" icon="stats">
           <div class="wg-sub">Детальная статистика по группам, курсам и студентам</div>
-          <div class="wg-row"><span class="wgn">Общие результаты</span>
+          <div v-if="!isMobile" class="wg-row"><span class="wgn">Общие результаты</span>
             <button class="wg-link" style="margin-top: 0" @click="$router.push(reportsRoute)">открыть →</button>
+          </div>
+          <div v-else class="wg-row"><span class="wgn">Сводка по группам</span>
+            <button class="wg-link" style="margin-top: 0" @click="$router.push('/cab/teacher/students')">открыть →</button>
           </div>
           <div class="wg-row"><span class="wgn">Обратная связь студентов</span>
             <button class="wg-link" style="margin-top: 0" @click="$router.push('/Feedback')">открыть →</button>
@@ -66,7 +69,7 @@
           <div class="stud-name">{{ u.name }}
             <div class="sn-sub">{{ u.usersQuantity }} студентов</div>
           </div>
-          <button class="hw-link" @click="$router.push(reportsRoute)">Подробный отчёт →</button>
+          <button v-if="!isMobile" class="hw-link" @click="$router.push(reportsRoute)">Подробный отчёт →</button>
         </div>
         <div v-for="c in u.courses" :key="c.course_id" class="track-row">
           <div class="track-topic">
@@ -123,8 +126,11 @@ import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
+import { useGlobalStore } from '@/stores/globalStore'
 
 const loginInfo = useLoginInfo()
+const globalStore = useGlobalStore()
+const isMobile = computed(() => globalStore.isMobile)
 const route = useRoute()
 // Страница кабинета приходит из маршрута /cab/<роль>/<страница>.
 const page = computed(() => route.params.page || 'desk')
