@@ -187,6 +187,7 @@
           <p>
             {{ pack.form }} · {{ lesson.d }} ({{ lesson.w }}) ·
             {{ lesson.group ? 'группа ' + lesson.group : 'весь поток' }} · {{ lesson.room }}
+            <template v-if="pack.focus"><br>Отработка темы лекции «{{ pack.focus }}»</template>
           </p>
         </div>
 
@@ -338,7 +339,10 @@
               </div>
               <span class="mod-tag" :class="modTagClass(r.mod)">{{ MOD_LABEL[r.mod] || r.mod }}</span>
               <div class="lesson-main">
-                <div class="lesson-topic">{{ r.topic }}</div>
+                <div class="lesson-topic">
+                  {{ r.topic }}
+                  <span v-if="lessonFocus(r)" class="lesson-focus">по теме «{{ lessonFocus(r) }}»</span>
+                </div>
                 <div class="ts">
                   {{ r.group ? 'группа ' + r.group : 'весь поток' }}<template v-if="r.room && r.room !== '—'"> · {{ r.room }}</template>
                 </div>
@@ -410,7 +414,8 @@ import {
   MOD_LABEL, DEMO_TODAY, isScheduleBuilt, modTagClass, parseRowDate, teacherRows, upcomingRows,
 } from '@/utils/cabinetSchedule'
 import {
-  findLesson, getThesisMarks, lessonId, lessonPackage, packageState, plural, toggleThesisMark,
+  findLesson, getThesisMarks, lessonFocus, lessonId, lessonPackage, packageState, plural,
+  toggleThesisMark,
 } from '@/utils/lessonMaterials'
 
 const loginInfo = useLoginInfo()

@@ -667,6 +667,8 @@
 .cab .lesson-main{flex:1; min-width:0;}
 .cab .lesson-topic{font-size:13.8px; font-weight:500; color:var(--ink); line-height:1.4;}
 .cab .lesson-main .ts{font-size:11.5px; color:var(--ink-faint); margin-top:3px;}
+/* практика подписана темой лекции, которую она отрабатывает */
+.cab .lesson-focus{display:block; font-size:12.5px; font-weight:400; color:var(--accent-ink); margin-top:2px;}
 
 /* иконка типа материала в строке «Материалы и контроль по теме» */
 .cab .doc-row .fi{width:17px; height:17px; flex:0 0 auto; color:var(--accent);}
