@@ -119,6 +119,10 @@ export function navItems(role, ctx = {}) {
         match: (p) => starts(p, '/cab/teacher/lessons'),
       },
       {
+        key: 'practice', label: 'Практика', icon: 'hw', to: '/cab/teacher/practice',
+        match: (p) => starts(p, '/cab/teacher/practice'),
+      },
+      {
         key: 'reports', label: 'Отчёты по группам', icon: 'stats', to: reportsRoute,
         match: (p) => ['/groupsresults', '/reporterresults', '/divisionresults', '/divisiondetails',
           '/divisioncoursesdetails', '/divisionusersdetails', '/divisiontestdetails', '/userdetails',
@@ -128,8 +132,10 @@ export function navItems(role, ctx = {}) {
       { key: 'review', label: 'На проверке', icon: 'review', to: '/cab/teacher/review' },
     ]
     // На телефоне в ряд вкладок помещается пять пунктов: убираем отчёты
-    // (таблицы во всю ширину) и обратную связь — она есть на рабочем столе.
-    return ctx.isMobile ? items.filter((i) => i.key !== 'reports' && i.key !== 'feedback') : items
+    // (таблицы во всю ширину), обратную связь и очередь проверки — они есть
+    // на рабочем столе.
+    const hiddenOnMobile = ['reports', 'feedback', 'review']
+    return ctx.isMobile ? items.filter((i) => !hiddenOnMobile.includes(i.key)) : items
   }
 
   return [
@@ -155,6 +161,8 @@ export const SIM_NOTES = {
     'Здесь должна быть логика: задание — это assessment-item с жизненным циклом «сгенерировано LLM / импортировано → на проверке у преподавателя → одобрено/отклонено/отредактировано → активно в банке», с аудитом.',
   'review-decision':
     'Здесь должна быть логика: решение преподавателя должно менять статус задания в контент-банке и записываться в аудит, а не просто скрывать кнопки на экране.',
+  'practice-track':
+    'Здесь должна быть логика модуля practice: отметки супервизора уходят в домен practice на бэкенде (practice_rubrics и practice_sessions), балл и номер попытки считает сервер, а зачёт по манипуляции попадает в трек ординатора наравне с результатами тестов. Сейчас отметки живут в браузере преподавателя.',
   'track-score':
     'Здесь балл по теме — лучший результат по тесту из реальных сессий. В целевой модели балл непрерывный (0–100), не фиксируется после события, а затухает во времени к остаточному минимуму; пересечение порога запускает напоминание студенту или эскалацию преподавателю.',
   'signal-escalation':

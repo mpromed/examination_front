@@ -368,6 +368,180 @@
     </div>
   </div>
 
+  <!-- ======== ПРАКТИЧЕСКИЙ ТРЕК ======== -->
+  <div v-if="page === 'practice'" class="page">
+    <div class="page-inner">
+      <!-- ---- отработка по конкретной рубрике ---- -->
+      <template v-if="rubric">
+        <button class="back-link" @click="$router.push('/cab/teacher/practice')">
+          ← Все манипуляции
+        </button>
+        <div class="page-head">
+          <h1>{{ rubric.name }} <SimFlag tip="practice-track" /></h1>
+          <p>
+            {{ rubric.description }}<br>
+            Норматив {{ fmtTime(rubric.timeLimit) }} · попыток на ординатора: {{ rubric.maxAttempts }} ·
+            обязательных пунктов: {{ requiredCount }} из {{ rubric.checklist.length }}
+          </p>
+        </div>
+
+        <div class="card card-pad" style="margin-bottom: 18px">
+          <div class="doc-checklist-head" style="padding: 0 0 10px">
+            <h3>Кто отрабатывает</h3>
+            <span class="wg-badge">осталось {{ plural(attemptsLeftFor, ['попытка', 'попытки', 'попыток']) }}</span>
+          </div>
+          <div class="practice-students">
+            <button
+              v-for="st in PRACTICE_STUDENTS"
+              :key="st.id"
+              class="practice-student"
+              :class="{ active: st.id === studentId }"
+              @click="selectStudent(st.id)"
+            >
+              <span class="ps-name">{{ st.name }}</span>
+              <span class="ts">{{ st.group }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- чек-лист протокола -->
+        <div class="card">
+          <div class="doc-checklist-head" style="padding: 18px 20px 0">
+            <h3>Протокол</h3>
+            <span class="wg-badge">{{ doneMarks.length }} из {{ rubric.checklist.length }}</span>
+          </div>
+          <div class="wg-sub" style="padding: 6px 20px 4px">
+            Обязательные пункты дают зачёт, остальные — только балл.
+            Балл и номер попытки считает система, вручную их не выставить.
+          </div>
+          <button
+            v-for="(item, i) in rubric.checklist"
+            :key="i"
+            class="thesis-row"
+            :class="{ done: doneMarks.includes(i) }"
+            :disabled="attemptsLeftFor === 0"
+            @click="toggleMark(i)"
+          >
+            <span class="thesis-box">{{ doneMarks.includes(i) ? '✓' : '' }}</span>
+            <span class="thesis-text">
+              {{ item.text }}
+              <span v-if="item.required" class="req-tag">обязательный</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="card card-pad" style="margin-top: 18px">
+          <div class="practice-form">
+            <label class="pf-field">
+              <span class="pf-label">Время выполнения</span>
+              <input v-model.number="durationMin" class="pf-input num" type="number" min="1" max="120">
+              <span class="ts">минут, норматив {{ fmtTime(rubric.timeLimit) }}</span>
+            </label>
+            <label class="pf-field pf-grow">
+              <span class="pf-label">Комментарий супервизора</span>
+              <input v-model="comment" class="pf-input" type="text" placeholder="Необязательно">
+            </label>
+          </div>
+
+          <div class="practice-result" :class="preview.isPassed ? 'ok' : 'crit'">
+            <div>
+              <b class="num">{{ preview.score }}</b> баллов ·
+              {{ preview.isPassed ? 'протокол соблюдён' : 'зачёт не проходит' }}
+              <span v-if="preview.overtime"> · норматив превышен, балл снижен на 20%</span>
+            </div>
+            <div v-if="preview.missedRequired.length" class="ts">
+              Не отмечено обязательное: {{ preview.missedRequired.map((m) => m.text).join('; ') }}
+            </div>
+          </div>
+
+          <div class="slides-actions" style="padding: 0">
+            <button
+              class="btn primary"
+              :disabled="attemptsLeftFor === 0 || !doneMarks.length"
+              @click="saveSession"
+            >Записать отработку</button>
+            <button class="btn" :disabled="!doneMarks.length" @click="doneMarks = []">Сбросить отметки</button>
+          </div>
+          <div v-if="attemptsLeftFor === 0" class="wg-sub" style="margin-top: 10px">
+            Попытки по этой манипуляции исчерпаны — пересдача назначается куратором.
+          </div>
+        </div>
+
+        <!-- журнал отработок -->
+        <div class="card" style="margin-top: 18px">
+          <div class="doc-checklist-head" style="padding: 18px 20px 10px">
+            <h3>Отработки по манипуляции</h3>
+          </div>
+          <div v-if="rubricSessions.length">
+            <div v-for="s in rubricSessions" :key="s.id" class="doc-row">
+              <div class="doc-row-name">
+                {{ studentName(s.userId) }}
+                <div class="ts">
+                  попытка {{ s.attempt }} · {{ s.performedAt }} · {{ fmtTime(s.duration) }}
+                  <template v-if="s.comment"> · {{ s.comment }}</template>
+                </div>
+              </div>
+              <span class="num" style="margin-right: 12px">{{ s.score }}</span>
+              <span class="state-pill" :class="s.isPassed ? 'ok' : 'crit'">
+                {{ s.isPassed ? 'зачтено' : 'не зачтено' }}
+              </span>
+            </div>
+          </div>
+          <div v-else class="wg-empty" style="padding: 0 20px 18px">Отработок ещё не было</div>
+        </div>
+      </template>
+
+      <!-- ---- список манипуляций ---- -->
+      <template v-else>
+        <div class="page-head">
+          <h1>Практика <SimFlag tip="practice-track" /></h1>
+          <p>
+            Манипуляции, которые ординатор обязан выполнить под наблюдением: чек-лист
+            протокола, норматив времени и попытки. Тест проверяет знание, практический
+            трек — руки.
+          </p>
+        </div>
+
+        <div class="widget-grid" style="margin-bottom: 18px">
+          <WidgetCard title="Закрыто манипуляций" icon="review">
+            <div class="wg-count">{{ passedTotal }}</div>
+            <div class="wg-sub">зачётов из {{ RUBRICS.length * PRACTICE_STUDENTS.length }} возможных по группе</div>
+            <div class="wg-row">
+              <span class="wgn">Отработок проведено</span><span class="wgd">{{ allSessions.length }}</span>
+            </div>
+          </WidgetCard>
+
+          <WidgetCard title="Требуют пересдачи" icon="alert" :alert="failing.length > 0">
+            <template v-if="failing.length">
+              <div v-for="(f, i) in failing.slice(0, 3)" :key="i" class="wg-row">
+                <span class="wgn">{{ studentName(f.userId) }}</span>
+                <span class="wgd">{{ f.rubricName.split(':')[0] }}</span>
+              </div>
+            </template>
+            <div v-else class="wg-empty">Незакрытых протоколов нет</div>
+          </WidgetCard>
+        </div>
+
+        <div class="card">
+          <div v-for="r in RUBRICS" :key="r.id" class="lesson-row">
+            <div class="lesson-main">
+              <div class="lesson-topic">{{ r.name }}</div>
+              <div class="ts">
+                {{ r.topic }} · норматив {{ fmtTime(r.timeLimit) }} ·
+                {{ r.checklist.filter((c) => c.required).length }} обязательных пунктов
+              </div>
+            </div>
+            <span class="wgd" style="margin-right: 14px">
+              {{ summary(r.id).passed }} / {{ PRACTICE_STUDENTS.length }}
+            </span>
+            <span class="state-pill" :class="rubricState(r.id).cls">{{ rubricState(r.id).label }}</span>
+            <button class="hw-link" @click="openRubric(r.id)">Отработка →</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
   <!-- ======== НА ПРОВЕРКЕ ======== -->
   <div v-if="page === 'review'" class="page">
     <div class="page-inner">
@@ -417,6 +591,11 @@ import {
   findLesson, getThesisMarks, lessonFocus, lessonId, lessonPackage, packageState, plural,
   toggleThesisMark,
 } from '@/utils/lessonMaterials'
+import practiceService from '@/Services/practice'
+import {
+  PRACTICE_STUDENTS, RUBRICS, evaluate, findRubric, findStudent, fmtTime,
+  progress as practiceProgress, rubricSummary, sessions as practiceSessions,
+} from '@/utils/practiceTrack'
 
 const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
@@ -574,5 +753,75 @@ const reviewAction = (item, approved) => {
   item.done = true
   item.approved = approved
   toast(approved ? 'Задание добавлено в банк контроля' : 'Задание отправлено на доработку')
+}
+
+/* ---------- Практический трек: манипуляции под наблюдением ---------- */
+
+// /cab/teacher/practice/<id рубрики>
+const rubric = computed(() => (page.value === 'practice' && route.params.sub ? findRubric(route.params.sub) : null))
+const studentId = ref(PRACTICE_STUDENTS[0].id)
+const doneMarks = ref([])
+const durationMin = ref(20)
+const comment = ref('')
+// журнал перечитывается после каждой записи: отметки лежат в хранилище,
+// а не в состоянии компонента
+const allSessions = ref(practiceSessions())
+const reloadSessions = () => { allSessions.value = practiceSessions() }
+
+const rubricSessions = computed(() => (rubric.value
+  ? allSessions.value.filter((s) => String(s.rubricId) === String(rubric.value.id))
+  : []))
+const requiredCount = computed(() => (rubric.value ? rubric.value.checklist.filter((c) => c.required).length : 0))
+const attemptsLeftFor = computed(() => {
+  if (!rubric.value) return 0
+  const used = allSessions.value.filter(
+    (s) => String(s.rubricId) === String(rubric.value.id) && String(s.userId) === String(studentId.value),
+  ).length
+  return Math.max(0, rubric.value.maxAttempts - used)
+})
+const preview = computed(() => (rubric.value
+  ? evaluate(rubric.value, doneMarks.value, durationMin.value * 60)
+  : { score: 0, isPassed: false, overtime: false, missedRequired: [] }))
+
+const studentName = (id) => (findStudent(id) || {}).name || `#${id}`
+const summary = (id) => rubricSummary(id, allSessions.value)
+const rubricState = (id) => {
+  const s = summary(id)
+  if (s.passed === PRACTICE_STUDENTS.length) return { cls: 'ok', label: 'закрыта группой' }
+  if (s.attempted === 0) return { cls: 'pending', label: 'не начата' }
+  return { cls: 'warn', label: 'в работе' }
+}
+const trackProgress = computed(() => practiceProgress(allSessions.value))
+const passedTotal = computed(() => trackProgress.value.filter((p) => p.isPassed).length)
+const failing = computed(() => trackProgress.value.filter((p) => !p.isPassed))
+
+const openRubric = (id) => router.push(`/cab/teacher/practice/${id}`)
+const selectStudent = (id) => {
+  studentId.value = id
+  doneMarks.value = []
+}
+const toggleMark = (i) => {
+  doneMarks.value = doneMarks.value.includes(i)
+    ? doneMarks.value.filter((x) => x !== i)
+    : [...doneMarks.value, i]
+}
+const saveSession = async () => {
+  const res = await practiceService.recordSession({
+    rubricId: rubric.value.id,
+    userId: studentId.value,
+    done: [...doneMarks.value].sort((a, b) => a - b),
+    duration: durationMin.value * 60,
+    comment: comment.value,
+    performedAt: DEMO_TODAY.split('.').reverse().join('-'),
+  })
+  if (!res || !res.data || !res.data.data) {
+    toast('Попытки по этой манипуляции исчерпаны')
+    return
+  }
+  const verdict = preview.value.isPassed ? 'зачтено' : 'не зачтено'
+  toast(`Отработка записана: ${preview.value.score} баллов, ${verdict}`)
+  doneMarks.value = []
+  comment.value = ''
+  reloadSessions()
 }
 </script>

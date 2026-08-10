@@ -745,6 +745,39 @@
 .cab .thesis-text{flex:1; min-width:0; font-size:14px; line-height:1.5; color:var(--ink);}
 .cab .thesis-row.done .thesis-text{color:var(--ink-faint); text-decoration:line-through;}
 
+/* ---------- Практический трек ---------- */
+.cab .req-tag{
+  margin-left:8px; padding:1px 7px; border-radius:6px; font-size:11px; font-weight:600;
+  background:var(--surface-2); color:var(--ink-faint); white-space:nowrap;
+}
+.cab .thesis-row.done .req-tag{text-decoration:none;}
+.cab .thesis-row:disabled{opacity:.55;}
+.cab .practice-students{display:flex; flex-wrap:wrap; gap:8px;}
+.cab .practice-student{
+  display:flex; flex-direction:column; gap:2px; align-items:flex-start; text-align:left;
+  padding:9px 14px; border:1px solid var(--line); border-radius:10px;
+  background:var(--surface); cursor:pointer;
+}
+.cab .practice-student:hover{border-color:var(--line-strong);}
+.cab .practice-student.active{border-color:var(--accent); background:var(--surface-2);}
+.cab .practice-student .ps-name{font-size:14px; font-weight:600; color:var(--ink);}
+.cab .practice-form{display:flex; flex-wrap:wrap; gap:16px; margin-bottom:16px;}
+.cab .pf-field{display:flex; flex-direction:column; gap:4px; min-width:180px;}
+.cab .pf-grow{flex:1 1 260px;}
+.cab .pf-label{font-size:12px; font-weight:600; color:var(--ink-faint);}
+.cab .pf-input{
+  padding:9px 12px; border:1px solid var(--line); border-radius:10px;
+  background:var(--surface); font-size:14px; color:var(--ink);
+}
+.cab .pf-input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+.cab .practice-result{
+  display:flex; flex-direction:column; gap:4px; margin-bottom:16px;
+  padding:12px 14px; border-radius:10px; border-left:3px solid var(--ok);
+  background:var(--surface-2); font-size:14px; color:var(--ink);
+}
+.cab .practice-result.crit{border-left-color:var(--crit);}
+.cab .practice-result .num{font-size:18px;}
+
 @media(max-width:760px){
   .cab .lesson-row{flex-wrap:wrap; gap:9px 12px; padding:14px 16px;}
   .cab .lesson-main{flex:1 1 100%; order:3;}
@@ -756,6 +789,8 @@
   .cab .slides-actions .btn{flex:1 1 40%;}
   .cab .slide-dots{flex:1 1 100%; margin-left:0; justify-content:center;}
   .cab .thesis-row{padding:13px 16px;}
+  .cab .practice-student{flex:1 1 45%;}
+  .cab .pf-field{min-width:0; flex:1 1 100%;}
 }
 
 /* ============================================================
