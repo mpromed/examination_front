@@ -27,18 +27,43 @@ import { getAdaptiveConfig } from '@/utils/courseAdaptive'
 const globalStore = useGlobalStore()
 
 const isAdaptive = computed(() => !!getAdaptiveConfig(globalStore.currentCourse?.course))
+
+/**
+ * Группа для ссылки на тест — только та, через которую выдан этот курс.
+ * Бэкенд проверяет именно её (ExistsCoursGroupConn), и по ней же пишется
+ * статистика: group_id и division_id попадают в сессию.
+ */
+const resolveGroupFromCourse = () => {
+    const linked = (globalStore.allCourses || []).find(
+        (item) => item.id === globalStore.currentCourseId
+    )
+    if (!linked) return false
+    globalStore.group_id = linked.group_id
+    if (linked.division_id !== undefined) {
+        globalStore.divisionId = linked.division_id
+        globalStore.currentDivisionId = linked.division_id
+    }
+    return true
+}
+
+/**
+ * Резерв на случай прямого захода по ссылке, когда список курсов ещё не
+ * загружен. Первая группа пользователя — не обязательно группа курса,
+ * поэтому берём её, только если связку найти не удалось.
+ */
 const getGroup = async () => {
     try {
         const response = await statistics.getGroup();
         globalStore.group_id = response.data.data.groups[0].id
-        
-        
     } catch(error){
-        
+
     }
 }
 onMounted(()=>{
-    getGroup()
+    // связка курса точнее уже выставленного значения: при переходе с курса
+    // на курс группа обязана меняться вместе с ним
+    if (resolveGroupFromCourse()) return
+    if (!globalStore.group_id) getGroup()
 })
 </script>
 
