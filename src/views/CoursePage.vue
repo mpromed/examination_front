@@ -23,6 +23,29 @@ const globalStore = useGlobalStore()
 
 const isAdaptive = computed(() => !!getAdaptiveConfig(globalStore.currentCourse?.course))
 
+/**
+ * Группа для ссылки на тест — только та, через которую выдан этот курс:
+ * её проверяет бэкенд (ExistsCoursGroupConn), и она же вместе с
+ * подразделением попадает в сессию, по которой считается статистика.
+ */
+const resolveGroupFromCourse = () => {
+  const linked = (globalStore.allCourses || []).find(
+    (item) => item.id === Number(props.id ?? globalStore.currentCourseId),
+  )
+  if (!linked) return false
+  globalStore.group_id = linked.group_id
+  if (linked.division_id !== undefined) {
+    globalStore.divisionId = linked.division_id
+    globalStore.currentDivisionId = linked.division_id
+  }
+  return true
+}
+
+/**
+ * Резерв: прямой заход по ссылке, когда список курсов ещё не загружен.
+ * Первая группа пользователя — не обязательно группа курса, поэтому
+ * берём её, только если связку найти не удалось.
+ */
 const getGroup = async () => {
   try {
     const response = await statistics.getGroup()
@@ -33,12 +56,13 @@ const getGroup = async () => {
 }
 
 onMounted(async () => {
-  getGroup()
   // Если currentCourse ещё не загружен (прямая навигация по URL / авто-переход),
   // пробуем загрузить курс сами. getCourse сам найдёт group_id из allCourses.
   if (!globalStore.currentCourse && props.id && globalStore.currentCourseId !== Number(props.id)) {
     await globalStore.getCourse(Number(props.id))
   }
+  if (resolveGroupFromCourse()) return
+  if (!globalStore.group_id) await getGroup()
 })
 </script>
 

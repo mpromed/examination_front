@@ -19,6 +19,21 @@ const globalStore = useGlobalStore()
 
 const isAdaptive = computed(() => !!getAdaptiveConfig(globalStore.currentCourse?.course))
 
+/** Та же логика, что на десктопной странице курса: группа берётся из связки,
+ *  через которую курс выдан, иначе ссылка на тест уйдёт с чужой группой. */
+const resolveGroupFromCourse = () => {
+  const linked = (globalStore.allCourses || []).find(
+    (item) => item.id === globalStore.currentCourseId,
+  )
+  if (!linked) return false
+  globalStore.group_id = linked.group_id
+  if (linked.division_id !== undefined) {
+    globalStore.divisionId = linked.division_id
+    globalStore.currentDivisionId = linked.division_id
+  }
+  return true
+}
+
 const getGroup = async () => {
   try {
     const response = await statistics.getGroup()
@@ -28,8 +43,9 @@ const getGroup = async () => {
   }
 }
 
-onMounted(() => {
-  getGroup()
+onMounted(async () => {
+  if (resolveGroupFromCourse()) return
+  if (!globalStore.group_id) await getGroup()
 })
 </script>
 
