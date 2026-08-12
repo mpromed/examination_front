@@ -593,6 +593,19 @@
 .cab .gen-result{align-items:center; gap:12px; background:var(--ok-soft); border-color:var(--ok-line);}
 .cab .gr-icon{width:20px; height:20px; flex:0 0 auto; color:var(--ok);}
 
+.cab .gen-preview-row{
+  display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+  padding:16px 18px; margin-top:10px; background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--sh-1);
+}
+.cab .gpr-main{display:flex; align-items:center; gap:8px;}
+.cab .gpr-title{font-family:var(--display); font-weight:600; font-size:15px; color:var(--ink);}
+.cab .gpr-status{font-size:11.5px; font-weight:600; border-radius:999px; padding:4px 11px;}
+.cab .gpr-status.st-pending{background:var(--pending-soft); color:var(--ink-soft);}
+.cab .gpr-status.st-active{background:var(--ok-soft); color:var(--ok-ink);}
+.cab .gpr-status.st-rejected{background:var(--warn-soft); color:var(--warn-ink);}
+.cab .gen-preview-row .btn{margin-top:4px; display:inline-flex; align-items:center; gap:7px;}
+
 .cab .doc-checklist-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px;}
 .cab .doc-checklist-head h3{
   margin:0; font-family:var(--display); font-weight:600; font-size:15px;

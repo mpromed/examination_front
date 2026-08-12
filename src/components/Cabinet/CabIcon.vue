@@ -31,5 +31,6 @@ const ICONS = {
   user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-4 4-6 7.5-6s6.1 2 7.5 6"/>',
   teach: '<rect x="3.5" y="5" width="17" height="12" rx="1.6"/><path d="M8 20h8M12 17v3"/>',
   slides: '<rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M7.5 8.5h9M7.5 12h5.5"/><path d="M12 16v3M9 21l3-2 3 2"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
 }
 </script>

@@ -215,6 +215,16 @@ export const enqueueForReview = (fileSummary) => {
 
 export const reviewQueue = () => read(QUEUE_KEY)
 
+/**
+ * Очередь вместе с исходным пакетом — куратору нужно открыть предпросмотр
+ * по каждой карточке независимо от решения преподавателя (pending/active/
+ * rejected), чтобы увидеть материал раньше или параллельно с проверкой.
+ */
+export const reviewQueueWithPackages = () =>
+  reviewQueue()
+    .map((item) => ({ item, pkg: packageById(item.packageId) }))
+    .filter((row) => row.pkg)
+
 export const decideReview = (itemId, approved) => {
   const queue = read(QUEUE_KEY)
   const item = queue.find((q) => q.id === itemId)

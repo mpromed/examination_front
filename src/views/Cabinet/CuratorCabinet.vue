@@ -156,6 +156,30 @@
           <div class="wg-sub">Отправлены преподавателю на проверку — раздел «На проверке» в кабинете преподавателя.</div>
         </div>
       </div>
+
+      <div v-if="genQueue.length" class="gen-preview-block">
+        <div class="page-head" style="margin: 28px 0 12px">
+          <h3 style="margin: 0">Сгенерированный контент <SimFlag tip="content-classify" /></h3>
+          <p style="margin: 4px 0 0">
+            Откройте материал тем же плеером, что увидит студент — независимо от решения преподавателя.
+          </p>
+        </div>
+        <div v-for="row in genQueue" :key="row.item.id" class="gen-preview-row">
+          <div class="gpr-main">
+            <span class="cs-pill k-content">{{ row.pkg.program }}</span>
+            <span class="gpr-status" :class="'st-' + row.item.status">{{ STATUS_LABEL[row.item.status] }}</span>
+          </div>
+          <div class="gpr-title">{{ row.pkg.topic }}</div>
+          <div class="wg-sub">
+            {{ row.pkg.test.questions.length }} вопросов + клинический сценарий из {{ row.pkg.case.steps.length }} шагов,
+            источник: {{ row.pkg.source.title }}
+          </div>
+          <button class="btn" @click="previewPackage(row.pkg)">
+            <CabIcon name="eye" style="width: 15px; height: 15px" strokeWidth="1.8" />
+            Просмотреть как студент
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -288,7 +312,7 @@ import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
-import { PIPELINE_STAGES, enqueueForReview } from '@/utils/generatedContent'
+import { PIPELINE_STAGES, enqueueForReview, openGeneratedTest, reviewQueueWithPackages } from '@/utils/generatedContent'
 
 const loginInfo = useLoginInfo()
 const route = useRoute()
@@ -501,6 +525,16 @@ const contentGenStage = ref(-1)
 const contentGenResult = ref(null)
 
 /**
+ * Сгенерированные материалы — куратор должен увидеть их так же, как их
+ * увидит студент, не дожидаясь решения преподавателя: тот же плеер
+ * (openGeneratedTest → DemoTestPlayer), только запущенный с этой страницы.
+ */
+const genQueue = ref([])
+const refreshGenQueue = () => { genQueue.value = reviewQueueWithPackages() }
+const STATUS_LABEL = { pending: 'На проверке', active: 'Одобрено', rejected: 'Отклонено' }
+const previewPackage = (pkg) => openGeneratedTest(pkg)
+
+/**
  * Прогоняем реальные стадии конвейера (те же имена, что в run_generation.py)
  * на экране, чтобы куратор увидел путь документа до готового задания, а не
  * просто дождался тоста. Результат — не выдумка: два материала, которые
@@ -525,6 +559,7 @@ const sendToGeneration = async () => {
   contentGenerating.value = false
   contentGenStage.value = -1
   contentGenResult.value = { filesCount: chosen.length, added }
+  refreshGenQueue()
   if (added.length) {
     toast(`Сгенерировано материалов: ${added.length} — отправлены на проверку преподавателю`)
   } else {
@@ -693,10 +728,13 @@ const reviewSignal = (s) => {
 /* ---------- Виджет расписания ---------- */
 const upcoming = computed(() => upcomingRows(DEMO_SCHEDULE, 3))
 
+watch(page, (p) => { if (p === 'content') refreshGenQueue() })
+
 onMounted(() => {
   loadFiles()
   loadDocs()
   loadSignals()
+  refreshGenQueue()
   // Сгенерированные программа и расписание переживают переходы между разделами.
   try {
     if (localStorage.getItem(PROGRAM_KEY) === '1') {
