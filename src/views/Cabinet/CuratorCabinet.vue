@@ -81,15 +81,49 @@
         />
       </div>
       <p v-if="uploadNote" class="upload-note">{{ uploadNote }}</p>
-      <div class="file-list">
-        <div v-for="(f, i) in files" :key="f.path + i" class="file-row">
-          <CabIcon name="file" class="fi" strokeWidth="1.5" />
-          <span class="fn">
-            {{ f.name }}
-            <span v-if="f.folder" class="fp">{{ f.folder }}</span>
+
+      <div v-if="files.length" class="content-groups">
+        <div v-for="group in groupedFiles" :key="group.key" class="content-group">
+          <div class="cg-head">
+            <CabIcon v-if="group.folder" name="folder" class="cg-icon" strokeWidth="1.6" />
+            <span class="cg-title">{{ group.folder || 'Без папки' }}</span>
+            <span class="cg-count">{{ group.items.length }}</span>
+            <label class="cg-select-all">
+              <input type="checkbox" :checked="group.allSelected" @change="toggleGroup(group, $event.target.checked)" />
+              все
+            </label>
+            <select class="cg-kind-bulk" @change="setGroupKind(group, $event.target.value); $event.target.value = ''">
+              <option value="">отметить всё как…</option>
+              <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
+            </select>
+          </div>
+          <div v-for="{ f, i, sub } in group.items" :key="f.path + i" class="file-row">
+            <input type="checkbox" class="frc" v-model="f.selected" />
+            <CabIcon name="file" class="fi" strokeWidth="1.5" />
+            <span class="fn">
+              {{ f.name }}
+              <span v-if="sub" class="fp">{{ sub }}</span>
+            </span>
+            <select class="fk" :class="'k-' + kindClass(f.kind)" v-model="f.kind">
+              <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
+            </select>
+            <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
+            <button class="fx" title="Убрать из списка" @click="removeFile(i)">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="files.length" class="content-summary">
+        <div class="cs-counts">
+          <span v-for="k in KIND_OPTIONS" :key="k" class="cs-pill" :class="'k-' + kindClass(k)">
+            {{ k }}: {{ selectedCounts[k] || 0 }}
           </span>
-          <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
-          <button class="fx" title="Убрать из списка" @click="removeFile(i)">✕</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <button class="btn primary" :disabled="!selectedTotal" @click="sendToGeneration">
+            Отправить в генерацию ({{ selectedTotal }})
+          </button>
+          <SimFlag tip="content-classify" />
         </div>
       </div>
     </div>
@@ -216,7 +250,7 @@
 
 <script setup>
 import { useRoute } from 'vue-router'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
@@ -244,7 +278,10 @@ const uploadNote = ref('')
 const loadFiles = () => {
   try {
     const arr = JSON.parse(localStorage.getItem(FILES_KEY) || '[]')
-    files.value = Array.isArray(arr) ? arr : []
+    // старые записи в хранилище — до типов и выбора — получают значения по умолчанию
+    files.value = Array.isArray(arr)
+      ? arr.map((f) => ({ selected: true, kind: guessKind(f.path || f.name), ...f }))
+      : []
   } catch { files.value = [] }
 }
 const saveFiles = () => {
@@ -258,6 +295,25 @@ const folderOf = (relPath, name) => {
   return dir.replace(/\/$/, '')
 }
 
+/**
+ * Тип содержания определяет, какой стадии конвейера достанется файл:
+ * «Программа»/«Расписание» разбираются структурно (план, темы, часы),
+ * «Клинрек»/«Контент» режутся на чанки и индексируются. Угадывается
+ * по названию папки и файла, куратор может поправить вручную.
+ */
+const KIND_OPTIONS = ['Программа', 'Клинрек', 'Контент', 'Расписание']
+const KIND_RULES = [
+  [/расписан|график\s|график\.|calendar|schedule/i, 'Расписание'],
+  [/клинич.*рекоменд|клинрек|протокол.*(лечен|диагност)|guideline/i, 'Клинрек'],
+  [/фгос|проф\S*\s*стандарт|учебн\S*\s*план|рабоч\S*\s*программ|силлабус|программа/i, 'Программа'],
+]
+const guessKind = (path) => {
+  for (const [re, kind] of KIND_RULES) if (re.test(path)) return kind
+  return 'Контент'
+}
+const kindClass = (kind) =>
+  ({ Программа: 'prog', Клинрек: 'rec', Контент: 'content', Расписание: 'sched' }[kind] || 'content')
+
 const addFiles = (list, { silent } = {}) => {
   let added = 0
   for (const f of list) {
@@ -265,6 +321,7 @@ const addFiles = (list, { silent } = {}) => {
     files.value.push({
       name: f.name, size: f.size || 0, date: new Date().toISOString(),
       path: rel, folder: folderOf(rel, f.name),
+      kind: guessKind(rel), selected: true,
     })
     added++
     if (!silent) toast(`«${f.name}» добавлен в контент-банк`)
@@ -334,6 +391,60 @@ const formatSize = (bytes) => {
   if (bytes > 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' МБ'
   if (bytes > 1024) return Math.round(bytes / 1024) + ' КБ'
   return bytes + ' Б'
+}
+
+// правки типа/выбора идут напрямую в объекты files.value (v-model) —
+// сохраняем список при любом таком изменении, а не только при добавлении
+watch(files, saveFiles, { deep: true })
+
+/**
+ * Список группируется по верхней папке, в которой файл был загружен —
+ * так порядок совпадает с тем, что куратор видит у себя в файловой системе,
+ * а не с порядком, в котором файлы дочитались с диска.
+ */
+const groupedFiles = computed(() => {
+  const order = []
+  const map = new Map()
+  files.value.forEach((f, i) => {
+    const parts = f.path ? f.path.split('/') : [f.name]
+    const folder = parts.length > 1 ? parts[0] : null
+    const sub = parts.length > 2 ? parts.slice(1, -1).join('/') : ''
+    const key = folder || ' loose'
+    if (!map.has(key)) { map.set(key, { key, folder, items: [] }); order.push(key) }
+    map.get(key).items.push({ f, i, sub })
+  })
+  return order.map((key) => {
+    const g = map.get(key)
+    return { ...g, allSelected: g.items.every(({ f }) => f.selected) }
+  })
+})
+
+const toggleGroup = (group, checked) => {
+  group.items.forEach(({ f }) => { f.selected = checked })
+}
+const setGroupKind = (group, kind) => {
+  if (!kind) return
+  group.items.forEach(({ f }) => { f.kind = kind })
+}
+
+const selectedCounts = computed(() => {
+  const counts = {}
+  for (const f of files.value) if (f.selected) counts[f.kind] = (counts[f.kind] || 0) + 1
+  return counts
+})
+const selectedTotal = computed(() => files.value.filter((f) => f.selected).length)
+
+/**
+ * Демо-действие: реально запускать конвейер пока некому — домен и API
+ * подключаются следующим этапом (см. SimFlag content-classify).
+ */
+const sendToGeneration = () => {
+  const chosen = files.value.filter((f) => f.selected)
+  const summary = KIND_OPTIONS
+    .map((k) => `${k.toLowerCase()}: ${chosen.filter((f) => f.kind === k).length}`)
+    .filter((s) => !s.endsWith(': 0'))
+    .join(', ')
+  toast(`В генерацию отправлено файлов: ${chosen.length}${summary ? ` (${summary})` : ''}`)
 }
 
 /* ---------- Чек-лист документов программы ---------- */

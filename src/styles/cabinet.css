@@ -509,6 +509,50 @@
 .cab .file-row .fs{font-size:11.5px; color:var(--ok-ink); white-space:nowrap; font-weight:500;}
 .cab .file-row .fx{border:none; background:none; color:var(--ink-faint); font-size:13px; padding:3px 6px; border-radius:6px;}
 .cab .file-row .fx:hover{color:var(--crit); background:var(--crit-soft);}
+.cab .file-row .frc{flex:0 0 auto; width:15px; height:15px; accent-color:var(--accent); cursor:pointer;}
+
+/* ---- группировка контент-банка по папкам + тип содержания ---- */
+.cab .content-groups{display:flex; flex-direction:column; gap:18px; margin-top:16px;}
+.cab .content-group{display:flex; flex-direction:column; gap:8px;}
+.cab .cg-head{display:flex; align-items:center; gap:8px; padding:0 2px;}
+.cab .cg-icon{width:15px; height:15px; flex:0 0 auto; color:var(--ink-faint);}
+.cab .cg-title{font-size:13px; font-weight:600; color:var(--ink-soft);}
+.cab .cg-count{
+  font-family:var(--mono); font-size:11px; color:var(--ink-faint); background:var(--surface-2);
+  border:1px solid var(--line); border-radius:999px; padding:1px 7px;
+}
+.cab .cg-select-all{
+  display:flex; align-items:center; gap:5px; margin-left:auto; font-size:12px;
+  color:var(--ink-faint); cursor:pointer; user-select:none;
+}
+.cab .cg-select-all input{accent-color:var(--accent); cursor:pointer;}
+.cab .cg-kind-bulk{
+  font-size:11.5px; color:var(--ink-faint); background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-sm); padding:3px 7px; cursor:pointer;
+}
+.cab .file-row .fp{margin-left:7px; font-size:11.5px; color:var(--ink-faint); font-weight:400;}
+
+.cab .fk{
+  flex:0 0 auto; font-size:11.5px; font-weight:600; border-radius:999px; padding:3px 10px;
+  border:1px solid transparent; cursor:pointer; appearance:none; -webkit-appearance:none;
+  background-repeat:no-repeat; background-position:right 7px center; background-size:9px;
+}
+.cab .fk.k-prog{background-color:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-ink);}
+.cab .fk.k-rec{background-color:var(--ok-soft); border-color:var(--ok-line); color:var(--ok-ink);}
+.cab .fk.k-content{background-color:var(--pending-soft); border-color:var(--line-strong); color:var(--ink-soft);}
+.cab .fk.k-sched{background-color:var(--warn-soft); border-color:var(--warn-line); color:var(--warn-ink);}
+
+.cab .content-summary{
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  margin-top:20px; padding:14px 18px; background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--sh-1);
+}
+.cab .cs-counts{display:flex; flex-wrap:wrap; gap:8px;}
+.cab .cs-pill{font-size:12px; font-weight:600; border-radius:999px; padding:4px 11px;}
+.cab .cs-pill.k-prog{background:var(--accent-soft); color:var(--accent-ink);}
+.cab .cs-pill.k-rec{background:var(--ok-soft); color:var(--ok-ink);}
+.cab .cs-pill.k-content{background:var(--pending-soft); color:var(--ink-soft);}
+.cab .cs-pill.k-sched{background:var(--warn-soft); color:var(--warn-ink);}
 
 .cab .doc-checklist-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px;}
 .cab .doc-checklist-head h3{
@@ -830,22 +874,22 @@
   background:var(--warn); color:#fff; font-family:var(--mono); font-weight:700;
   font-size:10px; line-height:1; cursor:help;
 }
-.cab .sim-flag::after{
-  content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 9px);
-  transform:translateX(-50%) translateY(4px); width:max-content; max-width:280px;
-  padding:11px 13px; border-radius:10px; z-index:40; text-align:left; white-space:normal;
-  background:var(--ink); color:#EEF2F4; font-family:var(--sans); font-weight:400;
-  font-size:12.5px; line-height:1.55; box-shadow:var(--sh-3);
-  opacity:0; pointer-events:none; transition:opacity .15s ease, transform .15s ease;
+/* Телепортированы в <body> (см. SimFlag.vue) — поэтому позиционируются в
+   fixed-координатах и z-index выше любого оверлея кабинета: карточка с
+   overflow:hidden их больше не обрезает. Цвета захардкожены (не var()):
+   токены темы объявлены на .cab, а тултип теперь вне этого поддерева —
+   переменная снаружи резолвится в ничто, а не в цвет. */
+.sim-tip{
+  position:fixed; transform:translate(-50%, -100%); width:max-content; max-width:280px;
+  padding:11px 13px; border-radius:10px; z-index:9999; text-align:left; white-space:normal;
+  background:#101828; color:#EEF2F4; font-family:'Inter', -apple-system, sans-serif; font-weight:400;
+  font-size:12.5px; line-height:1.55;
+  box-shadow:0 10px 28px rgba(16,24,40,.16), 0 2px 6px rgba(16,24,40,.08);
+  pointer-events:none;
 }
-.cab .sim-flag::before{
-  content:""; position:absolute; left:50%; bottom:calc(100% + 4px); transform:translateX(-50%);
-  border:5px solid transparent; border-top-color:var(--ink);
-  opacity:0; pointer-events:none; transition:opacity .15s ease; z-index:40;
-}
-.cab .sim-flag:hover::after, .cab .sim-flag:focus-visible::after,
-.cab .sim-flag:hover::before, .cab .sim-flag:focus-visible::before{
-  opacity:1; transform:translateX(-50%) translateY(0);
+.sim-tip-arrow{
+  position:fixed; transform:translate(-50%, -100%); border:5px solid transparent;
+  border-top-color:#101828; z-index:9999; pointer-events:none;
 }
 
 /* ============================================================
