@@ -494,8 +494,9 @@
   border:1.5px dashed var(--line-strong); border-radius:var(--r-lg);
   transition:border-color .16s ease, background .16s ease;
 }
-.cab .upload-zone:hover{border-color:var(--accent-line); background:var(--accent-soft);}
-.cab .upload-zone p{margin:0; font-size:13.5px; color:var(--ink-soft);}
+.cab .upload-zone:hover, .cab .upload-zone.is-drag{border-color:var(--accent-line); background:var(--accent-soft);}
+.cab .upload-zone p{margin:0; font-size:13.5px; color:var(--ink-soft); line-height:1.5;}
+.cab .upload-note{margin:10px 2px 0; font-size:12.5px; color:var(--accent);}
 .cab .file-list{display:flex; flex-direction:column; gap:8px; margin-top:16px;}
 .cab .file-row{
   display:flex; align-items:center; gap:11px; padding:11px 14px; font-size:13px;
@@ -504,6 +505,7 @@
 }
 .cab .file-row .fi{width:17px; height:17px; flex:0 0 auto; color:var(--accent);}
 .cab .file-row .fn{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cab .file-row .fp{margin-left:7px; font-size:11.5px; color:var(--ink-faint); font-weight:400;}
 .cab .file-row .fs{font-size:11.5px; color:var(--ok-ink); white-space:nowrap; font-weight:500;}
 .cab .file-row .fx{border:none; background:none; color:var(--ink-faint); font-size:13px; padding:3px 6px; border-radius:6px;}
 .cab .file-row .fx:hover{color:var(--crit); background:var(--crit-soft);}

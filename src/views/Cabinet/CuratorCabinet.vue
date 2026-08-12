@@ -57,21 +57,37 @@
       </div>
       <div
         class="upload-zone"
-        @dragover.prevent
+        :class="{ 'is-drag': isDragOver }"
+        @dragover.prevent="isDragOver = true"
+        @dragleave.prevent="isDragOver = false"
         @drop.prevent="onDrop"
       >
         <CabIcon name="upload" style="width: 26px; height: 26px; color: var(--ink-faint)" strokeWidth="1.4" />
-        <p>Перетащите документы или нажмите, чтобы загрузить</p>
-        <div style="display: flex; align-items: center; gap: 8px">
-          <button class="btn" @click="fileInput && fileInput.click()">Загрузить документ</button>
+        <p>Перетащите сюда несколько папок целиком — они разберутся рекурсивно —<br>или нажмите, чтобы выбрать</p>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center">
+          <button class="btn" @click="fileInput && fileInput.click()">Выбрать файлы</button>
+          <button class="btn" @click="dirInput && dirInput.click()">Выбрать папку</button>
           <SimFlag tip="content-upload" />
         </div>
         <input ref="fileInput" type="file" multiple style="display: none" @change="onPick" />
+        <input
+          ref="dirInput"
+          type="file"
+          webkitdirectory
+          directory
+          multiple
+          style="display: none"
+          @change="onPick"
+        />
       </div>
+      <p v-if="uploadNote" class="upload-note">{{ uploadNote }}</p>
       <div class="file-list">
-        <div v-for="(f, i) in files" :key="f.name + i" class="file-row">
+        <div v-for="(f, i) in files" :key="f.path + i" class="file-row">
           <CabIcon name="file" class="fi" strokeWidth="1.5" />
-          <span class="fn">{{ f.name }}</span>
+          <span class="fn">
+            {{ f.name }}
+            <span v-if="f.folder" class="fp">{{ f.folder }}</span>
+          </span>
           <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
           <button class="fx" title="Убрать из списка" @click="removeFile(i)">✕</button>
         </div>
@@ -221,6 +237,9 @@ const toast = inject('cabToast', () => {})
 const FILES_KEY = 'curatorContentBank:v1'
 const files = ref([])
 const fileInput = ref(null)
+const dirInput = ref(null)
+const isDragOver = ref(false)
+const uploadNote = ref('')
 
 const loadFiles = () => {
   try {
@@ -231,18 +250,82 @@ const loadFiles = () => {
 const saveFiles = () => {
   try { localStorage.setItem(FILES_KEY, JSON.stringify(files.value)) } catch { /* quota */ }
 }
-const addFiles = (list) => {
-  for (const f of list) {
-    files.value.push({ name: f.name, size: f.size || 0, date: new Date().toISOString() })
-    toast(`«${f.name}» добавлен в контент-банк`)
-  }
-  saveFiles()
+
+/** Путь без имени файла — «папка1/подпапка», для строки списка. */
+const folderOf = (relPath, name) => {
+  if (!relPath || relPath === name) return ''
+  const dir = relPath.slice(0, relPath.length - name.length)
+  return dir.replace(/\/$/, '')
 }
+
+const addFiles = (list, { silent } = {}) => {
+  let added = 0
+  for (const f of list) {
+    const rel = f.webkitRelativePath || f.name
+    files.value.push({
+      name: f.name, size: f.size || 0, date: new Date().toISOString(),
+      path: rel, folder: folderOf(rel, f.name),
+    })
+    added++
+    if (!silent) toast(`«${f.name}» добавлен в контент-банк`)
+  }
+  if (added) saveFiles()
+  return added
+}
+
 const onPick = (e) => {
   addFiles([...(e.target.files || [])])
   e.target.value = ''
 }
-const onDrop = (e) => addFiles([...(e.dataTransfer?.files || [])])
+
+/**
+ * Перетащенные папки читаем через DataTransferItem.webkitGetAsEntry —
+ * обычный e.dataTransfer.files отдаёт только файлы верхнего уровня и не
+ * умеет спускаться внутрь папки. Так можно бросить сразу несколько папок
+ * одним жестом, и каждая разберётся рекурсивно.
+ */
+const readEntry = (entry, files, prefix = '') => new Promise((resolve) => {
+  if (entry.isFile) {
+    entry.file((file) => {
+      Object.defineProperty(file, 'webkitRelativePath', {
+        value: prefix + entry.name, writable: false,
+      })
+      files.push(file)
+      resolve()
+    }, resolve)
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader()
+    const readBatch = () => {
+      reader.readEntries((entries) => {
+        if (!entries.length) return resolve()
+        Promise.all(entries.map((e) => readEntry(e, files, prefix + entry.name + '/')))
+          .then(readBatch)                         // readEntries отдаёт максимум 100 за раз
+      }, resolve)
+    }
+    readBatch()
+  } else {
+    resolve()
+  }
+})
+
+const onDrop = async (e) => {
+  isDragOver.value = false
+  const items = e.dataTransfer?.items
+  const collected = []
+  if (items && items.length && items[0].webkitGetAsEntry) {
+    const entries = [...items].map((it) => it.webkitGetAsEntry()).filter(Boolean)
+    const folderCount = entries.filter((en) => en.isDirectory).length
+    await Promise.all(entries.map((en) => readEntry(en, collected)))
+    uploadNote.value = folderCount
+      ? `Разобрано папок: ${folderCount}, файлов найдено: ${collected.length}`
+      : ''
+  } else {
+    collected.push(...(e.dataTransfer?.files || []))   // старые браузеры без Entry API
+  }
+  const added = addFiles(collected, { silent: collected.length > 5 })
+  if (collected.length > 5) toast(`Добавлено файлов: ${added}`)
+}
+
 const removeFile = (i) => {
   files.value.splice(i, 1)
   saveFiles()
