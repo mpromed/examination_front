@@ -433,6 +433,7 @@
   border:1px solid var(--line-strong); color:var(--ink-faint);
   font-family:var(--mono); font-variant-numeric:tabular-nums;
 }
+.cab .hw-type.crit{border-color:var(--crit-line); color:var(--crit-ink); background:var(--crit-soft);}
 .cab .hw-title{
   font-family:var(--display); font-weight:600; font-size:15px; letter-spacing:-.01em;
   color:var(--ink); line-height:1.35;
@@ -579,6 +580,18 @@
 .cab .cs-pill.k-rec{background:var(--ok-soft); color:var(--ok-ink);}
 .cab .cs-pill.k-content{background:var(--pending-soft); color:var(--ink-soft);}
 .cab .cs-pill.k-sched{background:var(--warn-soft); color:var(--warn-ink);}
+
+.cab .gen-pipeline{display:flex; flex-direction:column; gap:2px; width:100%;}
+.cab .gp-row{
+  display:flex; align-items:center; gap:10px; padding:7px 2px; font-size:13.5px;
+  color:var(--ink-faint); opacity:.55; transition:opacity .2s ease, color .2s ease;
+}
+.cab .gp-row.active{opacity:1; color:var(--ink);}
+.cab .gp-row.done{opacity:1; color:var(--ok-ink);}
+.cab .gp-mark{width:16px; height:16px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;}
+.cab .gp-mark svg{width:14px; height:14px; color:var(--ok);}
+.cab .gen-result{align-items:center; gap:12px; background:var(--ok-soft); border-color:var(--ok-line);}
+.cab .gr-icon{width:20px; height:20px; flex:0 0 auto; color:var(--ok);}
 
 .cab .doc-checklist-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px;}
 .cab .doc-checklist-head h3{

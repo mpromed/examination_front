@@ -90,6 +90,33 @@
           </div>
         </div>
       </div>
+
+      <template v-if="generatedTests.length">
+        <div class="page-head" style="margin-top: 26px">
+          <h2 style="font-size: 15px; margin: 0">Новое: сгенерировано куратором</h2>
+          <p>Материал собран из загруженных документов и одобрен преподавателем — задания те же, что и в курсах</p>
+        </div>
+        <div class="card">
+          <div v-for="pkg in generatedTests" :key="pkg.id" class="hw-item">
+            <div class="hw-top">
+              <span class="hw-tag">{{ pkg.program }}</span>
+              <span v-if="attemptFor(pkg)" class="hw-type" :class="attemptFor(pkg).passed ? '' : 'crit'">
+                лучший результат {{ attemptFor(pkg).score }}%
+              </span>
+            </div>
+            <div class="hw-title">{{ pkg.topic }}</div>
+            <div style="font-size: 12.5px; color: var(--ink-soft)">
+              {{ pkg.test.questions.length }} вопросов + клинический сценарий из {{ pkg.case.steps.length }} шагов
+            </div>
+            <div class="hw-bottom">
+              <div class="progress-bar"><i :style="{ width: (attemptFor(pkg)?.score || 0) + '%' }"></i></div>
+              <button class="hw-link" @click="playGenerated(pkg)">
+                {{ attemptFor(pkg) ? 'Пройти ещё раз →' : 'Пройти тест →' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
     </div>
   </div>
 
@@ -164,7 +191,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
@@ -181,6 +208,8 @@ import {
   getCourseResetCounter,
 } from '@/utils/courseAdaptive'
 import { isScheduleBuilt, studentRows, DEMO_STUDENT_GROUP } from '@/utils/cabinetSchedule'
+import { bestAttempt, openGeneratedTest, studentPool } from '@/utils/generatedContent'
+import { EventBus } from '@/Services/eventBus'
 
 const router = useRouter()
 const loginInfo = useLoginInfo()
@@ -197,6 +226,17 @@ const scheduleBuilt = ref(isScheduleBuilt())
 // Студент видит поток и свою подгруппу — у преподавателя набор занятий другой.
 const myGroupRows = computed(() => studentRows())
 const courses = ref([]) // {id,title,subtitle,group_id,division_id,adaptive,sequence,testsById,progressPercent}
+
+// Тесты, которые куратор сгенерировал из документов и одобрил преподаватель.
+// Живут вне обычных курсов — источник истины localStorage (utils/generatedContent.js).
+const generatedTests = ref(studentPool())
+const refreshGenerated = () => { generatedTests.value = studentPool() }
+const attemptFor = (pkg) => bestAttempt(pkg)
+const playGenerated = (pkg) => openGeneratedTest(pkg)
+// DemoTestPlayer шлёт этот сигнал при закрытии любого демо-теста —
+// после него мог обновиться и результат сгенерированного.
+EventBus.on('close-scenario', refreshGenerated)
+onUnmounted(() => EventBus.off('close-scenario', refreshGenerated))
 
 // Сколько курсов детализируем (по запросу на курс) — защитный предел.
 const MAX_COURSE_DETAILS = 10

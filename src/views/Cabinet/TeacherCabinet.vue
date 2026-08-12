@@ -596,6 +596,7 @@ import {
   PRACTICE_STUDENTS, RUBRICS, evaluate, findRubric, findStudent, fmtTime,
   progress as practiceProgress, rubricSummary, sessions as practiceSessions,
 } from '@/utils/practiceTrack'
+import { decideReview, packageById, reviewQueue } from '@/utils/generatedContent'
 
 const loginInfo = useLoginInfo()
 const globalStore = useGlobalStore()
@@ -746,13 +747,17 @@ const initials = (name) => {
 }
 
 // Очередь валидации заданий: наполняется куратором на этапе генерации курса
-// (assessment-item lifecycle). Пока генерация не реализована — очередь пуста.
-const reviewItems = ref([])
+// (assessment-item lifecycle, utils/generatedContent.js). Перечитываем при
+// каждом решении — источник истины localStorage, а не локальное состояние.
+const reviewItems = ref(reviewQueue())
 const toast = inject('cabToast', () => {})
 const reviewAction = (item, approved) => {
-  item.done = true
-  item.approved = approved
-  toast(approved ? 'Задание добавлено в банк контроля' : 'Задание отправлено на доработку')
+  decideReview(item.id, approved)
+  reviewItems.value = reviewQueue()
+  const pkg = packageById(item.packageId)
+  toast(approved
+    ? `«${pkg?.topic || 'Задание'}» одобрено и доступно студенту`
+    : `«${pkg?.topic || 'Задание'}» отправлено на доработку`)
 }
 
 /* ---------- Практический трек: манипуляции под наблюдением ---------- */

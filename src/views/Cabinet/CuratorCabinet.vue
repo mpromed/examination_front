@@ -124,16 +124,36 @@
       </div>
 
       <div v-if="files.length" class="content-summary">
-        <div class="cs-counts">
-          <span v-for="k in KIND_OPTIONS" :key="k" class="cs-pill" :class="'k-' + kindClass(k)">
-            {{ k }}: {{ selectedCounts[k] || 0 }}
-          </span>
+        <template v-if="!contentGenerating">
+          <div class="cs-counts">
+            <span v-for="k in KIND_OPTIONS" :key="k" class="cs-pill" :class="'k-' + kindClass(k)">
+              {{ k }}: {{ selectedCounts[k] || 0 }}
+            </span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button class="btn primary" :disabled="!selectedTotal" @click="sendToGeneration">
+              Отправить в генерацию ({{ selectedTotal }})
+            </button>
+            <SimFlag tip="content-classify" />
+          </div>
+        </template>
+        <div v-else class="gen-pipeline">
+          <div v-for="(stage, i) in PIPELINE_STAGES" :key="stage.key" class="gp-row"
+               :class="{ done: i < contentGenStage, active: i === contentGenStage }">
+            <span class="gp-mark">
+              <CabIcon v-if="i < contentGenStage" name="review" strokeWidth="2" />
+              <span v-else-if="i === contentGenStage" class="spinner"></span>
+            </span>
+            <span class="gp-label">{{ stage.label }}</span>
+          </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px">
-          <button class="btn primary" :disabled="!selectedTotal" @click="sendToGeneration">
-            Отправить в генерацию ({{ selectedTotal }})
-          </button>
-          <SimFlag tip="content-classify" />
+      </div>
+
+      <div v-if="contentGenResult && contentGenResult.added.length" class="content-summary gen-result">
+        <CabIcon name="review" class="gr-icon" strokeWidth="2" />
+        <div>
+          <b>Сгенерировано материалов: {{ contentGenResult.added.length }}</b>
+          <div class="wg-sub">Отправлены преподавателю на проверку — раздел «На проверке» в кабинете преподавателя.</div>
         </div>
       </div>
     </div>
@@ -268,6 +288,7 @@ import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
+import { PIPELINE_STAGES, enqueueForReview } from '@/utils/generatedContent'
 
 const loginInfo = useLoginInfo()
 const route = useRoute()
@@ -475,13 +496,40 @@ const selectedTotal = computed(() => files.value.filter((f) => f.selected).lengt
  * Демо-действие: реально запускать конвейер пока некому — домен и API
  * подключаются следующим этапом (см. SimFlag content-classify).
  */
-const sendToGeneration = () => {
+const contentGenerating = ref(false)
+const contentGenStage = ref(-1)
+const contentGenResult = ref(null)
+
+/**
+ * Прогоняем реальные стадии конвейера (те же имена, что в run_generation.py)
+ * на экране, чтобы куратор увидел путь документа до готового задания, а не
+ * просто дождался тоста. Результат — не выдумка: два материала, которые
+ * реально появятся в очереди, собраны по фрагментам конвейер/uzd/sources_local
+ * с указанием источника на каждый тезис и вопрос (см. utils/generatedContent.js).
+ */
+const sendToGeneration = async () => {
+  if (contentGenerating.value) return
   const chosen = files.value.filter((f) => f.selected)
+  if (!chosen.length) return
+  contentGenerating.value = true
+  contentGenResult.value = null
+  for (let i = 0; i < PIPELINE_STAGES.length; i++) {
+    contentGenStage.value = i
+    await new Promise((r) => setTimeout(r, 420 + Math.random() * 260))
+  }
   const summary = KIND_OPTIONS
     .map((k) => `${k.toLowerCase()}: ${chosen.filter((f) => f.kind === k).length}`)
     .filter((s) => !s.endsWith(': 0'))
     .join(', ')
-  toast(`В генерацию отправлено файлов: ${chosen.length}${summary ? ` (${summary})` : ''}`)
+  const added = enqueueForReview(`${chosen.length} файлов (${summary || 'без деления по типам'})`)
+  contentGenerating.value = false
+  contentGenStage.value = -1
+  contentGenResult.value = { filesCount: chosen.length, added }
+  if (added.length) {
+    toast(`Сгенерировано материалов: ${added.length} — отправлены на проверку преподавателю`)
+  } else {
+    toast('Все доступные в демо темы уже сгенерированы и стоят в очереди на проверку')
+  }
 }
 
 /* ---------- Чек-лист документов программы ---------- */
@@ -548,13 +596,13 @@ const generateProgram = () => {
   genTimers.forEach(clearTimeout)
   genTimers = []
   blocks.value = []
-  generating.value = true
+  contentGenerating.value = true
   // Каждый шаг ~380 мс: показ не должен ждать, но должен быть виден.
   PROGRAM_GEN_STEPS.forEach((text, i) => {
     genTimers.push(setTimeout(() => { genText.value = text }, i * 380))
   })
   genTimers.push(setTimeout(() => {
-    generating.value = false
+    contentGenerating.value = false
     genText.value = PROGRAM_RESULT
     blocks.value = DEMO_BLOCKS
     programStatus.value = PROGRAM_RESULT
