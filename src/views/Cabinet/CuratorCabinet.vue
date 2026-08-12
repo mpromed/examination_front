@@ -82,33 +82,43 @@
       </div>
       <p v-if="uploadNote" class="upload-note">{{ uploadNote }}</p>
 
+      <div v-if="groupedFiles.length > 1" class="content-groups-bar">
+        <span class="cgb-total">{{ files.length }} файлов, папок {{ groupedFiles.length }}</span>
+        <button class="cgb-toggle-all" @click="toggleAllGroups">
+          {{ allOpen ? 'Свернуть все' : 'Развернуть все' }}
+        </button>
+      </div>
+
       <div v-if="files.length" class="content-groups">
-        <div v-for="group in groupedFiles" :key="group.key" class="content-group">
-          <div class="cg-head">
+        <div v-for="group in groupedFiles" :key="group.key" class="content-group" :class="{ open: group.open }">
+          <div class="cg-head" @click="toggleGroupOpen(group.key)">
+            <CabIcon name="chevron" class="cg-chevron" strokeWidth="2" />
             <CabIcon v-if="group.folder" name="folder" class="cg-icon" strokeWidth="1.6" />
-            <span class="cg-title">{{ group.folder || 'Без папки' }}</span>
+            <span class="cg-title">
+              {{ group.label }}
+              <span v-if="group.breadcrumb" class="cg-crumb">{{ group.breadcrumb }}</span>
+            </span>
             <span class="cg-count">{{ group.items.length }}</span>
-            <label class="cg-select-all">
+            <label class="cg-select-all" @click.stop>
               <input type="checkbox" :checked="group.allSelected" @change="toggleGroup(group, $event.target.checked)" />
               все
             </label>
-            <select class="cg-kind-bulk" @change="setGroupKind(group, $event.target.value); $event.target.value = ''">
+            <select class="cg-kind-bulk" @click.stop @change="setGroupKind(group, $event.target.value); $event.target.value = ''">
               <option value="">отметить всё как…</option>
               <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
             </select>
           </div>
-          <div v-for="{ f, i, sub } in group.items" :key="f.path + i" class="file-row">
-            <input type="checkbox" class="frc" v-model="f.selected" />
-            <CabIcon name="file" class="fi" strokeWidth="1.5" />
-            <span class="fn">
-              {{ f.name }}
-              <span v-if="sub" class="fp">{{ sub }}</span>
-            </span>
-            <select class="fk" :class="'k-' + kindClass(f.kind)" v-model="f.kind">
-              <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
-            </select>
-            <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
-            <button class="fx" title="Убрать из списка" @click="removeFile(i)">✕</button>
+          <div v-show="group.open" class="cg-body">
+            <div v-for="{ f, i } in group.items" :key="f.path + i" class="file-row">
+              <input type="checkbox" class="frc" v-model="f.selected" />
+              <CabIcon name="file" class="fi" strokeWidth="1.5" />
+              <span class="fn">{{ f.name }}</span>
+              <select class="fk" :class="'k-' + kindClass(f.kind)" v-model="f.kind">
+                <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
+              </select>
+              <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
+              <button class="fx" title="Убрать из списка" @click="removeFile(i)">✕</button>
+            </div>
           </div>
         </div>
       </div>
@@ -250,7 +260,7 @@
 
 <script setup>
 import { useRoute } from 'vue-router'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
@@ -274,6 +284,8 @@ const fileInput = ref(null)
 const dirInput = ref(null)
 const isDragOver = ref(false)
 const uploadNote = ref('')
+// какие папки развёрнуты в аккордеоне — состояние экрана, не сохраняется
+const openGroups = reactive({})
 
 const loadFiles = () => {
   try {
@@ -318,11 +330,15 @@ const addFiles = (list, { silent } = {}) => {
   let added = 0
   for (const f of list) {
     const rel = f.webkitRelativePath || f.name
+    const folder = folderOf(rel, f.name)
     files.value.push({
       name: f.name, size: f.size || 0, date: new Date().toISOString(),
-      path: rel, folder: folderOf(rel, f.name),
+      path: rel, folder,
       kind: guessKind(rel), selected: true,
     })
+    // свежепоявившуюся папку сразу разворачиваем — куратор должен увидеть,
+    // что реально загрузилось, не разворачивая аккордеон вручную
+    if (folder) openGroups[folder] = true
     added++
     if (!silent) toast(`«${f.name}» добавлен в контент-банк`)
   }
@@ -398,26 +414,47 @@ const formatSize = (bytes) => {
 watch(files, saveFiles, { deep: true })
 
 /**
- * Список группируется по верхней папке, в которой файл был загружен —
- * так порядок совпадает с тем, что куратор видит у себя в файловой системе,
- * а не с порядком, в котором файлы дочитались с диска.
+ * Список группируется по НЕПОСРЕДСТВЕННОЙ родительской папке файла (f.folder
+ * уже хранит полный путь до неё, включая вложенность), а не по верхней папке
+ * загрузки. Если выбрать одну корневую папку целиком через системный диалог,
+ * он отдаёт путь относительно неё — у всех файлов, из какой бы подпапки они
+ * ни были, первый сегмент пути одинаков. Группировка только по нему схлопнула
+ * бы «1. Нормативная база», «2. Действующие документы» и так далее в одну
+ * секцию; полный путь родителя различает их правильно.
  */
+const leafName = (folder) => (folder ? folder.split('/').pop() : '')
+const breadcrumbOf = (folder) => {
+  const leaf = leafName(folder)
+  return folder.length > leaf.length ? folder.slice(0, folder.length - leaf.length - 1) : ''
+}
+
 const groupedFiles = computed(() => {
   const order = []
   const map = new Map()
   files.value.forEach((f, i) => {
-    const parts = f.path ? f.path.split('/') : [f.name]
-    const folder = parts.length > 1 ? parts[0] : null
-    const sub = parts.length > 2 ? parts.slice(1, -1).join('/') : ''
-    const key = folder || ' loose'
+    const folder = f.folder || null
+    const key = folder || ' loose'
     if (!map.has(key)) { map.set(key, { key, folder, items: [] }); order.push(key) }
-    map.get(key).items.push({ f, i, sub })
+    map.get(key).items.push({ f, i })
   })
   return order.map((key) => {
     const g = map.get(key)
-    return { ...g, allSelected: g.items.every(({ f }) => f.selected) }
+    return {
+      ...g,
+      label: g.folder ? leafName(g.folder) : 'Без папки',
+      breadcrumb: g.folder ? breadcrumbOf(g.folder) : '',
+      allSelected: g.items.every(({ f }) => f.selected),
+      open: !!openGroups[g.key],
+    }
   })
 })
+
+const allOpen = computed(() => groupedFiles.value.length > 0 && groupedFiles.value.every((g) => g.open))
+const toggleAllGroups = () => {
+  const next = !allOpen.value
+  groupedFiles.value.forEach((g) => { openGroups[g.key] = next })
+}
+const toggleGroupOpen = (key) => { openGroups[key] = !openGroups[key] }
 
 const toggleGroup = (group, checked) => {
   group.items.forEach(({ f }) => { f.selected = checked })
