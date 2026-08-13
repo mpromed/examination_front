@@ -1004,6 +1004,11 @@
 .cab .dtp-explain.ok{background:var(--ok-soft); border:1px solid var(--ok-line); color:#0B6B4A;}
 .cab .dtp-explain.crit{background:var(--crit-soft); border:1px solid var(--crit-line); color:#8E3A32;}
 .cab .dtp-explain p{margin:7px 0 0;}
+.cab .dtp-curator-note{
+  padding:12px 16px; border-radius:var(--r-md); font-size:13px; line-height:1.5;
+  background:var(--warn-soft); border:1px solid var(--warn-line); color:var(--warn-ink);
+}
+.cab .dtp-curator-note p{margin:6px 0 0;}
 .cab .dtp-actions{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
 .cab .dtp-counter{
   margin-left:auto; font-family:var(--mono); font-variant-numeric:tabular-nums;

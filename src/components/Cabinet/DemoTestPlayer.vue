@@ -35,6 +35,14 @@
             <p v-if="current.explain">{{ current.explain }}</p>
           </div>
 
+          <!-- Источник факта — служебная информация для проверки куратором, студент
+               её не видит: показывается только когда тест открыт из превью куратора
+               (страница курса с ?curatorPreview=1), не из обычного прохождения теста. -->
+          <div v-if="answered && isCuratorPreview && current.curatorSource" class="dtp-curator-note">
+            <b>Видно только куратору, студент этого не увидит.</b>
+            <p>{{ current.curatorSource }}</p>
+          </div>
+
           <div class="dtp-actions">
             <button v-if="!answered" class="btn primary" :disabled="selected === null" @click="answer">Ответить</button>
             <button v-else class="btn primary" @click="next">
@@ -74,10 +82,19 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { questionsForTest } from '@/demo/demoQuestions'
 import { DEMO_TESTS, DEMO_COURSES } from '@/demo/demoData'
 import { demoRunner, closeDemoTest, recordDemoSession } from '@/demo'
 import { EventBus } from '@/Services/eventBus'
+
+const route = useRoute()
+/**
+ * Тест открыт из превью куратора (страница курса с ?curatorPreview=1),
+ * а не из обычного «Пройти тест» студента — только тогда можно показать
+ * служебную информацию об источнике факта.
+ */
+const isCuratorPreview = computed(() => route.query.curatorPreview === '1')
 
 const LETTERS = ['А', 'Б', 'В', 'Г', 'Д']
 

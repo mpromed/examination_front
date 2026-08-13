@@ -39,6 +39,13 @@ export const PIPELINE_STAGES = [
   { key: 'gates', label: 'Автопроверки: источник, числа, дубли, ответы' },
 ]
 
+/**
+ * Картинки — не сгенерированы, а найдены на самих загруженных страницах
+ * (WebFetch перечислил все <img> на странице, я проверил каждый URL curl'ом
+ * на 200 OK). Ключ — индекс пассажа, к которому картинка относится по
+ * содержанию: так материал курса получает ровно ту иллюстрацию, что была
+ * рядом с этим фактом в источнике, а не случайную.
+ */
 const SRC = {
   cpr: {
     doc: 'web:trimm-slr',
@@ -51,6 +58,12 @@ const SRC = {
       'Убедиться в безопасности места, положить пострадавшего на твёрдую сухую поверхность, проверить дыхание и пульс, вызвать скорую помощь.',
       'АНД предоставляют голосовые и визуальные подсказки, автоматически анализируют сердечный ритм, самостоятельно выполняют дефибрилляцию.',
     ],
+    images: {
+      0: { url: 'https://trimm.ru/upload/dev2fun.imagecompress/webp/hooli.editor/imgs/117/l4icgpaqbqsfzxbkqvudrkpbkf0mnq98.webp', alt: 'Техника компрессий грудной клетки (иллюстрация trimm.ru)' },
+      2: { url: 'https://trimm.ru/upload/dev2fun.imagecompress/webp/hooli.editor/imgs/300/9hjo79lihhpqmeddwfl50nqnsl8t5xk9.webp', alt: 'Искусственное дыхание методом «рот в рот» (иллюстрация trimm.ru)' },
+      3: { url: 'https://trimm.ru/upload/dev2fun.imagecompress/webp/hooli.editor/imgs/b5a/jwafe1qyyy28y4pch8t76xytxbkkxyc4.webp', alt: 'Осмотр проходимости дыхательных путей (иллюстрация trimm.ru)' },
+      4: { url: 'https://trimm.ru/upload/dev2fun.imagecompress/webp/hooli.editor/imgs/b92/61mbun1g2ajjaze9nti6wheozx1byswb.webp', alt: 'Ручной и автоматический наружный дефибриллятор (иллюстрация trimm.ru)' },
+    },
   },
   ana: {
     doc: 'web:medelement-anaphylaxis-2025',
@@ -63,6 +76,9 @@ const SRC = {
       'Всех пациентов с АШ рекомендуется уложить в положение на спине с приподнятыми нижними конечностями и повёрнутой на бок головой. Пациентам с удушьем вследствие бронхоспазма или ангиоотёка верхних дыхательных путей рекомендуется положение сидя — если не дать сесть такому пациенту, он может погибнуть.',
       'Риск двухфазной анафилаксии существует, особенно при позднем введении эпинефрина или введении более 1 дозы. Показана госпитализация на срок не менее 12–24 часов; в течение 3–4 недель могут сохраняться нарушения функции различных органов, требуется амбулаторное наблюдение.',
     ],
+    images: {
+      0: { url: 'https://files.medelement.com/uploads/diseases/images/ac9f3f7bfa8ac99cdfbc1d2bc2d471f6.png', alt: 'Алгоритм действий врача при анафилактическом шоке (приложение Б клинических рекомендаций)' },
+    },
   },
   triage: {
     doc: 'web:wikipedia-triage',
@@ -74,6 +90,9 @@ const SRC = {
       'Категория 0, чёрный — умершие или агонизирующие. Категория I, красный — тяжёлые пострадавшие, которые могут умереть в течение часа. Категория II, жёлтый — тяжёлые пострадавшие, чья жизнь пока не находится под угрозой. Категория III, зелёный — пострадавшие, способные передвигаться самостоятельно.',
       'Алгоритм START: оценка одного пострадавшего занимает менее 60 секунд. Проверяют наличие дыхания, частоту дыхательных движений (более 30/мин — критично), наличие пульса на запястье, капиллярный рефилл (норма менее 2 секунд), неврологические функции.',
     ],
+    images: {
+      2: { url: 'https://upload.wikimedia.org/wikipedia/commons/0/07/ET_Light_Picture_352_X_240.jpg', alt: 'Световые метки триажа: неотложный, срочный, несрочный, морг (Wikimedia Commons)' },
+    },
   },
 }
 
@@ -200,21 +219,29 @@ const TEST_ID = { 'gen-cpr-aed': 9001, 'gen-anaphylaxis': 9002, 'gen-triage': 90
 
 const excerpt = (text, n = 150) => (text.length > n ? `${text.slice(0, n).trimEnd()}…` : text)
 
-/** Вопрос темы + шаг сценария приводятся к одному плоскому формату плеера. */
+/**
+ * Вопрос темы + шаг сценария приводятся к одному плоскому формату плеера.
+ * У студента после ответа не должно быть видно, из какого документа взят
+ * факт — это внутренняя информация для проверки куратором, а не учебный
+ * материал. Поэтому цитата с источником кладётся в отдельное поле
+ * curatorSource, а не в explain: DemoTestPlayer.vue показывает explain
+ * всем, а curatorSource — только когда тест открыт из превью куратора
+ * (?curatorPreview=1 в адресе страницы курса).
+ */
 function toDemoQuestions(pkg) {
-  const cite = (srcIdx) => `Источник: ${pkg.source.title} (${pkg.source.url}) — «${excerpt(pkg.source.passages[srcIdx])}»`
+  const cite = (srcIdx) => `${pkg.source.title} (${pkg.source.url}) — «${excerpt(pkg.source.passages[srcIdx])}»`
   const testQuestions = pkg.test.questions.map((q) => ({
     q: q.text,
     options: q.options.map((o) => o.text),
     correct: q.options.findIndex((o) => o.isRight),
-    explain: cite(q.src),
+    curatorSource: cite(q.src),
   }))
   const caseQuestions = pkg.case.steps.map((s, i) => ({
     q: `[Клинический случай «${pkg.case.title}»] Шаг ${i + 1} · ${s.kind}\n\n`
       + `${i === 0 ? `${pkg.case.legend}\n\n` : ''}${s.question}`,
     options: s.options.map((o) => o.text),
     correct: s.options.findIndex((o) => o.isRight),
-    explain: cite(s.src),
+    curatorSource: cite(s.src),
   }))
   return [...testQuestions, ...caseQuestions]
 }
@@ -317,22 +344,43 @@ export const openGeneratedTest = (pkg) => {
 // TEST_ID для теста внутри, только в пространстве курсов, не тестов.
 const COURSE_ID = { 'gen-cpr-aed': 9101, 'gen-anaphylaxis': 9102, 'gen-triage': 9103 }
 
-const materialHtml = (text, citeTitle, citeUrl, citeExcerpt) =>
-  `<p>${text}</p><blockquote>Источник: `
+/**
+ * Картинка, если для этого пассажа она нашлась на странице источника —
+ * подставляется по контексту (по номеру пассажа), не сгенерирована.
+ * MaterialViewer.vue сам оборачивает <img> в <figure> с подписью из alt.
+ */
+const imageHtml = (img) =>
+  (img ? `<img src="${img.url}" alt="${img.alt}" style="max-width:100%;border-radius:10px;margin-top:12px;">` : '')
+
+/**
+ * Блок с источником помечен явно как видимый только куратору — при
+ * одобрении материала у студента такого блока не будет вообще (студент
+ * видит только сгенерированный тест через openGeneratedTest, а не курс
+ * с материалами, но метка добавлена и здесь — на случай, если материалы
+ * курса когда-нибудь тоже станут доступны студенту).
+ */
+const CURATOR_NOTE_STYLE = 'margin-top:16px;padding:10px 14px;border-radius:10px;'
+  + 'background:#FFF8E6;border:1px solid #F3D98B;color:#7A5B00;font-size:13px;'
+const materialHtml = (text, img, citeTitle, citeUrl, citeExcerpt) =>
+  `<p>${text}</p>${imageHtml(img)}`
+  + `<blockquote style="${CURATOR_NOTE_STYLE}"><b>Видно только куратору, студент этого не увидит.</b><br>Источник: `
   + `<a href="${citeUrl}" target="_blank" rel="noopener">${citeTitle}</a> — «${citeExcerpt}»</blockquote>`
 
 /**
  * Тезисы пакета превращаются в материалы курса (kind: text) — по одному на
  * тезис, в том же порядке, каждый со своей цитатой источника (с реальной
- * ссылкой на загруженную страницу). Дальше идёт один тестовый шаг: тот же
- * тест, что уже зарегистрирован в TEST_ID/DEMO_TESTS.
+ * ссылкой на загруженную страницу) и, где нашлась, картинкой из этого же
+ * источника. Дальше идёт один тестовый шаг: тот же тест, что уже
+ * зарегистрирован в TEST_ID/DEMO_TESTS.
  */
 function buildCourseMaterials(pkg) {
   return pkg.theses.map((t, i) => ({
     local_id: `${pkg.id}-m${i}`,
     title: `${i + 1}. ${excerpt(t.text, 60)}`,
     kind: 'text',
-    text_body: materialHtml(t.text, pkg.source.title, pkg.source.url, excerpt(pkg.source.passages[t.src])),
+    text_body: materialHtml(
+      t.text, pkg.source.images?.[t.src], pkg.source.title, pkg.source.url, excerpt(pkg.source.passages[t.src]),
+    ),
   }))
 }
 
