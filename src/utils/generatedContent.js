@@ -255,6 +255,66 @@ export const openGeneratedTest = (pkg) => {
   demoRunner.open = true
 }
 
+// Синтетические id курса — сгенерированный материал куратор видит как
+// полноценный адаптивный курс, а не только тест: те же id, что использует
+// TEST_ID для теста внутри, только в пространстве курсов, не тестов.
+const COURSE_ID = { 'gen-cpr-aed': 9101, 'gen-anaphylaxis': 9102 }
+
+const materialHtml = (text, citeTitle, citeExcerpt) =>
+  `<p>${text}</p><blockquote>Источник: ${citeTitle} — «${citeExcerpt}»</blockquote>`
+
+/**
+ * Тезисы пакета превращаются в материалы курса (kind: text) — по одному на
+ * тезис, в том же порядке, каждый со своей цитатой источника. Дальше идёт
+ * один тестовый шаг: тот же тест, что уже зарегистрирован в TEST_ID/DEMO_TESTS.
+ */
+function buildCourseMaterials(pkg) {
+  return pkg.theses.map((t, i) => ({
+    local_id: `${pkg.id}-m${i}`,
+    title: `${i + 1}. ${excerpt(t.text, 60)}`,
+    kind: 'text',
+    text_body: materialHtml(t.text, pkg.source.title, excerpt(pkg.source.passages[t.src])),
+  }))
+}
+
+/**
+ * Курс в форме, которую ждёт AdaptiveQueue.vue (тот же компонент, что
+ * открывает студент): материалы → тест, линейная последовательность шагов,
+ * прогресс и разблокировка считаются той же логикой courseAdaptive.js —
+ * ничего не подделано отдельно для превью куратора.
+ */
+export function buildPreviewCourse(pkg) {
+  const courseId = COURSE_ID[pkg.id]
+  const testId = TEST_ID[pkg.id]
+  if (!courseId || !testId) return null
+  const materials = buildCourseMaterials(pkg)
+  const steps = [
+    ...materials.map((m) => ({ kind: 'material', material_local_id: m.local_id })),
+    { kind: 'test', test_id: testId, pass_threshold: 70, remedial_test_ids: [] },
+  ]
+  return {
+    course: {
+      id: courseId,
+      title: pkg.topic,
+      subtitle: pkg.program,
+      description: pkg.goal,
+      is_active: true,
+      body: {
+        adaptive: { version: 1, enabled: true, steps },
+        materials,
+        randomization: { version: 1, enabled: false, module_id: null, slots: [] },
+      },
+      modules: [{
+        id: courseId * 10,
+        name: pkg.topic,
+        title: pkg.topic,
+        module_tests: [{ id: testId, test_id: testId, test: DEMO_TESTS[testId] }],
+      }],
+    },
+    statuses: { test_status: {} },
+  }
+}
+
 // Собственного хранилища попыток не заводим — читаем ту же demoSessions:v1,
 // что пишет DemoTestPlayer.finish() для любого демо-теста.
 const SESSIONS_KEY = 'demoSessions:v1'

@@ -303,7 +303,7 @@
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
@@ -312,10 +312,13 @@ import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
-import { PIPELINE_STAGES, enqueueForReview, openGeneratedTest, reviewQueueWithPackages } from '@/utils/generatedContent'
+import { useGlobalStore } from '@/stores/globalStore'
+import { PIPELINE_STAGES, buildPreviewCourse, enqueueForReview, reviewQueueWithPackages } from '@/utils/generatedContent'
 
 const loginInfo = useLoginInfo()
 const route = useRoute()
+const router = useRouter()
+const globalStore = useGlobalStore()
 // Страница кабинета приходит из маршрута /cab/<роль>/<страница>.
 const page = computed(() => route.params.page || 'desk')
 
@@ -526,13 +529,23 @@ const contentGenResult = ref(null)
 
 /**
  * Сгенерированные материалы — куратор должен увидеть их так же, как их
- * увидит студент, не дожидаясь решения преподавателя: тот же плеер
- * (openGeneratedTest → DemoTestPlayer), только запущенный с этой страницы.
+ * увидит студент, не дожидаясь решения преподавателя: тот же курс, что
+ * откроется у студента (AdaptiveQueue.vue, /Course/:id) — материалы по
+ * порядку, потом тест, с той же логикой прогресса и разблокировки шагов,
+ * а не изолированный плеер вопросов.
  */
 const genQueue = ref([])
 const refreshGenQueue = () => { genQueue.value = reviewQueueWithPackages() }
 const STATUS_LABEL = { pending: 'На проверке', active: 'Одобрено', rejected: 'Отклонено' }
-const previewPackage = (pkg) => openGeneratedTest(pkg)
+const previewPackage = (pkg) => {
+  const preview = buildPreviewCourse(pkg)
+  if (!preview) return
+  globalStore.currentCourse = preview
+  globalStore.currentCourseId = preview.course.id
+  globalStore.currentCourseName = preview.course.title
+  globalStore.group_id = 1 // демо-группа — превью не пишет реальную статистику
+  router.push(`/Course/${preview.course.id}?curatorPreview=1`)
+}
 
 /**
  * Прогоняем реальные стадии конвейера (те же имена, что в run_generation.py)

@@ -2,6 +2,9 @@
 //- Название курса и навигация приходят из оболочки кабинета,
 //- поэтому собственная шапка здесь не нужна.
 .mobile-course(v-if="globalStore.currentCourse && !globalStore.scenarioIsOpen")
+  .curator-preview-bar(v-if="isCuratorPreview")
+    span Предпросмотр куратора
+    button.btn(@click="exitPreview") ← Назад
   .mobile-course__content
     AdaptiveQueue(v-if="isAdaptive && globalStore.group_id" :group_id="globalStore.group_id")
     StandardCourseQueue(v-else-if="globalStore.group_id" :group_id="globalStore.group_id")
@@ -9,6 +12,7 @@
 
 <script setup>
 import { computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AdaptiveQueue from '@/components/AdaptiveQueue.vue'
 import StandardCourseQueue from '@/components/StandardCourseQueue.vue'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -16,8 +20,15 @@ import statistics from '@/Services/statistics'
 import { getAdaptiveConfig } from '@/utils/courseAdaptive'
 
 const globalStore = useGlobalStore()
+const route = useRoute()
+const router = useRouter()
 
 const isAdaptive = computed(() => !!getAdaptiveConfig(globalStore.currentCourse?.course))
+const isCuratorPreview = computed(() => route.query.curatorPreview === '1')
+const exitPreview = () => {
+  globalStore.currentCourse = null
+  router.push('/cab/curator/content')
+}
 
 /** Та же логика, что на десктопной странице курса: группа берётся из связки,
  *  через которую курс выдан, иначе ссылка на тест уйдёт с чужой группой. */
@@ -115,5 +126,23 @@ onMounted(async () => {
 
 .mobile-course__content {
   flex: 1;
+}
+
+.curator-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--accent-soft, #E8F1FF);
+  border-bottom: 1px solid var(--accent-line, #BBD6FF);
+  font-size: 12px;
+  color: var(--accent-ink, #1D4ED8);
+
+  .btn {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
 }
 </style>
