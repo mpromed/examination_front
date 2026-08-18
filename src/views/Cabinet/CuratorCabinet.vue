@@ -140,11 +140,73 @@
         <div v-else class="gen-pipeline">
           <div v-for="(stage, i) in PIPELINE_STAGES" :key="stage.key" class="gp-row"
                :class="{ done: i < contentGenStage, active: i === contentGenStage }">
-            <span class="gp-mark">
-              <CabIcon v-if="i < contentGenStage" name="review" strokeWidth="2" />
-              <span v-else-if="i === contentGenStage" class="spinner"></span>
-            </span>
-            <span class="gp-label">{{ stage.label }}</span>
+            <div class="gp-head">
+              <span class="gp-mark">
+                <CabIcon v-if="i < contentGenStage" name="review" strokeWidth="2" />
+                <span v-else-if="i === contentGenStage" class="spinner"></span>
+              </span>
+              <span class="gp-label">{{ stage.label }}</span>
+            </div>
+
+            <div v-if="runLog && i <= contentGenStage" class="gp-detail">
+              <!-- разбор / индексация / дерево тем: простые строки лога -->
+              <div v-if="stage.key === 'parse'" class="gp-log">
+                <div v-for="(line, li) in runLog.parse" :key="li" class="gp-log-line">{{ line }}</div>
+              </div>
+              <div v-else-if="stage.key === 'index'" class="gp-log">
+                <div v-for="(line, li) in runLog.index" :key="li" class="gp-log-line">{{ line }}</div>
+              </div>
+              <div v-else-if="stage.key === 'tree'" class="gp-log">
+                <div v-for="(line, li) in runLog.tree" :key="li" class="gp-log-line">{{ line }}</div>
+              </div>
+
+              <!-- поиск пробелов: одна строка на найденную тему -->
+              <div v-else-if="stage.key === 'gaps'" class="gp-log">
+                <div v-if="!runLog.packages.length" class="gp-log-line">
+                  Новых тем без покрытия не найдено — все доступные в демо темы уже в очереди.
+                </div>
+                <div v-for="p in runLog.packages" :key="p.pkg.id" class="gp-log-line crit">{{ p.gapLine }}</div>
+              </div>
+
+              <!-- добор источников: запрос → источник, по одному блоку на тему -->
+              <div v-else-if="stage.key === 'evidence'" class="gp-pkg-list">
+                <div v-for="p in runLog.packages" :key="p.pkg.id" class="gp-pkg-block">
+                  <div class="gp-pkg-title">{{ p.pkg.topic }}</div>
+                  <div class="gp-log">
+                    <div v-for="(line, li) in p.evidenceLines" :key="li" class="gp-log-line">{{ line }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- генерация: весь вывод целиком, разворачивается по умолчанию -->
+              <div v-else-if="stage.key === 'generate'" class="gp-pkg-list">
+                <div v-for="p in runLog.packages" :key="p.pkg.id" class="gp-pkg-block">
+                  <div class="gp-pkg-title-row">
+                    <span class="gp-pkg-title">{{ p.pkg.topic }}</span>
+                    <button class="gp-toggle" @click="toggleRawOutput(p.pkg.id)">
+                      {{ rawOutputOpen[p.pkg.id] ? 'Скрыть вывод' : 'Показать весь вывод генерации' }}
+                    </button>
+                  </div>
+                  <pre v-if="rawOutputOpen[p.pkg.id]" class="gp-raw">{{ p.rawOutput }}</pre>
+                </div>
+              </div>
+
+              <!-- автопроверки: что из вывода выше реально попало в материал -->
+              <div v-else-if="stage.key === 'gates'" class="gp-pkg-list">
+                <div v-for="p in runLog.packages" :key="p.pkg.id" class="gp-pkg-block">
+                  <div class="gp-pkg-title">{{ p.pkg.topic }}</div>
+                  <div class="gp-gate-list">
+                    <div v-for="(check, ci) in p.gateChecks" :key="ci" class="gp-gate-row" :class="{ fail: !check.pass }">
+                      <CabIcon :name="check.pass ? 'review' : 'alert'" strokeWidth="2" class="gp-gate-icon" />
+                      <div>
+                        <b>{{ check.label }}</b>
+                        <div class="wg-sub">{{ check.detail }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -313,7 +375,7 @@ import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
 import { useGlobalStore } from '@/stores/globalStore'
-import { PIPELINE_STAGES, buildPreviewCourse, enqueueForReview, reviewQueueWithPackages } from '@/utils/generatedContent'
+import { PIPELINE_STAGES, buildPreviewCourse, buildRunLog, enqueueForReview, reviewQueueWithPackages } from '@/utils/generatedContent'
 
 const loginInfo = useLoginInfo()
 const route = useRoute()
@@ -549,20 +611,30 @@ const previewPackage = (pkg) => {
 
 /**
  * Прогоняем реальные стадии конвейера (те же имена, что в run_generation.py)
- * на экране, чтобы куратор увидел путь документа до готового задания, а не
- * просто дождался тоста. Результат — не выдумка: два материала, которые
- * реально появятся в очереди, собраны по фрагментам конвейер/uzd/sources_local
- * с указанием источника на каждый тезис и вопрос (см. utils/generatedContent.js).
+ * на экране, с подробным логом по каждой стадии — куратор должен видеть,
+ * что именно происходит, а не просто дождаться спиннера. Лог считается
+ * один раз перед анимацией (buildRunLog), чтобы числа были одинаковыми на
+ * всех стадиях одного клика. На стадии «Сборка материала» показывается
+ * целиком весь текст, который «сгенерировала» модель (тезисы, вопросы,
+ * шаги сценария), а на «Автопроверках» — что из этого текста прошло
+ * проверки и попадёт в материал.
  */
+const runLog = ref(null)
+const rawOutputOpen = reactive({})
+const toggleRawOutput = (pkgId) => { rawOutputOpen[pkgId] = !rawOutputOpen[pkgId] }
+const STAGE_DELAY = [600, 500, 500, 700, 1100, 3200, 1300]
+
 const sendToGeneration = async () => {
   if (contentGenerating.value) return
   const chosen = files.value.filter((f) => f.selected)
   if (!chosen.length) return
   contentGenerating.value = true
   contentGenResult.value = null
+  runLog.value = buildRunLog(chosen)
+  runLog.value.packages.forEach((p) => { rawOutputOpen[p.pkg.id] = true })
   for (let i = 0; i < PIPELINE_STAGES.length; i++) {
     contentGenStage.value = i
-    await new Promise((r) => setTimeout(r, 420 + Math.random() * 260))
+    await new Promise((r) => setTimeout(r, STAGE_DELAY[i] ?? 500))
   }
   const summary = KIND_OPTIONS
     .map((k) => `${k.toLowerCase()}: ${chosen.filter((f) => f.kind === k).length}`)
