@@ -7,17 +7,20 @@
     :compact="globalStore.isMobile"
   )
 
-  //- Browse bar when viewing a library material
-  .browse-bar(v-if="browsingMaterial")
-    Button(
-      label="Вернуться к шагу"
-      icon="pi pi-chevron-left"
-      text
-      size="small"
-      @click="browsingMaterial = null"
-    )
-    Divider(layout="vertical")
-    span.browse-bar__title {{ browsingMaterial.title }}
+  //- Browsing a material from the library — review only, doesn't affect progress
+  template(v-if="browsingMaterial")
+    .browse-bar
+      Button(
+        label="Вернуться к шагу"
+        icon="pi pi-chevron-left"
+        text
+        size="small"
+        @click="browsingMaterial = null"
+      )
+      Divider(layout="vertical")
+      span.browse-bar__title {{ browsingMaterial.title }}
+    .material-step
+      MaterialViewer(:material="browsingMaterial" :done="true")
 
   //- Tabs (main navigation)
   Tabs(v-else v-model:value="activeTab" class="course-tabs-root")

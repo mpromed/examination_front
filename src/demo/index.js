@@ -92,8 +92,17 @@ export function resetDemoProgress() {
     // сгенерированные на показе программа и расписание — тоже к исходному виду
     localStorage.removeItem('curatorProgram:v1')
     localStorage.removeItem('curatorSchedule:v1')
-    for (const courseId of Object.keys(DEMO_VIEWED_MATERIALS)) {
-      localStorage.removeItem(`courseAdaptive:viewed:${courseId}:${DEMO_USER.login}:r0`)
+    // контент-банк куратора, очередь на проверку и то, что уже одобрено студенту
+    localStorage.removeItem('curatorContentBank:v1')
+    localStorage.removeItem('curatorDocChecklist:v1')
+    localStorage.removeItem('curatorReviewQueue:v1')
+    localStorage.removeItem('studentGeneratedTests:v1')
+    // прогресс материалов курса — не только у фиксированных демо-курсов
+    // (DEMO_VIEWED_MATERIALS), но и у сгенерированных курсов куратора: их id
+    // заранее не известны, поэтому чистим по префиксу ключа целиком.
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i)
+      if (key && key.startsWith('courseAdaptive:viewed:')) localStorage.removeItem(key)
     }
   } catch {
     /* приватный режим браузера */
