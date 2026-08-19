@@ -400,6 +400,7 @@
 }
 .cab .btn.primary:hover{background:linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%); color:#fff;}
 .cab .btn.dark{background:var(--crit); border-color:transparent; color:#fff; font-weight:600;}
+.cab .btn.tiny{padding:4px 10px; font-size:11.5px; border-radius:8px;}
 .cab .btn.dark:hover{background:#A82F27; color:#fff;}
 .cab .btn.approve:hover{border-color:var(--ok-line); color:var(--ok); background:var(--ok-soft);}
 .cab .btn.reject:hover{border-color:var(--crit-line); color:var(--crit); background:var(--crit-soft);}
@@ -699,6 +700,9 @@
 .cab .alert-body{flex:1; min-width:220px;}
 .cab .alert-body .at{font-family:var(--display); font-weight:600; font-size:14.5px; color:var(--ink); margin-bottom:4px;}
 .cab .alert-body .ad{font-size:12.5px; color:#8E3A32; line-height:1.5;}
+.cab .alert-card.ok{background:var(--ok-soft); border-color:var(--ok-line);}
+.cab .alert-card.ok .alert-icon{color:var(--ok);}
+.cab .alert-card.ok .alert-body .ad{color:var(--ok-ink);}
 
 /* ============================================================
    РАСПИСАНИЕ

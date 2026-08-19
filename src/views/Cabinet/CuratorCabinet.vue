@@ -113,10 +113,19 @@
               <input type="checkbox" class="frc" v-model="f.selected" />
               <CabIcon name="file" class="fi" strokeWidth="1.5" />
               <span class="fn">{{ f.name }}</span>
+              <span v-if="f.isPptx" class="fk k-prog" title="Реально разобран в браузере (JSZip): текст и картинки слайдов">
+                презентация
+              </span>
               <select class="fk" :class="'k-' + kindClass(f.kind)" v-model="f.kind">
                 <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
               </select>
               <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
+              <button
+                v-if="f.isPptx && hasFileBlob(f.fileId)"
+                class="btn tiny"
+                title="Разобрать и показать слайды прямо сейчас"
+                @click="openPresentation(f.fileId, f.name)"
+              >Просмотреть</button>
               <button class="fx" title="Убрать из списка" @click="removeFile(i)">✕</button>
             </div>
           </div>
@@ -328,9 +337,56 @@
           <button class="btn" @click="resetSchedule">Построить заново</button>
         </div>
         <ScheduleCalendar :rows="DEMO_SCHEDULE" />
+
+        <div class="page-head" style="margin: 28px 0 12px">
+          <h3 style="margin: 0">Презентации к лекциям <SimFlag tip="lesson-package" /></h3>
+          <p style="margin: 4px 0 0">
+            Прикрепите .pptx из контент-банка к лекции — преподаватель откроет её
+            в кабинете «Материалы занятий» на реальных слайдах, а не на заглушке.
+          </p>
+        </div>
+        <div class="card">
+          <div v-for="row in lectureRows" :key="lessonId(row)" class="lesson-row">
+            <div class="lesson-date">
+              <span class="num">{{ row.d.slice(0, 5) }}</span>
+              <span class="lesson-week">{{ row.w }}</span>
+            </div>
+            <div class="lesson-main">
+              <div class="lesson-topic">{{ row.topic }}</div>
+              <div class="ts">{{ row.teacher }}</div>
+            </div>
+
+            <template v-if="attachmentFor(row)">
+              <span class="state-pill ok">{{ attachmentFor(row).fileName }}</span>
+              <button
+                v-if="hasFileBlob(attachmentFor(row).fileId)"
+                class="hw-link"
+                @click="openPresentation(attachmentFor(row).fileId, attachmentFor(row).fileName)"
+              >Открыть →</button>
+              <button class="fx" title="Открепить" @click="removeAttachment(row)">✕</button>
+            </template>
+            <template v-else>
+              <select
+                class="fk k-content"
+                @change="onPickPresentation(row, $event.target.value); $event.target.value = ''"
+              >
+                <option value="">прикрепить .pptx…</option>
+                <option v-for="f in pptxFiles" :key="f.fileId" :value="f.fileId">{{ f.name }}</option>
+              </select>
+            </template>
+          </div>
+          <div v-if="!lectureRows.length" class="wg-empty">В расписании нет лекций.</div>
+        </div>
       </template>
     </div>
   </div>
+
+  <PresentationViewer
+    v-if="viewingPresentation"
+    :file-name="viewingPresentation.fileName"
+    :slides-promise="viewingPresentation.promise"
+    @close="viewingPresentation = null"
+  />
 
   <!-- ======== СИГНАЛЫ ======== -->
   <div v-if="page === 'signals'" class="page">
@@ -371,11 +427,18 @@ import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
 import SimFlag from '@/components/Cabinet/SimFlag.vue'
 import ScheduleCalendar from '@/components/Cabinet/ScheduleCalendar.vue'
+import PresentationViewer from '@/components/Cabinet/PresentationViewer.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
+import { lessonId } from '@/utils/lessonMaterials'
 import { useGlobalStore } from '@/stores/globalStore'
 import { PIPELINE_STAGES, buildPreviewCourse, buildRunLog, enqueueForReview, reviewQueueWithPackages } from '@/utils/generatedContent'
+import { isPptx } from '@/utils/pptxParser'
+import {
+  attachPresentation, attachedPresentation, detachPresentation,
+  getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
+} from '@/utils/presentationStore'
 
 const loginInfo = useLoginInfo()
 const route = useRoute()
@@ -441,9 +504,15 @@ const addFiles = (list, { silent } = {}) => {
   for (const f of list) {
     const rel = f.webkitRelativePath || f.name
     const folder = folderOf(rel, f.name)
+    const pptx = isPptx(f)
+    const fileId = stableFileId({ path: rel, size: f.size })
+    // Блоб живёт только в памяти вкладки (localStorage не хранит бинарные
+    // данные) — но этого достаточно, чтобы реально распаковать .pptx и
+    // прикрепить его к занятию в этой же сессии куратора.
+    if (pptx) registerFileBlob(fileId, f)
     files.value.push({
       name: f.name, size: f.size || 0, date: new Date().toISOString(),
-      path: rel, folder,
+      path: rel, folder, fileId, isPptx: pptx,
       kind: guessKind(rel), selected: true,
     })
     // свежепоявившуюся папку сразу разворачиваем — куратор должен увидеть,
@@ -766,6 +835,38 @@ const generateSchedule = () => {
 const resetSchedule = () => {
   scheduleReady.value = false
   setScheduleBuilt(false)
+}
+
+/* ---------- Презентации к лекциям: реальный .pptx, разобранный в браузере ---------- */
+const pptxFiles = computed(() => files.value.filter((f) => f.isPptx))
+const lectureRows = computed(() => DEMO_SCHEDULE.filter((r) => r.mod === 'Л' || r.mod === 'Л·Л'))
+
+// attachedPresentation() читает localStorage напрямую — attachTrigger форсирует
+// пересчёт attachmentFor() после attach/detach в этой же сессии.
+const attachTrigger = ref(0)
+const attachmentFor = (row) => { void attachTrigger.value; return attachedPresentation(lessonId(row)) }
+
+const onPickPresentation = (row, fileId) => {
+  if (!fileId) return
+  const file = pptxFiles.value.find((f) => f.fileId === fileId)
+  if (!file) return
+  attachPresentation(lessonId(row), fileId, file.name)
+  attachTrigger.value += 1
+  toast(`«${file.name}» прикреплена к лекции «${row.topic}»`)
+}
+const removeAttachment = (row) => {
+  detachPresentation(lessonId(row))
+  attachTrigger.value += 1
+}
+
+const viewingPresentation = ref(null)
+const openPresentation = (fileId, fileName) => {
+  const promise = getParsedSlides(fileId)
+  if (!promise) {
+    toast('Файл презентации недоступен в этой сессии — переоткройте после повторной загрузки')
+    return
+  }
+  viewingPresentation.value = { fileName, promise }
 }
 
 /* ---------- Сигналы (реальные данные — если у куратора есть reporter-роль) ---------- */

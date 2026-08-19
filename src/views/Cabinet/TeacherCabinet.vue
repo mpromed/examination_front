@@ -210,6 +210,25 @@
           <div class="lg-origin">Источник: {{ pack.origin }}</div>
         </div>
 
+        <!-- реальная презентация, прикреплённая куратором -->
+        <div v-if="attachment" class="alert-card" style="margin-bottom: 18px" :class="{ ok: attachmentUsable }">
+          <CabIcon :name="attachmentUsable ? 'review' : 'alert'" class="alert-icon" />
+          <div class="alert-body">
+            <div class="at">Куратор прикрепил презентацию «{{ attachment.fileName }}»</div>
+            <div class="ad" v-if="attachmentUsable">
+              Реальные слайды — текст и картинки, разобранные из файла, а не заглушка ниже.
+            </div>
+            <div class="ad" v-else>
+              Файл был прикреплён в другой сессии браузера и сейчас недоступен — в демо без
+              сервера презентация хранится только в памяти вкладки куратора. Попросите куратора
+              открыть «Расписание» ещё раз в этой вкладке.
+            </div>
+          </div>
+          <button v-if="attachmentUsable" class="btn primary" @click="openAttachedPresentation">
+            Открыть презентацию
+          </button>
+        </div>
+
         <!-- презентация -->
         <div class="card slides-card">
           <div class="slides-head">
@@ -572,6 +591,13 @@
       </div>
     </div>
   </div>
+
+  <PresentationViewer
+    v-if="viewingPresentation"
+    :file-name="viewingPresentation.fileName"
+    :slides-promise="viewingPresentation.promise"
+    @close="viewingPresentation = null"
+  />
 </template>
 
 <script setup>
@@ -592,6 +618,8 @@ import {
   toggleThesisMark,
 } from '@/utils/lessonMaterials'
 import practiceService from '@/Services/practice'
+import PresentationViewer from '@/components/Cabinet/PresentationViewer.vue'
+import { attachedPresentation, getParsedSlides, hasFileBlob } from '@/utils/presentationStore'
 import {
   PRACTICE_STUDENTS, RUBRICS, evaluate, findRubric, findStudent, fmtTime,
   progress as practiceProgress, rubricSummary, sessions as practiceSessions,
@@ -621,6 +649,20 @@ const router = useRouter()
 // /cab/teacher/lessons/<id занятия> — второй сегмент адреса
 const lesson = computed(() => (route.params.sub ? findLesson(myRows.value, route.params.sub) : null))
 const pack = computed(() => (lesson.value ? lessonPackage(lesson.value) : null))
+
+// Реальная презентация, прикреплённая куратором в «Расписании» — если она
+// есть и файл ещё в памяти вкладки (не пережила бы перезагрузку страницы,
+// в демо без сервера для файлов), открывается вместо/поверх макета слайдов.
+const attachment = computed(() => (lesson.value ? attachedPresentation(lessonId(lesson.value)) : null))
+const attachmentUsable = computed(() => attachment.value && hasFileBlob(attachment.value.fileId))
+const viewingPresentation = ref(null)
+const openAttachedPresentation = () => {
+  if (!attachmentUsable.value) return
+  viewingPresentation.value = {
+    fileName: attachment.value.fileName,
+    promise: getParsedSlides(attachment.value.fileId),
+  }
+}
 const slideIndex = ref(0)
 const marks = ref([])
 
