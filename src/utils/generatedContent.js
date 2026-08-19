@@ -217,6 +217,10 @@ export const GENERATED_PACKAGES = [
 // тот же плеер, тот же порог 70%, та же запись сессии — ничего не дублируем.
 const TEST_ID = { 'gen-cpr-aed': 9001, 'gen-anaphylaxis': 9002, 'gen-triage': 9003 }
 
+/** Тесты, доступные куратору для прикрепления к презентации занятия —
+ *  готовый список id+имя, чтобы не заглядывать в TEST_ID снаружи модуля. */
+export const ATTACHABLE_TESTS = GENERATED_PACKAGES.map((p) => ({ id: TEST_ID[p.id], name: p.test.name }))
+
 const excerpt = (text, n = 150) => (text.length > n ? `${text.slice(0, n).trimEnd()}…` : text)
 
 /**

@@ -13,6 +13,7 @@
     template(v-else-if="material.kind === 'video'")
       video.material-video(v-if="isDirectVideo" :src="material.url" controls)
       iframe.material-frame(v-else :src="embedUrl" allowfullscreen)
+    PresentationSlideDeck(v-else-if="material.kind === 'presentation'" :slides="material.slides || []")
     .material-text(v-else ref="textRef" v-html="material.text_body")
 
   .material-viewer__footer
@@ -34,6 +35,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
+import PresentationSlideDeck from './Cabinet/PresentationSlideDeck.vue'
 
 const props = defineProps({
   material: { type: Object, required: true },

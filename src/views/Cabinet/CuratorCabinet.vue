@@ -346,34 +346,61 @@
           </p>
         </div>
         <div class="card">
-          <div v-for="row in lectureRows" :key="lessonId(row)" class="lesson-row">
-            <div class="lesson-date">
-              <span class="num">{{ row.d.slice(0, 5) }}</span>
-              <span class="lesson-week">{{ row.w }}</span>
-            </div>
-            <div class="lesson-main">
-              <div class="lesson-topic">{{ row.topic }}</div>
-              <div class="ts">{{ row.teacher }}</div>
+          <div v-for="row in lectureRows" :key="lessonId(row)" class="lecture-attach-block">
+            <div class="lesson-row">
+              <div class="lesson-date">
+                <span class="num">{{ row.d.slice(0, 5) }}</span>
+                <span class="lesson-week">{{ row.w }}</span>
+              </div>
+              <div class="lesson-main">
+                <div class="lesson-topic">{{ row.topic }}</div>
+                <div class="ts">{{ row.teacher }}</div>
+              </div>
+
+              <template v-if="attachmentFor(row)">
+                <span class="state-pill ok">{{ attachmentFor(row).fileName }}</span>
+                <button
+                  v-if="hasFileBlob(attachmentFor(row).fileId)"
+                  class="hw-link"
+                  @click="openPresentation(attachmentFor(row).fileId, attachmentFor(row).fileName)"
+                >Открыть →</button>
+                <button class="fx" title="Открепить" @click="removeAttachment(row)">✕</button>
+              </template>
+              <template v-else>
+                <select
+                  class="fk k-content"
+                  @change="onPickPresentation(row, $event.target.value); $event.target.value = ''"
+                >
+                  <option value="">прикрепить .pptx…</option>
+                  <option v-for="f in pptxFiles" :key="f.fileId" :value="f.fileId">{{ f.name }}</option>
+                </select>
+              </template>
             </div>
 
-            <template v-if="attachmentFor(row)">
-              <span class="state-pill ok">{{ attachmentFor(row).fileName }}</span>
-              <button
-                v-if="hasFileBlob(attachmentFor(row).fileId)"
-                class="hw-link"
-                @click="openPresentation(attachmentFor(row).fileId, attachmentFor(row).fileName)"
-              >Открыть →</button>
-              <button class="fx" title="Открепить" @click="removeAttachment(row)">✕</button>
-            </template>
-            <template v-else>
-              <select
-                class="fk k-content"
-                @change="onPickPresentation(row, $event.target.value); $event.target.value = ''"
-              >
-                <option value="">прикрепить .pptx…</option>
-                <option v-for="f in pptxFiles" :key="f.fileId" :value="f.fileId">{{ f.name }}</option>
+            <!-- курс из презентации: слайды → тест → (если провалил) доработка -->
+            <div v-if="attachmentFor(row)" class="lecture-course-row">
+              <span class="lcr-label">Курс из презентации:</span>
+              <select class="fk k-rec" v-model="testChoice[lessonId(row)]">
+                <option value="">тест по теме…</option>
+                <option v-for="t in ATTACHABLE_TESTS" :key="t.id" :value="t.id">{{ t.name }}</option>
               </select>
-            </template>
+              <select
+                v-if="testChoice[lessonId(row)]"
+                class="fk k-sched"
+                v-model="remedialChoice[lessonId(row)]"
+              >
+                <option value="">доработка при провале — нет</option>
+                <option
+                  v-for="t in ATTACHABLE_TESTS.filter((t) => t.id !== Number(testChoice[lessonId(row)]))"
+                  :key="t.id" :value="t.id"
+                >доработка: {{ t.name }}</option>
+              </select>
+              <button
+                v-if="testChoice[lessonId(row)]"
+                class="btn primary tiny"
+                @click="buildAndPreviewCourse(row)"
+              >Собрать и открыть курс</button>
+            </div>
           </div>
           <div v-if="!lectureRows.length" class="wg-empty">В расписании нет лекций.</div>
         </div>
@@ -433,11 +460,13 @@ import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
 import { lessonId } from '@/utils/lessonMaterials'
 import { useGlobalStore } from '@/stores/globalStore'
-import { PIPELINE_STAGES, buildPreviewCourse, buildRunLog, enqueueForReview, reviewQueueWithPackages } from '@/utils/generatedContent'
+import {
+  ATTACHABLE_TESTS, PIPELINE_STAGES, buildPreviewCourse, buildRunLog, enqueueForReview, reviewQueueWithPackages,
+} from '@/utils/generatedContent'
 import { isPptx } from '@/utils/pptxParser'
 import {
-  attachPresentation, attachedPresentation, detachPresentation,
-  getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
+  attachPresentation, attachedPresentation, attachTest, attachedTest, detachPresentation,
+  buildCourseFromPresentation, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
 } from '@/utils/presentationStore'
 
 const loginInfo = useLoginInfo()
@@ -869,6 +898,40 @@ const openPresentation = (fileId, fileName) => {
   viewingPresentation.value = { fileName, promise }
 }
 
+/**
+ * Курс «презентация → тест»: материал — реальные слайды прикреплённого
+ * .pptx, дальше тест, выбранный куратором из уже существующих в системе;
+ * если провалил порог — та же доработка (remedial_test_ids), что и в
+ * обычных курсах, а не что-то отдельное для презентаций.
+ */
+const testChoice = reactive({})
+const remedialChoice = reactive({})
+const buildAndPreviewCourse = async (row) => {
+  const lid = lessonId(row)
+  const attachment = attachmentFor(row)
+  const testId = Number(testChoice[lid])
+  const remedialTestId = remedialChoice[lid] ? Number(remedialChoice[lid]) : null
+  if (!attachment || !testId) return
+  if (!hasFileBlob(attachment.fileId)) {
+    toast('Файл презентации недоступен в этой сессии — переоткройте после повторной загрузки')
+    return
+  }
+  attachTest(lid, testId, remedialTestId)
+  const parsed = await getParsedSlides(attachment.fileId)
+  const preview = buildCourseFromPresentation({
+    lessonId: lid, title: row.topic, program: 'Лекция', slides: parsed?.slides || [], testId, remedialTestId,
+  })
+  if (!preview) {
+    toast('Не удалось собрать курс из презентации')
+    return
+  }
+  globalStore.currentCourse = preview
+  globalStore.currentCourseId = preview.course.id
+  globalStore.currentCourseName = preview.course.title
+  globalStore.group_id = 1
+  router.push(`/Course/${preview.course.id}?curatorPreview=1`)
+}
+
 /* ---------- Сигналы (реальные данные — если у куратора есть reporter-роль) ---------- */
 const SIGNAL_THRESHOLD = 70
 const loadingSignals = ref(false)
@@ -930,5 +993,14 @@ onMounted(() => {
     }
     scheduleReady.value = isScheduleBuilt()
   } catch { /* приватный режим */ }
+  // восстановить ранее выбранные тесты по занятиям — куратор не должен
+  // выбирать заново при каждом заходе на страницу расписания
+  for (const row of lectureRows.value) {
+    const saved = attachedTest(lessonId(row))
+    if (saved) {
+      testChoice[lessonId(row)] = saved.testId
+      if (saved.remedialTestId) remedialChoice[lessonId(row)] = saved.remedialTestId
+    }
+  }
 })
 </script>

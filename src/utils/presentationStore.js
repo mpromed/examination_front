@@ -12,8 +12,10 @@
  */
 
 import { parsePptx, isPptx } from './pptxParser'
+import { DEMO_TESTS } from '@/demo/demoData'
 
 const ATTACH_KEY = 'lessonPresentations:v1'
+const TEST_ATTACH_KEY = 'lessonTests:v1'
 
 const blobs = new Map() // fileId -> File
 const parsedCache = new Map() // fileId -> Promise<ParsedPptx>
@@ -64,4 +66,78 @@ export function attachedPresentation(lessonId) {
 
 export function clearAllAttachments() {
   try { localStorage.removeItem(ATTACH_KEY) } catch { /* quota */ }
+  try { localStorage.removeItem(TEST_ATTACH_KEY) } catch { /* quota */ }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Тест (и, если провалил, тест-доработка), закреплённый за занятием —
+   куратор выбирает из уже существующих в системе тестов, не сочиняет новый.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+const readTests = () => { try { return JSON.parse(localStorage.getItem(TEST_ATTACH_KEY) || '{}') } catch { return {} } }
+const writeTests = (m) => { try { localStorage.setItem(TEST_ATTACH_KEY, JSON.stringify(m)) } catch { /* quota */ } }
+
+export function attachTest(lessonId, testId, remedialTestId) {
+  const m = readTests()
+  m[lessonId] = { testId, remedialTestId: remedialTestId || null }
+  writeTests(m)
+}
+
+export function detachTest(lessonId) {
+  const m = readTests()
+  delete m[lessonId]
+  writeTests(m)
+}
+
+export function attachedTest(lessonId) {
+  return readTests()[lessonId] || null
+}
+
+/** Стабильный номер курса для пары занятие+файл — чтобы прогресс по
+ *  материалам не сбрасывался при повторном открытии в течение сессии. */
+function courseIdFor(lessonId) {
+  let h = 0
+  for (let i = 0; i < lessonId.length; i += 1) h = (h * 31 + lessonId.charCodeAt(i)) >>> 0
+  return 9600 + (h % 300)
+}
+
+/**
+ * Курс «презентация → тест» в форме, которую ждёт AdaptiveQueue.vue: один
+ * материал (реальные слайды .pptx, рендерится PresentationSlideDeck внутри
+ * MaterialViewer) → тест → если не сдал порог, тест-доработка (тот же
+ * remedial_test_ids/activeRemedial механизм, что уже работает в
+ * courseAdaptive.js для обычных курсов — здесь ничего нового не изобретено).
+ */
+export function buildCourseFromPresentation({ lessonId, title, program, slides, testId, remedialTestId, passThreshold = 70 }) {
+  if (!slides?.length || !testId || !DEMO_TESTS[testId]) return null
+  const courseId = courseIdFor(lessonId)
+  const materialLocalId = `${courseId}-slides`
+  const materials = [{
+    local_id: materialLocalId,
+    title,
+    kind: 'presentation',
+    slides,
+  }]
+  const remedialIds = remedialTestId && DEMO_TESTS[remedialTestId] ? [remedialTestId] : []
+  const steps = [
+    { kind: 'material', material_local_id: materialLocalId },
+    { kind: 'test', test_id: testId, pass_threshold: passThreshold, remedial_test_ids: remedialIds },
+  ]
+  const moduleTests = [testId, ...remedialIds].map((id) => ({ id, test_id: id, test: DEMO_TESTS[id] }))
+  return {
+    course: {
+      id: courseId,
+      title,
+      subtitle: program,
+      description: `Презентация из ${slides.length} слайдов + тест «${DEMO_TESTS[testId].name}»`,
+      is_active: true,
+      body: {
+        adaptive: { version: 1, enabled: true, steps },
+        materials,
+        randomization: { version: 1, enabled: false, module_id: null, slots: [] },
+      },
+      modules: [{ id: courseId * 10, name: title, title, module_tests: moduleTests }],
+    },
+    statuses: { test_status: {} },
+  }
 }
