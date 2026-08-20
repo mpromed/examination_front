@@ -1,6 +1,7 @@
 <template>
   <div class="cab">
     <div class="cab-role-select" :style="{ '--rs-cols': cabinets.length }">
+      <div class="rs-top"><ThemeToggle /></div>
       <div class="rs-eyebrow">{{ demoMode ? 'ДЕМО-ВЕРСИЯ · АДАПТИВНОЕ ОБУЧЕНИЕ' : 'ПЛАТФОРМА · АДАПТИВНОЕ ОБУЧЕНИЕ' }}</div>
       <div class="rs-title">{{ cabinets.length > 1 ? 'Выберите роль' : 'Личный кабинет' }}</div>
       <div class="rs-sub">
@@ -49,6 +50,7 @@ import { useRouter } from 'vue-router'
 import { useLoginInfo } from '@/stores/logInfo'
 import { availableCabinets, setActiveCabinet, homeRoute } from '@/utils/cabinetRoles'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
+import ThemeToggle from '@/components/Cabinet/ThemeToggle.vue'
 import { isDemo, resetDemoProgress } from '@/demo'
 
 const router = useRouter()

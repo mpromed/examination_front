@@ -47,6 +47,8 @@
             </button>
           </div>
 
+          <ThemeToggle />
+
           <!-- на телефоне сайдбара нет, поэтому выход живёт в шапке -->
           <button class="ws-role-btn" :title="multiRole ? 'К выбору роли' : 'Выйти'" @click="changeRole">
             <CabIcon name="exit" />
@@ -80,6 +82,7 @@
 import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CabIcon from './CabIcon.vue'
+import ThemeToggle from './ThemeToggle.vue'
 import { cabinetByKey, navItems, availableCabinets, setActiveCabinet, homeRoute } from '@/utils/cabinetRoles'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'

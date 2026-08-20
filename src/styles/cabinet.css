@@ -35,9 +35,6 @@
   --crit:#C4382F;    --crit-soft:#FCEEEC; --crit-line:#F0CBC6; --crit-ink:#A32B23;
   --pending:#6B7688; --pending-soft:#F1F3F6;
 
-  /* ── Тёмная сцена (экран выбора роли, оверлеи) ── */
-  --dark:#0E1418; --dark-soft:#18212A; --dark-line:#2A3742;
-
   /* ── Форма ── */
   --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:22px; --radius:12px;
   --sh-1:0 1px 2px rgba(16,24,40,.05);
@@ -66,31 +63,82 @@
 .cab .num{font-family:var(--mono); font-variant-numeric:tabular-nums;}
 
 /* ============================================================
+   ТЁМНАЯ ТЕМА — те же переменные, другие значения. Экран выбора
+   роли и кабинеты читают один и тот же набор токенов, поэтому
+   переключение темы даёт согласованный вид везде, а не только там,
+   где раньше была жёстко прибита тёмная палитра (экран выбора роли).
+
+   Правило применения (совпадает с системным Artifacts-паттерном):
+   1. auto — through prefers-color-scheme, если html[data-theme] не задан;
+   2. html[data-theme="dark"] — явный выбор всегда побеждает системный.
+   ============================================================ */
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .cab{
+    --canvas:#0E1418; --surface:#17202B; --surface-2:#1D2733;
+    --ink:#EDF1F5; --ink-soft:#A8B3C0; --ink-faint:#7C8894;
+    --line:#2A3542; --line-strong:#3A4655;
+
+    --accent:#2FBAD6; --accent-dark:#8FE3F2; --accent-ink:#BEEAF5;
+    --accent-soft:rgba(47,186,214,.14); --accent-line:rgba(47,186,214,.4);
+    --ok:#34D399;   --ok-soft:rgba(52,211,153,.14);  --ok-line:rgba(52,211,153,.4);  --ok-ink:#8BEFC7;
+    --warn:#FBBF24; --warn-soft:rgba(251,191,36,.14); --warn-line:rgba(251,191,36,.4); --warn-ink:#FDDD8F;
+    --crit:#FB7185; --crit-soft:rgba(251,113,133,.14); --crit-line:rgba(251,113,133,.4); --crit-ink:#FDB3BC;
+    --pending:#8B96A5; --pending-soft:rgba(139,150,165,.16);
+
+    --sh-1:0 1px 2px rgba(0,0,0,.3);
+    --sh-2:0 2px 8px rgba(0,0,0,.32), 0 1px 2px rgba(0,0,0,.2);
+    --sh-3:0 10px 28px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.24);
+    --sh-accent:0 8px 20px rgba(47,186,214,.22);
+  }
+}
+html[data-theme="dark"] .cab{
+  --canvas:#0E1418; --surface:#17202B; --surface-2:#1D2733;
+  --ink:#EDF1F5; --ink-soft:#A8B3C0; --ink-faint:#7C8894;
+  --line:#2A3542; --line-strong:#3A4655;
+
+  --accent:#2FBAD6; --accent-dark:#8FE3F2; --accent-ink:#BEEAF5;
+  --accent-soft:rgba(47,186,214,.14); --accent-line:rgba(47,186,214,.4);
+  --ok:#34D399;   --ok-soft:rgba(52,211,153,.14);  --ok-line:rgba(52,211,153,.4);  --ok-ink:#8BEFC7;
+  --warn:#FBBF24; --warn-soft:rgba(251,191,36,.14); --warn-line:rgba(251,191,36,.4); --warn-ink:#FDDD8F;
+  --crit:#FB7185; --crit-soft:rgba(251,113,133,.14); --crit-line:rgba(251,113,133,.4); --crit-ink:#FDB3BC;
+  --pending:#8B96A5; --pending-soft:rgba(139,150,165,.16);
+
+  --sh-1:0 1px 2px rgba(0,0,0,.3);
+  --sh-2:0 2px 8px rgba(0,0,0,.32), 0 1px 2px rgba(0,0,0,.2);
+  --sh-3:0 10px 28px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.24);
+  --sh-accent:0 8px 20px rgba(47,186,214,.22);
+}
+
+/* ============================================================
    ЭКРАН ВЫБОРА РОЛИ
    ============================================================ */
 .cab-role-select{
   min-height:100vh; position:relative; overflow:hidden;
   display:flex; flex-direction:column; align-items:center;
-  padding:clamp(48px, 9vh, 96px) 24px 56px; color:#EEF2F4;
+  padding:clamp(48px, 9vh, 96px) 24px 56px; color:var(--ink);
   background:
-    radial-gradient(900px 460px at 12% -12%, rgba(14,116,144,.35) 0%, transparent 62%),
-    radial-gradient(760px 420px at 88% 8%, rgba(15,138,95,.16) 0%, transparent 60%),
-    linear-gradient(180deg, var(--dark) 0%, #0A0F13 100%);
+    radial-gradient(900px 460px at 12% -12%, color-mix(in srgb, var(--accent) 22%, transparent) 0%, transparent 62%),
+    radial-gradient(760px 420px at 88% 8%, color-mix(in srgb, var(--ok) 12%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, var(--canvas) 0%, var(--surface-2) 100%);
 }
 .cab-role-select::before{
-  content:""; position:absolute; inset:0; pointer-events:none; opacity:.55;
-  background-image:repeating-linear-gradient(180deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px);
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.4;
+  background-image:repeating-linear-gradient(180deg, color-mix(in srgb, var(--ink) 3%, transparent) 0 1px, transparent 1px 3px);
+}
+.cab .rs-top{
+  position:absolute; top:20px; right:24px; z-index:2;
+  display:flex; align-items:center; gap:10px;
 }
 .cab .rs-eyebrow{
   font-family:var(--mono); font-size:11.5px; letter-spacing:.24em; text-transform:uppercase;
-  color:#67B6C7; z-index:1;
+  color:var(--accent); z-index:1;
 }
 .cab .rs-title{
   font-family:var(--display); font-weight:700; font-size:clamp(30px,4.6vw,50px);
-  letter-spacing:-.02em; margin:16px 0 8px; text-align:center; z-index:1; color:#fff;
+  letter-spacing:-.02em; margin:16px 0 8px; text-align:center; z-index:1; color:var(--ink);
 }
 .cab .rs-sub{
-  color:#A6B0B8; font-size:15px; line-height:1.6; max-width:540px;
+  color:var(--ink-soft); font-size:15px; line-height:1.6; max-width:540px;
   text-align:center; margin-bottom:clamp(30px,5vh,54px); z-index:1;
 }
 .cab .rs-cards{
@@ -99,37 +147,38 @@
 }
 @media (max-width:900px){.cab .rs-cards{grid-template-columns:minmax(0,1fr); width:100%; max-width:360px;}}
 .cab .rs-card{
-  position:relative; overflow:hidden; text-align:left; color:#EEF2F4;
-  background:linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.02) 100%);
-  border:1px solid var(--dark-line); border-radius:var(--r-xl);
+  position:relative; overflow:hidden; text-align:left; color:var(--ink);
+  background:var(--surface);
+  border:1px solid var(--line); border-radius:var(--r-xl);
   padding:26px 24px 22px; min-height:272px;
   display:flex; flex-direction:column; gap:13px;
+  box-shadow:var(--sh-2);
   transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .cab .rs-card::after{
   content:""; position:absolute; inset:auto -30% -60% -30%; height:140px; border-radius:50%;
-  background:radial-gradient(closest-side, var(--rc,#7FB9BD) 0%, transparent 100%);
+  background:radial-gradient(closest-side, var(--rc,var(--accent)) 0%, transparent 100%);
   opacity:.14; transition:opacity .18s ease;
 }
-.cab .rs-card:hover{transform:translateY(-5px); border-color:var(--rc,#3a4348); box-shadow:0 18px 40px rgba(0,0,0,.34);}
+.cab .rs-card:hover{transform:translateY(-5px); border-color:var(--rc,var(--accent-line)); box-shadow:var(--sh-3);}
 .cab .rs-card:hover::after{opacity:.24;}
-.cab .rs-glyph{width:34px; height:34px; color:var(--rc,#7FB9BD); position:relative; z-index:1;}
+.cab .rs-glyph{width:34px; height:34px; color:var(--rc,var(--accent)); position:relative; z-index:1;}
 .cab .rs-card h3{
   font-family:var(--display); font-size:19px; font-weight:600; letter-spacing:-.01em;
-  margin:0; color:#fff; position:relative; z-index:1;
+  margin:0; color:var(--ink); position:relative; z-index:1;
 }
-.cab .rs-card p{font-size:13.5px; line-height:1.6; color:#9BA6AF; margin:0; flex:1; position:relative; z-index:1;}
+.cab .rs-card p{font-size:13.5px; line-height:1.6; color:var(--ink-soft); margin:0; flex:1; position:relative; z-index:1;}
 .cab .rs-card .rs-trace{height:30px; margin-top:2px; opacity:.85; position:relative; z-index:1;}
 .cab .rs-card .rs-cta{
   font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--rc,#7FB9BD); display:flex; align-items:center; gap:6px; position:relative; z-index:1;
+  color:var(--rc,var(--accent)); display:flex; align-items:center; gap:6px; position:relative; z-index:1;
 }
 .cab .rs-exit{
-  margin-top:40px; z-index:1; background:rgba(255,255,255,.04); color:#98A3AC;
-  border:1px solid var(--dark-line); border-radius:var(--r-sm);
+  margin-top:40px; z-index:1; background:var(--surface-2); color:var(--ink-faint);
+  border:1px solid var(--line); border-radius:var(--r-sm);
   font-size:12.5px; padding:10px 20px; transition:color .15s ease, border-color .15s ease;
 }
-.cab .rs-exit:hover{color:#EEF2F4; border-color:#43525E;}
+.cab .rs-exit:hover{color:var(--ink); border-color:var(--line-strong);}
 
 /* ============================================================
    КАРКАС: сайдбар + рабочая область
@@ -196,7 +245,7 @@
 .cab .workspace{flex:1; min-width:0; height:100vh; overflow-y:auto; background:var(--canvas);}
 .cab .ws-topbar{
   position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px;
-  padding:0 28px; height:60px; background:rgba(255,255,255,.9);
+  padding:0 28px; height:60px; background:color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter:saturate(160%) blur(8px); border-bottom:1px solid var(--line);
 }
 .cab .panel-toggle{
@@ -303,7 +352,7 @@
   width:36px; height:36px; flex:0 0 auto; border-radius:10px; background:var(--warn-soft);
   display:flex; align-items:center; justify-content:center;
 }
-.cab .wg-achieve-icon.crit{background:#fff;}
+.cab .wg-achieve-icon.crit{background:var(--surface);}
 .cab .wg-achieve-icon svg{width:18px; height:18px; color:var(--warn);}
 .cab .wg-achieve-icon.crit svg{color:var(--crit);}
 .cab .wg-achieve b{display:block; font-size:13.5px; font-weight:600; margin-bottom:3px; line-height:1.35;}
@@ -939,26 +988,29 @@
   display:flex; flex-direction:column; gap:8px; align-items:center;
 }
 .cab .toast{
+  /* Тост — всегда тёмная плашка поверх страницы, независимо от темы кабинета
+     (не привязан к --ink: в тёмной теме этот токен светлый и превратил бы
+     тост в светлый на светлом тексте). */
   padding:12px 20px; border-radius:12px; font-size:13px; font-weight:500;
-  background:var(--ink); color:#F4F6F8; box-shadow:var(--sh-3);
+  background:#1C2530; color:#F4F6F8; box-shadow:var(--sh-3);
   opacity:0; transform:translateY(8px);
   animation:cabToastIn .22s ease forwards, cabToastOut .22s ease 2.7s forwards;
 }
 
 .cab .auth-overlay{
-  position:fixed; inset:0; z-index:3000; background:var(--dark);
+  position:fixed; inset:0; z-index:3000; background:var(--canvas);
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
   opacity:0; pointer-events:none; transition:opacity .28s ease;
 }
 .cab .auth-overlay.show{opacity:1; pointer-events:all;}
-.cab .auth-role{font-family:var(--display); font-weight:600; font-size:21px; color:#EEF2F4; letter-spacing:-.01em;}
-.cab .auth-scan-wrap{position:relative; width:240px; height:2px; border-radius:2px; background:var(--dark-line); overflow:hidden;}
+.cab .auth-role{font-family:var(--display); font-weight:600; font-size:21px; color:var(--ink); letter-spacing:-.01em;}
+.cab .auth-scan-wrap{position:relative; width:240px; height:2px; border-radius:2px; background:var(--line-strong); overflow:hidden;}
 .cab .auth-scan{
   position:absolute; top:0; left:-35%; width:35%; height:100%; border-radius:2px;
-  background:linear-gradient(90deg, transparent, var(--rc,#7FB9BD), transparent);
+  background:linear-gradient(90deg, transparent, var(--rc,var(--accent)), transparent);
   animation:cabScanMove 1s ease-in-out infinite;
 }
-.cab .auth-status{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:#8F9AA3; min-height:16px;}
+.cab .auth-status{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--ink-faint); min-height:16px;}
 
 .cab .sim-flag{
   position:relative; display:inline-flex; align-items:center; justify-content:center;
@@ -1096,7 +1148,7 @@
   .cab .mob-tabs{
     display:flex; position:fixed; left:0; right:0; bottom:0; z-index:900;
     padding:6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-    background:rgba(255,255,255,.96); backdrop-filter:saturate(160%) blur(10px);
+    background:color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter:saturate(160%) blur(10px);
     border-top:1px solid var(--line);
   }
   .cab .mob-tab{

@@ -729,7 +729,6 @@ const sendToGeneration = async () => {
   contentGenerating.value = true
   contentGenResult.value = null
   runLog.value = buildRunLog(chosen)
-  runLog.value.packages.forEach((p) => { rawOutputOpen[p.pkg.id] = true })
   for (let i = 0; i < PIPELINE_STAGES.length; i++) {
     contentGenStage.value = i
     await new Promise((r) => setTimeout(r, STAGE_DELAY[i] ?? 500))
