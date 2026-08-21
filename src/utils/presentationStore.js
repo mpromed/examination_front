@@ -24,20 +24,46 @@ const parsedCache = new Map() // fileId -> Promise<ParsedPptx>
  *  дата генерируется заново при каждой загрузке и ломала бы совпадение). */
 export const stableFileId = (f) => `${f.path || f.name}__${f.size}`
 
+/** Файл любого типа: презентацию потом разберём, остальное — отдадим на
+ *  скачивание ординатору как есть (см. downloadFileBlob). */
 export function registerFileBlob(id, file) {
-  if (isPptx(file)) blobs.set(id, file)
+  blobs.set(id, file)
 }
 
 export function hasFileBlob(id) {
   return blobs.has(id)
 }
 
+export function getFileBlob(id) {
+  return blobs.get(id) || null
+}
+
+/**
+ * Отдать файл пользователю. Ссылку на блоб освобождаем сразу после клика —
+ * иначе каждое скачивание держало бы копию файла в памяти вкладки до её
+ * закрытия (на 95-мегабайтных презентациях это заметно).
+ */
+export function downloadFileBlob(id, fallbackName = 'file') {
+  const file = blobs.get(id)
+  if (!file) return false
+  const url = URL.createObjectURL(file)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = file.name || fallbackName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+  return true
+}
+
 /** Разбор запускается один раз на файл и кэшируется — повторный клик не
- *  распаковывает 95 МБ заново. */
+ *  распаковывает 95 МБ заново. Не-презентации разбирать нечем. */
 export function getParsedSlides(id) {
-  if (!blobs.has(id)) return null
+  const file = blobs.get(id)
+  if (!file || !isPptx(file)) return null
   if (!parsedCache.has(id)) {
-    parsedCache.set(id, parsePptx(blobs.get(id)))
+    parsedCache.set(id, parsePptx(file))
   }
   return parsedCache.get(id)
 }

@@ -300,6 +300,114 @@
             <span class="state-pill" :class="s.kind === 'test' ? 'ok' : 'pending'">{{ SOURCE_LABEL[s.kind] }}</span>
           </div>
         </div>
+
+        <!-- ---- заметка ординаторам: текст + файлы, часть по вариантам ---- -->
+        <div class="card" style="margin-top: 18px">
+          <div class="doc-checklist-head" style="padding: 18px 20px 0">
+            <h3>Заметка ординаторам</h3>
+            <span class="state-pill" :class="note.published ? 'ok' : 'pending'">
+              {{ note.published ? 'опубликована' : 'черновик' }}
+            </span>
+          </div>
+          <div class="wg-sub" style="padding: 6px 20px 0">
+            Текст и файлы к занятию. Общие файлы видит вся группа, файлы варианта —
+            только ординаторы этого варианта.
+          </div>
+
+          <div class="note-body">
+            <textarea
+              v-model="noteText"
+              class="note-text"
+              rows="4"
+              placeholder="Что разобрать к следующему занятию, на что обратить внимание, что принести с собой…"
+              @blur="saveNoteText"
+            ></textarea>
+
+            <div
+              class="upload-zone note-upload"
+              :class="{ 'is-drag': noteDrag }"
+              @dragover.prevent="noteDrag = true"
+              @dragleave.prevent="noteDrag = false"
+              @drop.prevent="onNoteDrop"
+            >
+              <CabIcon name="upload" />
+              <p>Перетащите файлы сюда — или нажмите, чтобы выбрать</p>
+              <button class="btn" @click="noteInput && noteInput.click()">Выбрать файлы</button>
+              <input ref="noteInput" type="file" multiple style="display: none" @change="onNotePick" />
+            </div>
+
+            <!-- сколько вариантов раздатки на этом занятии -->
+            <div class="var-bar">
+              <span class="var-bar__label">Вариантов раздатки</span>
+              <div class="var-switch">
+                <button
+                  v-for="n in MAX_VARIANTS"
+                  :key="n"
+                  class="var-switch__item"
+                  :class="{ active: note.variantCount === n }"
+                  @click="setVariantCount(n)"
+                >{{ n }}</button>
+              </div>
+              <button v-if="note.variantCount > 1" class="btn" @click="doAutoSplit">
+                Разделить автоматически
+              </button>
+            </div>
+
+            <!-- файлы -->
+            <div v-if="note.files.length" class="note-files">
+              <div v-for="f in note.files" :key="f.fileId" class="doc-row note-file">
+                <CabIcon name="file" class="fi" />
+                <div class="doc-row-name">
+                  {{ f.name }}
+                  <div class="ts">{{ formatSize(f.size) }}</div>
+                </div>
+                <select
+                  class="fk"
+                  :class="variantClass(f.variant)"
+                  :value="f.variant"
+                  @change="onFileVariant(f, $event)"
+                >
+                  <option :value="0">Для всех</option>
+                  <option v-for="n in note.variantCount" :key="n" :value="n">Вариант {{ n }}</option>
+                </select>
+                <button class="fx" title="Убрать файл" @click="dropNoteFile(f)">×</button>
+              </div>
+            </div>
+            <div v-else class="note-empty">
+              Файлов пока нет — ординаторы увидят только текст заметки.
+            </div>
+
+            <!-- раскладка группы по вариантам -->
+            <template v-if="note.variantCount > 1">
+              <div class="doc-checklist-head" style="padding: 4px 0 0">
+                <h3>Кто в каком варианте</h3>
+                <span class="wg-badge">{{ splitSummary }}</span>
+              </div>
+              <div class="var-students">
+                <div v-for="s in students" :key="s.id" class="student-var">
+                  <div class="cab-avatar">{{ initials(s.name) }}</div>
+                  <div class="stud-name">{{ s.name }}</div>
+                  <div class="var-switch">
+                    <button
+                      v-for="n in note.variantCount"
+                      :key="n"
+                      class="var-switch__item"
+                      :class="{ active: variantOf(s.id) === n }"
+                      @click="assignVariant(s.id, n)"
+                    >{{ n }}</button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <div class="note-actions">
+              <button class="btn primary" :disabled="!noteReady" @click="togglePublish">
+                {{ note.published ? 'Скрыть от ординаторов' : 'Опубликовать ординаторам' }}
+              </button>
+              <span class="wg-sub" style="margin: 0">{{ publishHint }}</span>
+            </div>
+          </div>
+        </div>
       </template>
 
       <!-- ---- список занятий ---- -->
@@ -611,15 +719,22 @@ import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 import {
-  MOD_LABEL, DEMO_TODAY, isScheduleBuilt, modTagClass, parseRowDate, teacherRows, upcomingRows,
+  MOD_LABEL, DEMO_TODAY, isScheduleBuilt, lessonStudents, modTagClass, parseRowDate, teacherRows,
+  upcomingRows,
 } from '@/utils/cabinetSchedule'
+import {
+  MAX_VARIANTS, addNoteFiles, autoSplit, formatSize, lessonNote, noteHasContent, removeNoteFile,
+  saveLessonNote, setFileVariant, setStudentVariant, studentVariant, variantCounts,
+} from '@/utils/lessonNotes'
 import {
   findLesson, getThesisMarks, lessonFocus, lessonId, lessonPackage, packageState, plural,
   toggleThesisMark,
 } from '@/utils/lessonMaterials'
 import practiceService from '@/Services/practice'
 import PresentationViewer from '@/components/Cabinet/PresentationViewer.vue'
-import { attachedPresentation, getParsedSlides, hasFileBlob } from '@/utils/presentationStore'
+import {
+  attachedPresentation, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
+} from '@/utils/presentationStore'
 import {
   PRACTICE_STUDENTS, RUBRICS, evaluate, findRubric, findStudent, fmtTime,
   progress as practiceProgress, rubricSummary, sessions as practiceSessions,
@@ -696,10 +811,105 @@ const approvePack = (approved) => {
     : 'Пакет отправлен на доработку в контент-банк')
 }
 
-// при переходе к другому занятию начинаем презентацию с первого слайда
+/* ---------- Заметка ординаторам: текст, файлы, варианты раздатки ---------- */
+// Заметка живёт в localStorage, поэтому держим её копию в ref и обновляем
+// после каждой записи — иначе шаблон не узнает об изменении.
+const note = ref({ text: '', files: [], variantCount: 1, assign: {}, published: false })
+const noteText = ref('')
+const noteInput = ref(null)
+const noteDrag = ref(false)
+
+const refreshNote = () => {
+  note.value = lesson.value
+    ? lessonNote(lessonId(lesson.value))
+    : { text: '', files: [], variantCount: 1, assign: {}, published: false }
+}
+const applyNote = (patch) => {
+  if (!lesson.value) return
+  note.value = saveLessonNote(lessonId(lesson.value), patch)
+}
+
+// Кто присутствует: на практике — своя подгруппа, на лекции — весь поток.
+const students = computed(() => lessonStudents(lesson.value))
+
+const saveNoteText = () => {
+  if (noteText.value !== note.value.text) applyNote({ text: noteText.value })
+}
+
+const onNoteFiles = (list) => {
+  if (!lesson.value || !list.length) return
+  const id = lessonId(lesson.value)
+  const items = []
+  for (const f of list) {
+    const fileId = stableFileId({ path: `note/${id}/${f.name}`, size: f.size })
+    // Файл кладём в память вкладки — из localStorage его не отдать на скачивание.
+    registerFileBlob(fileId, f)
+    // Новый файл по умолчанию общий: раздать его варианту — осознанное действие.
+    items.push({ fileId, name: f.name, size: f.size || 0, variant: 0 })
+  }
+  note.value = addNoteFiles(id, items)
+  toast(`Добавлено файлов: ${items.length}`)
+}
+const onNotePick = (e) => {
+  onNoteFiles([...e.target.files])
+  e.target.value = ''
+}
+const onNoteDrop = (e) => {
+  noteDrag.value = false
+  onNoteFiles([...(e.dataTransfer?.files || [])])
+}
+const dropNoteFile = (f) => {
+  note.value = removeNoteFile(lessonId(lesson.value), f.fileId)
+}
+const onFileVariant = (f, e) => {
+  note.value = setFileVariant(lessonId(lesson.value), f.fileId, Number(e.target.value))
+}
+const variantClass = (v) => (v === 0 ? 'k-content' : `k-var${((v - 1) % 4) + 1}`)
+
+const setVariantCount = (n) => {
+  applyNote({ variantCount: n })
+  if (n === 1) return
+  // При появлении вариантов сразу раскладываем группу: пустая раскладка
+  // означала бы, что все в первом варианте — это не то, чего ждёт преподаватель.
+  if (!Object.keys(note.value.assign).length) doAutoSplit()
+}
+const doAutoSplit = () => {
+  note.value = autoSplit(lessonId(lesson.value), lesson.value)
+  toast('Группа разделена по вариантам')
+}
+const variantOf = (studentId) => studentVariant(lessonId(lesson.value), studentId)
+const assignVariant = (studentId, n) => {
+  note.value = setStudentVariant(lessonId(lesson.value), studentId, n)
+}
+const splitSummary = computed(() => {
+  if (!lesson.value) return ''
+  const counts = variantCounts(lessonId(lesson.value), lesson.value)
+  return Object.entries(counts).map(([v, c]) => `${v}-й: ${c}`).join(' · ')
+})
+
+const noteReady = computed(() => noteHasContent({ ...note.value, text: noteText.value }))
+const togglePublish = () => {
+  saveNoteText()
+  applyNote({ published: !note.value.published })
+  toast(note.value.published
+    ? 'Заметка опубликована — ординаторы видят её в разделе «Материалы»'
+    : 'Заметка скрыта от ординаторов')
+}
+const publishHint = computed(() => {
+  if (!noteReady.value) return 'Добавьте текст или файлы, чтобы опубликовать'
+  if (!note.value.published) return 'Пока не опубликовано — ординаторы заметку не видят'
+  const common = note.value.files.filter((f) => f.variant === 0).length
+  const byVariant = note.value.files.length - common
+  if (note.value.variantCount < 2) return `Видна всей группе · файлов: ${note.value.files.length}`
+  return `Общих файлов: ${common} · по вариантам: ${byVariant}`
+})
+
+// при переходе к другому занятию: слайды с начала, отметки и заметка — этого занятия
 watch(lesson, (l) => {
   slideIndex.value = 0
   marks.value = l ? getThesisMarks(lessonId(l)) : []
+  refreshNote()
+  noteText.value = note.value.text
 }, { immediate: true })
 
 const currentSlide = computed(() => pack.value?.slides[slideIndex.value] || { t: '', b: [], note: '' })

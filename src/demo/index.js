@@ -99,6 +99,8 @@ export function resetDemoProgress() {
     localStorage.removeItem('studentGeneratedTests:v1')
     localStorage.removeItem('lessonPresentations:v1')
     localStorage.removeItem('lessonTests:v1')
+    // заметки преподавателя к занятиям вместе с раскладкой группы по вариантам
+    localStorage.removeItem('lessonNotes:v1')
     // прогресс материалов курса — не только у фиксированных демо-курсов
     // (DEMO_VIEWED_MATERIALS), но и у сгенерированных курсов куратора: их id
     // заранее не известны, поэтому чистим по префиксу ключа целиком.

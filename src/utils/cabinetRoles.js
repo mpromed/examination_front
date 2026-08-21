@@ -92,7 +92,7 @@ export function navItems(role, ctx = {}) {
   const reportsRoute = ctx.isReporter === 'division-reporter' ? '/ReporterResults' : '/GroupsResults'
 
   if (role === 'student') {
-    return [
+    const items = [
       { key: 'desk', label: 'Рабочий стол', icon: 'desk', to: '/cab/student/desk' },
       {
         key: 'courses', label: 'Мои курсы', icon: 'courses', to: '/cab/student/courses',
@@ -104,7 +104,12 @@ export function navItems(role, ctx = {}) {
         match: (p) => starts(p, '/userresultspage') || starts(p, '/courseresults'),
       },
       { key: 'sched', label: 'Расписание', icon: 'sched', to: '/cab/student/sched' },
+      { key: 'materials', label: 'Материалы занятий', icon: 'file', to: '/cab/student/materials' },
     ]
+    // В ряд мобильных вкладок помещается пять пунктов: страница результатов —
+    // таблица во всю ширину, на телефоне она и так неудобна, а сводка по
+    // прогрессу есть на рабочем столе.
+    return ctx.isMobile ? items.filter((i) => i.key !== 'results') : items
   }
 
   if (role === 'teacher') {

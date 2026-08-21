@@ -188,10 +188,75 @@
       <ScheduleCalendar v-else :rows="myGroupRows" perspective="student" />
     </div>
   </div>
+
+  <!-- ======== МАТЕРИАЛЫ ЗАНЯТИЙ: заметки и файлы от преподавателя ======== -->
+  <div v-if="page === 'materials'" class="page">
+    <div class="page-inner">
+      <div class="page-head">
+        <h1>Материалы занятий</h1>
+        <p>
+          Заметки и файлы, которые выложил преподаватель. Часть файлов общая для группы,
+          часть — только для вашего варианта.
+        </p>
+      </div>
+
+      <div v-if="!lessonNotes.length" class="card">
+        <div class="empty-state">
+          <div class="empty-state__icon"><CabIcon name="file" /></div>
+          <div class="empty-state__title">Материалов пока нет</div>
+          <div class="empty-state__text">
+            Здесь появятся заметки и файлы к вашим занятиям — преподаватель выкладывает
+            их перед парой или сразу после неё.
+          </div>
+        </div>
+      </div>
+
+      <div v-for="n in lessonNotes" :key="n.lessonId" class="card note-card">
+        <button class="note-head" @click="toggleNote(n.lessonId)">
+          <div class="lesson-date">
+            <span class="num">{{ n.row.d.slice(0, 5) }}</span>
+            <span class="lesson-week">{{ n.row.w }}</span>
+          </div>
+          <div class="lesson-main">
+            <div class="lesson-topic">{{ n.row.topic }}</div>
+            <div class="ts">{{ noteSummary(n) }}</div>
+          </div>
+          <span v-if="n.note.variantCount > 1" class="state-pill warn">вариант {{ n.variant }}</span>
+          <CabIcon name="chevron" class="note-chevron" :class="{ open: openNotes[n.lessonId] }" />
+        </button>
+
+        <div v-if="openNotes[n.lessonId]" class="note-open">
+          <p v-if="n.note.text" class="note-read">{{ n.note.text }}</p>
+
+          <div v-for="f in n.files" :key="f.fileId" class="doc-row">
+            <CabIcon name="file" class="fi" />
+            <div class="doc-row-name">
+              {{ f.name }}
+              <div class="ts">{{ formatSize(f.size) }}</div>
+            </div>
+            <span class="state-pill" :class="f.variant ? 'warn' : 'pending'">
+              {{ f.variant ? 'вариант ' + f.variant : 'для всех' }}
+            </span>
+            <button
+              class="btn tiny"
+              :disabled="!canDownload(f)"
+              :title="canDownload(f) ? 'Скачать файл' : 'Файл загружен в другой сессии браузера'"
+              @click="download(f)"
+            >Скачать</button>
+          </div>
+
+          <div v-if="n.files.length && !n.files.every(canDownload)" class="note-empty">
+            Часть файлов недоступна: в демо без сервера файл живёт в памяти вкладки,
+            в которой преподаватель его загрузил.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WidgetCard from '@/components/Cabinet/WidgetCard.vue'
 import CabIcon from '@/components/Cabinet/CabIcon.vue'
@@ -207,7 +272,12 @@ import {
   buildMaterialsMap,
   getCourseResetCounter,
 } from '@/utils/courseAdaptive'
-import { isScheduleBuilt, studentRows, DEMO_STUDENT_GROUP } from '@/utils/cabinetSchedule'
+import {
+  isScheduleBuilt, studentRows, DEMO_STUDENT_GROUP, DEMO_STUDENT_ID,
+} from '@/utils/cabinetSchedule'
+import { formatSize, publishedNotesFor } from '@/utils/lessonNotes'
+import { lessonId } from '@/utils/lessonMaterials'
+import { downloadFileBlob, hasFileBlob } from '@/utils/presentationStore'
 import { bestAttempt, openGeneratedTest, studentPool } from '@/utils/generatedContent'
 import { EventBus } from '@/Services/eventBus'
 
@@ -365,4 +435,32 @@ const openCourse = (c) => {
   globalStore.getCourse(c.id, c.group_id, c.division_id)
   router.push(`/Course/${c.id}`)
 }
+
+/* ---------- Материалы занятий: то, что выложил преподаватель ---------- */
+// Файлы отфильтрованы по варианту ординатора той же функцией, которой
+// преподаватель считает «сколько увидит вариант N» — чужую раздатку сюда
+// не пропустит (utils/lessonNotes.js).
+const lessonNotes = ref([])
+const refreshNotes = () => {
+  lessonNotes.value = publishedNotesFor(myGroupRows.value, DEMO_STUDENT_ID, lessonId)
+}
+const openNotes = ref({})
+const toggleNote = (id) => { openNotes.value = { ...openNotes.value, [id]: !openNotes.value[id] } }
+
+const noteSummary = (n) => {
+  const parts = []
+  if (n.note.text) parts.push('заметка преподавателя')
+  if (n.files.length) parts.push(`файлов: ${n.files.length}`)
+  return parts.join(' · ')
+}
+// Блоб живёт в памяти вкладки: если преподаватель загрузил файл в другой
+// сессии, метаданные из localStorage есть, а самого файла нет.
+const canDownload = (f) => hasFileBlob(f.fileId)
+const download = (f) => { downloadFileBlob(f.fileId, f.name) }
+
+// Кабинет — один компонент на все разделы: при переходе между ними он не
+// перемонтируется. Поэтому заметки перечитываем на входе в раздел, иначе
+// опубликованное преподавателем не появилось бы до перезагрузки страницы.
+onMounted(refreshNotes)
+watch(page, (p) => { if (p === 'materials') refreshNotes() })
 </script>

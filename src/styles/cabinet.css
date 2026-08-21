@@ -335,7 +335,9 @@ html[data-theme="dark"] .cab{
   letter-spacing:-.02em; color:var(--ink);
 }
 .cab .wg-badge{
-  display:inline-block; background:var(--ink); color:#fff; border-radius:20px;
+  /* Контрастный чип: цвет текста берём из фона поверхности, а не жёстким #fff —
+     иначе в тёмной теме, где --ink светлеет, получается белое по белому. */
+  display:inline-block; background:var(--ink); color:var(--surface); border-radius:20px;
   font-family:var(--mono); font-size:11px; padding:5px 11px;
 }
 .cab .wg-link{
@@ -547,6 +549,8 @@ html[data-theme="dark"] .cab{
 }
 .cab .upload-zone:hover, .cab .upload-zone.is-drag{border-color:var(--accent-line); background:var(--accent-soft);}
 .cab .upload-zone p{margin:0; font-size:13.5px; color:var(--ink-soft); line-height:1.5;}
+/* Иконка в зоне загрузки: без размера svg растягивается на всю ширину карточки. */
+.cab .upload-zone > svg{width:26px; height:26px; flex:0 0 auto; color:var(--ink-faint);}
 .cab .upload-note{margin:10px 2px 0; font-size:12.5px; color:var(--accent);}
 .cab .file-list{display:flex; flex-direction:column; gap:8px; margin-top:16px;}
 .cab .file-row{
@@ -618,6 +622,12 @@ html[data-theme="dark"] .cab{
 .cab .fk.k-rec{background-color:var(--ok-soft); border-color:var(--ok-line); color:var(--ok-ink);}
 .cab .fk.k-content{background-color:var(--pending-soft); border-color:var(--line-strong); color:var(--ink-soft);}
 .cab .fk.k-sched{background-color:var(--warn-soft); border-color:var(--warn-line); color:var(--warn-ink);}
+/* Вариант раздатки — свой цвет на каждый номер, чтобы чужой файл в списке
+   бросался в глаза без чтения подписи. */
+.cab .fk.k-var1{background-color:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-ink);}
+.cab .fk.k-var2{background-color:var(--warn-soft); border-color:var(--warn-line); color:var(--warn-ink);}
+.cab .fk.k-var3{background-color:var(--ok-soft); border-color:var(--ok-line); color:var(--ok-ink);}
+.cab .fk.k-var4{background-color:var(--crit-soft); border-color:var(--crit-line); color:var(--crit-ink);}
 
 .cab .content-summary{
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
@@ -1011,6 +1021,92 @@ html[data-theme="dark"] .cab{
   animation:cabScanMove 1s ease-in-out infinite;
 }
 .cab .auth-status{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--ink-faint); min-height:16px;}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Заметка преподавателя к занятию: текст, файлы, варианты раздатки
+   ──────────────────────────────────────────────────────────────────────────── */
+
+.cab .note-body{display:flex; flex-direction:column; gap:16px; padding:16px 20px 20px;}
+.cab .note-text{
+  width:100%; box-sizing:border-box; resize:vertical; min-height:92px;
+  font:inherit; font-size:14px; line-height:1.6; color:var(--ink);
+  background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-md);
+  padding:12px 14px; transition:border-color .15s ease, background .15s ease;
+}
+.cab .note-text:focus{outline:none; border-color:var(--accent-line); background:var(--surface);}
+.cab .note-text::placeholder{color:var(--ink-faint);}
+.cab .note-upload{padding:20px 16px;}
+.cab .note-files{display:flex; flex-direction:column; gap:8px;}
+.cab .note-file{border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface-2);}
+.cab .note-file .fx{
+  border:none; background:none; color:var(--ink-faint); font-size:15px; line-height:1;
+  padding:4px 7px; border-radius:6px; flex:0 0 auto;
+}
+.cab .note-file .fx:hover{color:var(--crit); background:var(--crit-soft);}
+.cab .note-empty{
+  font-size:13px; color:var(--ink-faint); line-height:1.5;
+  padding:12px 14px; border:1px dashed var(--line-strong); border-radius:var(--r-md);
+}
+.cab .note-actions{
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px;
+  padding-top:4px; border-top:1px solid var(--line); margin-top:2px;
+}
+.cab .note-actions .btn{margin-top:14px;}
+.cab .note-actions .wg-sub{margin-top:14px; flex:1 1 200px;}
+
+/* Переключатель числа вариантов и номера варианта у ординатора — одна
+   и та же «сегментированная» кнопка, чтобы связь читалась без подписей. */
+.cab .var-bar{display:flex; align-items:center; flex-wrap:wrap; gap:12px;}
+.cab .var-bar__label{font-size:13px; font-weight:600; color:var(--ink-soft);}
+.cab .var-switch{
+  display:inline-flex; gap:2px; padding:2px; border-radius:999px;
+  background:var(--surface-2); border:1px solid var(--line);
+}
+.cab .var-switch__item{
+  min-width:30px; padding:4px 9px; border:none; border-radius:999px; cursor:pointer;
+  background:none; color:var(--ink-soft); font-family:var(--mono); font-size:12.5px; font-weight:600;
+  transition:background .15s ease, color .15s ease;
+}
+.cab .var-switch__item:hover{color:var(--accent-ink); background:var(--accent-soft);}
+.cab .var-switch__item.active{background:var(--accent); color:#fff;}
+
+.cab .var-students{display:flex; flex-direction:column; gap:6px;}
+.cab .student-var{
+  display:flex; align-items:center; gap:12px; padding:8px 12px;
+  border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface-2);
+}
+.cab .student-var .stud-name{flex:1 1 auto; min-width:0; font-size:13.5px;}
+.cab .student-var .cab-avatar{width:30px; height:30px; font-size:11px;}
+
+/* Список заметок у ординатора — сворачиваемые карточки занятий. */
+.cab .note-card{overflow:hidden; margin-bottom:12px;}
+.cab .note-head{
+  display:flex; align-items:center; gap:14px; width:100%; padding:14px 18px;
+  border:none; background:none; text-align:left; cursor:pointer;
+  transition:background .15s ease;
+}
+.cab .note-head:hover{background:var(--surface-2);}
+.cab .note-chevron{
+  width:16px; height:16px; flex:0 0 auto; color:var(--ink-faint);
+  transition:transform .2s ease;
+}
+.cab .note-chevron.open{transform:rotate(90deg);}
+.cab .note-open{
+  display:flex; flex-direction:column; gap:8px;
+  padding:4px 18px 18px; border-top:1px solid var(--line);
+}
+.cab .note-read{
+  margin:12px 0 4px; font-size:14px; line-height:1.65; color:var(--ink);
+  white-space:pre-wrap;
+}
+
+@media(max-width:760px){
+  .cab .note-body{padding:14px 14px 16px;}
+  .cab .note-head{padding:12px 14px; gap:10px;}
+  .cab .note-open{padding:4px 14px 14px;}
+  .cab .student-var{flex-wrap:wrap;}
+  .cab .student-var .stud-name{flex:1 1 100%; order:3;}
+}
 
 .cab .sim-flag{
   position:relative; display:inline-flex; align-items:center; justify-content:center;
