@@ -104,7 +104,11 @@ export function navItems(role, ctx = {}) {
         match: (p) => starts(p, '/userresultspage') || starts(p, '/courseresults'),
       },
       { key: 'sched', label: 'Расписание', icon: 'sched', to: '/cab/student/sched' },
-      { key: 'materials', label: 'Материалы занятий', icon: 'file', to: '/cab/student/materials' },
+      {
+        key: 'materials', label: 'Материалы занятий', icon: 'file', to: '/cab/student/materials',
+        // счётчик непрочитанных заданий приходит из оболочки кабинета
+        badge: ctx.newNotes || 0,
+      },
     ]
     // В ряд мобильных вкладок помещается пять пунктов: страница результатов —
     // таблица во всю ширину, на телефоне она и так неудобна, а сводка по

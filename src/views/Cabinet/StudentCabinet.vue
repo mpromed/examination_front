@@ -50,6 +50,26 @@
           <button class="wg-link" @click="$router.push('/UserResultsPage')">Подробные результаты →</button>
         </WidgetCard>
 
+        <WidgetCard title="Новые задания" icon="file" :alert="newNotes.length > 0">
+          <template v-if="newNotes.length">
+            <div class="wg-count">{{ newNotes.length }}</div>
+            <div class="wg-sub">новых заданий от преподавателя</div>
+            <div v-for="n in newNotes.slice(0, 3)" :key="n.lessonId" class="wg-row">
+              <span class="wgn">
+                <span class="kind-pill" :class="`k-${noteKind(n.note.kind).key}`">
+                  {{ noteKind(n.note.kind).short }}
+                </span>
+                {{ n.row.topic }}
+              </span>
+              <span class="wgd">{{ n.row.d.slice(0, 5) }}</span>
+            </div>
+            <button class="wg-link" @click="$router.push('/cab/student/materials')">
+              Открыть задания →
+            </button>
+          </template>
+          <div v-else class="wg-empty">Новых заданий нет</div>
+        </WidgetCard>
+
         <WidgetCard title="Требует внимания" icon="alert" :alert="critItems.length > 0" sim-tip="track-score">
           <template v-if="critItems.length">
             <div v-for="(it, i) in critItems.slice(0, 2)" :key="i" class="wg-achieve" style="margin-bottom: 10px">
@@ -211,7 +231,7 @@
         </div>
       </div>
 
-      <div v-for="n in lessonNotes" :key="n.lessonId" class="card note-card">
+      <div v-for="n in lessonNotes" :key="n.lessonId" class="card note-card" :class="{ 'is-new': n.isNew }">
         <button class="note-head" @click="toggleNote(n.lessonId)">
           <div class="lesson-date">
             <span class="num">{{ n.row.d.slice(0, 5) }}</span>
@@ -219,6 +239,7 @@
           </div>
           <div class="lesson-main">
             <div class="lesson-topic">
+              <span v-if="n.isNew" class="new-dot" title="Новое задание"></span>
               <span class="kind-pill" :class="`k-${noteKind(n.note.kind).key}`">
                 {{ noteKind(n.note.kind).label }}
               </span>
@@ -280,7 +301,7 @@ import {
 import {
   isScheduleBuilt, studentRows, DEMO_STUDENT_GROUP, DEMO_STUDENT_ID,
 } from '@/utils/cabinetSchedule'
-import { formatSize, noteKind, publishedNotesFor } from '@/utils/lessonNotes'
+import { formatSize, markNoteSeen, noteKind, publishedNotesFor } from '@/utils/lessonNotes'
 import { lessonId } from '@/utils/lessonMaterials'
 import { downloadFileBlob, hasFileBlob } from '@/utils/presentationStore'
 import { bestAttempt, openGeneratedTest, studentPool } from '@/utils/generatedContent'
@@ -449,8 +470,21 @@ const lessonNotes = ref([])
 const refreshNotes = () => {
   lessonNotes.value = publishedNotesFor(myGroupRows.value, DEMO_STUDENT_ID, lessonId)
 }
+const newNotes = computed(() => lessonNotes.value.filter((n) => n.isNew))
+
 const openNotes = ref({})
-const toggleNote = (id) => { openNotes.value = { ...openNotes.value, [id]: !openNotes.value[id] } }
+// Задание считается прочитанным, когда студент его раскрыл, а не когда просто
+// зашёл в раздел: иначе счётчик обнулялся бы, даже если он ничего не открыл.
+const toggleNote = (id) => {
+  const opening = !openNotes.value[id]
+  openNotes.value = { ...openNotes.value, [id]: opening }
+  if (!opening) return
+  const n = lessonNotes.value.find((x) => x.lessonId === id)
+  if (n?.isNew) {
+    markNoteSeen(id, n.signature)
+    n.isNew = false
+  }
+}
 
 const noteSummary = (n) => {
   const parts = [`${n.row.d} (${n.row.w})`]

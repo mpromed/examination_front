@@ -19,9 +19,18 @@
  * куратором презентации. На реальном бэкенде здесь был бы URL загруженного файла.
  */
 
+import { ref } from 'vue'
 import { DEMO_STUDENTS, lessonStudents } from './cabinetSchedule'
 
 const NOTES_KEY = 'lessonNotes:v1'
+const SEEN_KEY = 'lessonNotesSeen:v1'
+
+/**
+ * Счётчик изменений: хранилище — обычный localStorage, реактивности у него нет,
+ * а непрочитанные задания надо пересчитывать и в сайдбаре, и на рабочем столе.
+ * Любая запись бампает версию, экраны считают её зависимостью.
+ */
+export const notesVersion = ref(0)
 
 /**
  * Вид записи. Преподаватель пишет к занятию не «заметку вообще», а одну из
@@ -92,6 +101,7 @@ const readAll = () => {
 }
 const writeAll = (m) => {
   try { localStorage.setItem(NOTES_KEY, JSON.stringify(m)) } catch { /* quota */ }
+  notesVersion.value += 1
 }
 
 /** Заметка занятия — всегда полный объект, даже если её ещё не создавали. */
@@ -112,6 +122,42 @@ export function saveLessonNote(lessonId, patch) {
 /** Есть ли что показывать: пустую заметку без файлов публиковать бессмысленно. */
 export function noteHasContent(note) {
   return Boolean(note.text.trim() || note.files.length)
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Что студент уже прочитал
+
+   Отметку «прочитано» ставим не по факту существования задания, а по его
+   содержимому: если преподаватель после публикации поправил текст, сменил вид
+   или доложил файл — задание снова становится новым, иначе правка прошла бы
+   мимо студента незамеченной. Подпись считается от того, что видит именно этот
+   студент (его вариант), поэтому смена варианта тоже поднимает уведомление.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+const readSeen = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}')
+    return v && typeof v === 'object' ? v : {}
+  } catch {
+    return {}
+  }
+}
+
+export function noteSignature(note, files) {
+  const ids = files.map((f) => f.fileId).sort().join('|')
+  return [note.kind, note.text.trim(), ids].join('§')
+}
+
+export function markNoteSeen(lessonId, signature) {
+  const all = readSeen()
+  if (all[lessonId] === signature) return
+  all[lessonId] = signature
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(all)) } catch { /* quota */ }
+  notesVersion.value += 1
+}
+
+export function isNoteSeen(lessonId, signature) {
+  return readSeen()[lessonId] === signature
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -213,14 +259,25 @@ export function publishedNotesFor(rows, studentId, idOf) {
     .map((row) => ({ row, id: idOf(row) }))
     .map(({ row, id }) => ({ row, id, note: lessonNote(id) }))
     .filter(({ note }) => note.published && noteHasContent(note))
-    .map(({ row, id, note }) => ({
-      row,
-      lessonId: id,
-      note,
-      variant: studentVariant(id, studentId),
-      files: filesForStudent(id, studentId),
-    }))
+    .map(({ row, id, note }) => {
+      const files = filesForStudent(id, studentId)
+      const signature = noteSignature(note, files)
+      return {
+        row,
+        lessonId: id,
+        note,
+        variant: studentVariant(id, studentId),
+        files,
+        signature,
+        isNew: !isNoteSeen(id, signature),
+      }
+    })
     .reverse()
+}
+
+/** Сколько заданий студент ещё не открывал — для счётчика в меню. */
+export function unseenNotesFor(rows, studentId, idOf) {
+  return publishedNotesFor(rows, studentId, idOf).filter((n) => n.isNew)
 }
 
 export function studentById(id) {

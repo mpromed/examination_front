@@ -19,6 +19,7 @@
           >
             <CabIcon :name="item.icon" />
             <span>{{ item.label }}</span>
+            <span v-if="item.badge" class="sb-count">{{ item.badge }}</span>
           </button>
         </nav>
         <button class="sb-exit" @click="changeRole">
@@ -67,7 +68,10 @@
         :class="{ active: isActive(item) }"
         @click="go(item)"
       >
-        <CabIcon :name="item.icon" />
+        <span class="mob-tab__icon">
+          <CabIcon :name="item.icon" />
+          <span v-if="item.badge" class="mob-dot"></span>
+        </span>
         <span>{{ shortLabel(item.label) }}</span>
       </button>
     </nav>
@@ -84,6 +88,9 @@ import { useRoute, useRouter } from 'vue-router'
 import CabIcon from './CabIcon.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import { cabinetByKey, navItems, availableCabinets, setActiveCabinet, homeRoute } from '@/utils/cabinetRoles'
+import { notesVersion, unseenNotesFor } from '@/utils/lessonNotes'
+import { DEMO_STUDENT_ID, studentRows } from '@/utils/cabinetSchedule'
+import { lessonId } from '@/utils/lessonMaterials'
 import { useLoginInfo } from '@/stores/logInfo'
 import { useGlobalStore } from '@/stores/globalStore'
 
@@ -104,8 +111,19 @@ const collapsed = ref(false)
 const workspaceRef = ref(null)
 
 const cabinet = computed(() => cabinetByKey(props.role) || { title: '', shortTitle: 'Кабинет' })
+// Непрочитанные задания от преподавателя — счётчик рядом с пунктом меню.
+// Пересчитывается при любой записи в хранилище заметок (notesVersion).
+const newNotes = computed(() => {
+  if (props.role !== 'student') return 0
+  notesVersion.value // eslint-disable-line no-unused-expressions -- зависимость пересчёта
+  return unseenNotesFor(studentRows(), DEMO_STUDENT_ID, lessonId).length
+})
 const items = computed(() =>
-  navItems(props.role, { isReporter: loginInfo.isReporter, isMobile: globalStore.isMobile })
+  navItems(props.role, {
+    isReporter: loginInfo.isReporter,
+    isMobile: globalStore.isMobile,
+    newNotes: newNotes.value,
+  })
 )
 const myCabinets = computed(() => availableCabinets(loginInfo.roles))
 const multiRole = computed(() => myCabinets.value.length > 1)
