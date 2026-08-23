@@ -301,25 +301,38 @@
           </div>
         </div>
 
-        <!-- ---- заметка ординаторам: текст + файлы, часть по вариантам ---- -->
+        <!-- ---- задание студентам: текст + файлы, часть по вариантам ---- -->
         <div class="card" style="margin-top: 18px">
           <div class="doc-checklist-head" style="padding: 18px 20px 0">
-            <h3>Заметка ординаторам</h3>
+            <h3>Задание студентам</h3>
             <span class="state-pill" :class="note.published ? 'ok' : 'pending'">
-              {{ note.published ? 'опубликована' : 'черновик' }}
+              {{ note.published ? 'опубликовано' : 'черновик' }}
             </span>
           </div>
           <div class="wg-sub" style="padding: 6px 20px 0">
             Текст и файлы к занятию. Общие файлы видит вся группа, файлы варианта —
-            только ординаторы этого варианта.
+            только студенты этого варианта.
           </div>
 
           <div class="note-body">
+            <!-- вид записи: у «принести к паре» и «сделать после» разные сроки,
+                 поэтому студент должен различать их с одного взгляда -->
+            <div class="kind-picker">
+              <button
+                v-for="k in NOTE_KINDS"
+                :key="k.key"
+                class="kind-chip"
+                :class="[`k-${k.key}`, { active: note.kind === k.key }]"
+                @click="setKind(k.key)"
+              >{{ k.label }}</button>
+            </div>
+            <div class="kind-hint">{{ activeKind.hint }}</div>
+
             <textarea
               v-model="noteText"
               class="note-text"
               rows="4"
-              placeholder="Что разобрать к следующему занятию, на что обратить внимание, что принести с собой…"
+              :placeholder="activeKind.placeholder"
               @blur="saveNoteText"
             ></textarea>
 
@@ -374,7 +387,7 @@
               </div>
             </div>
             <div v-else class="note-empty">
-              Файлов пока нет — ординаторы увидят только текст заметки.
+              Файлов пока нет — студенты увидят только текст задания.
             </div>
 
             <!-- раскладка группы по вариантам -->
@@ -402,7 +415,7 @@
 
             <div class="note-actions">
               <button class="btn primary" :disabled="!noteReady" @click="togglePublish">
-                {{ note.published ? 'Скрыть от ординаторов' : 'Опубликовать ординаторам' }}
+                {{ note.published ? 'Скрыть от студентов' : 'Опубликовать студентам' }}
               </button>
               <span class="wg-sub" style="margin: 0">{{ publishHint }}</span>
             </div>
@@ -723,8 +736,9 @@ import {
   upcomingRows,
 } from '@/utils/cabinetSchedule'
 import {
-  MAX_VARIANTS, addNoteFiles, autoSplit, formatSize, lessonNote, noteHasContent, removeNoteFile,
-  saveLessonNote, setFileVariant, setStudentVariant, studentVariant, variantCounts,
+  DEFAULT_KIND, MAX_VARIANTS, NOTE_KINDS, addNoteFiles, autoSplit, formatSize, lessonNote,
+  noteHasContent, noteKind, removeNoteFile, saveLessonNote, setFileVariant, setStudentVariant,
+  studentVariant, variantCounts,
 } from '@/utils/lessonNotes'
 import {
   findLesson, getThesisMarks, lessonFocus, lessonId, lessonPackage, packageState, plural,
@@ -811,19 +825,24 @@ const approvePack = (approved) => {
     : 'Пакет отправлен на доработку в контент-банк')
 }
 
-/* ---------- Заметка ординаторам: текст, файлы, варианты раздатки ---------- */
+/* ---------- Задание студентам: вид, текст, файлы, варианты раздатки ---------- */
 // Заметка живёт в localStorage, поэтому держим её копию в ref и обновляем
 // после каждой записи — иначе шаблон не узнает об изменении.
-const note = ref({ text: '', files: [], variantCount: 1, assign: {}, published: false })
+const EMPTY_NOTE = {
+  kind: DEFAULT_KIND, text: '', files: [], variantCount: 1, assign: {}, published: false,
+}
+const note = ref({ ...EMPTY_NOTE })
 const noteText = ref('')
 const noteInput = ref(null)
 const noteDrag = ref(false)
 
 const refreshNote = () => {
-  note.value = lesson.value
-    ? lessonNote(lessonId(lesson.value))
-    : { text: '', files: [], variantCount: 1, assign: {}, published: false }
+  note.value = lesson.value ? lessonNote(lessonId(lesson.value)) : { ...EMPTY_NOTE }
 }
+// Вид записи задаёт и подсказку под кнопками, и placeholder поля ввода —
+// «принести к паре» и «сделать после пары» подсказывают разное.
+const activeKind = computed(() => noteKind(note.value.kind))
+const setKind = (key) => applyNote({ kind: key })
 const applyNote = (patch) => {
   if (!lesson.value) return
   note.value = saveLessonNote(lessonId(lesson.value), patch)
@@ -892,12 +911,12 @@ const togglePublish = () => {
   saveNoteText()
   applyNote({ published: !note.value.published })
   toast(note.value.published
-    ? 'Заметка опубликована — ординаторы видят её в разделе «Материалы»'
-    : 'Заметка скрыта от ординаторов')
+    ? 'Опубликовано — студенты видят задание в разделе «Задания и материалы»'
+    : 'Задание скрыто от студентов')
 }
 const publishHint = computed(() => {
   if (!noteReady.value) return 'Добавьте текст или файлы, чтобы опубликовать'
-  if (!note.value.published) return 'Пока не опубликовано — ординаторы заметку не видят'
+  if (!note.value.published) return 'Пока не опубликовано — студенты задание не видят'
   const common = note.value.files.filter((f) => f.variant === 0).length
   const byVariant = note.value.files.length - common
   if (note.value.variantCount < 2) return `Видна всей группе · файлов: ${note.value.files.length}`

@@ -193,20 +193,20 @@
   <div v-if="page === 'materials'" class="page">
     <div class="page-inner">
       <div class="page-head">
-        <h1>Материалы занятий</h1>
+        <h1>Задания и материалы</h1>
         <p>
-          Заметки и файлы, которые выложил преподаватель. Часть файлов общая для группы,
-          часть — только для вашего варианта.
+          Что задал преподаватель к занятиям и какие файлы к этому приложил.
+          Часть файлов общая для группы, часть — только для вашего варианта.
         </p>
       </div>
 
       <div v-if="!lessonNotes.length" class="card">
         <div class="empty-state">
           <div class="empty-state__icon"><CabIcon name="file" /></div>
-          <div class="empty-state__title">Материалов пока нет</div>
+          <div class="empty-state__title">Заданий пока нет</div>
           <div class="empty-state__text">
-            Здесь появятся заметки и файлы к вашим занятиям — преподаватель выкладывает
-            их перед парой или сразу после неё.
+            Здесь появятся домашние задания, подготовка к занятиям и файлы к ним —
+            преподаватель выкладывает их перед парой или сразу после неё.
           </div>
         </div>
       </div>
@@ -218,7 +218,12 @@
             <span class="lesson-week">{{ n.row.w }}</span>
           </div>
           <div class="lesson-main">
-            <div class="lesson-topic">{{ n.row.topic }}</div>
+            <div class="lesson-topic">
+              <span class="kind-pill" :class="`k-${noteKind(n.note.kind).key}`">
+                {{ noteKind(n.note.kind).label }}
+              </span>
+              {{ n.row.topic }}
+            </div>
             <div class="ts">{{ noteSummary(n) }}</div>
           </div>
           <span v-if="n.note.variantCount > 1" class="state-pill warn">вариант {{ n.variant }}</span>
@@ -275,7 +280,7 @@ import {
 import {
   isScheduleBuilt, studentRows, DEMO_STUDENT_GROUP, DEMO_STUDENT_ID,
 } from '@/utils/cabinetSchedule'
-import { formatSize, publishedNotesFor } from '@/utils/lessonNotes'
+import { formatSize, noteKind, publishedNotesFor } from '@/utils/lessonNotes'
 import { lessonId } from '@/utils/lessonMaterials'
 import { downloadFileBlob, hasFileBlob } from '@/utils/presentationStore'
 import { bestAttempt, openGeneratedTest, studentPool } from '@/utils/generatedContent'
@@ -448,8 +453,7 @@ const openNotes = ref({})
 const toggleNote = (id) => { openNotes.value = { ...openNotes.value, [id]: !openNotes.value[id] } }
 
 const noteSummary = (n) => {
-  const parts = []
-  if (n.note.text) parts.push('заметка преподавателя')
+  const parts = [`${n.row.d} (${n.row.w})`]
   if (n.files.length) parts.push(`файлов: ${n.files.length}`)
   return parts.join(' · ')
 }

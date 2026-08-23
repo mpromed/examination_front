@@ -1027,6 +1027,32 @@ html[data-theme="dark"] .cab{
    ──────────────────────────────────────────────────────────────────────────── */
 
 .cab .note-body{display:flex; flex-direction:column; gap:16px; padding:16px 20px 20px;}
+
+/* Выбор вида задания. Цвет вида один и тот же у кнопки выбора (преподаватель)
+   и у метки в списке (студент) — так «домашнее» узнаётся по цвету, а не по
+   чтению подписи. */
+.cab .kind-picker{display:flex; flex-wrap:wrap; gap:8px;}
+.cab .kind-chip{
+  padding:7px 14px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600;
+  border:1px solid var(--line); background:var(--surface-2); color:var(--ink-soft);
+  transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.cab .kind-chip:hover{border-color:var(--line-strong); color:var(--ink);}
+.cab .kind-chip.k-prep.active{background:var(--warn-soft); border-color:var(--warn-line); color:var(--warn-ink);}
+.cab .kind-chip.k-homework.active{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-ink);}
+.cab .kind-chip.k-topic.active{background:var(--ok-soft); border-color:var(--ok-line); color:var(--ok-ink);}
+.cab .kind-chip.k-note.active{background:var(--pending-soft); border-color:var(--line-strong); color:var(--ink);}
+.cab .kind-hint{margin-top:-8px; font-size:12.5px; color:var(--ink-faint);}
+
+.cab .kind-pill{
+  display:inline-block; margin-right:8px; vertical-align:middle;
+  padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700;
+  letter-spacing:.01em; border:1px solid transparent;
+}
+.cab .kind-pill.k-prep{background:var(--warn-soft); border-color:var(--warn-line); color:var(--warn-ink);}
+.cab .kind-pill.k-homework{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-ink);}
+.cab .kind-pill.k-topic{background:var(--ok-soft); border-color:var(--ok-line); color:var(--ok-ink);}
+.cab .kind-pill.k-note{background:var(--pending-soft); border-color:var(--line-strong); color:var(--ink-soft);}
 .cab .note-text{
   width:100%; box-sizing:border-box; resize:vertical; min-height:92px;
   font:inherit; font-size:14px; line-height:1.6; color:var(--ink);
