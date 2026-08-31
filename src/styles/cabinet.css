@@ -430,7 +430,7 @@ html[data-theme="dark"] .cab{
 .cab .signal-note{
   margin-top:14px; padding:11px 14px; border-radius:var(--r-md);
   background:var(--crit-soft); border:1px solid var(--crit-line);
-  color:#8E3A32; font-size:12.5px; line-height:1.5;
+  color:var(--crit-ink); font-size:12.5px; line-height:1.5;
 }
 
 /* ============================================================
@@ -758,7 +758,7 @@ html[data-theme="dark"] .cab{
 .cab .alert-icon{width:34px; height:34px; flex:0 0 auto; color:var(--crit);}
 .cab .alert-body{flex:1; min-width:220px;}
 .cab .alert-body .at{font-family:var(--display); font-weight:600; font-size:14.5px; color:var(--ink); margin-bottom:4px;}
-.cab .alert-body .ad{font-size:12.5px; color:#8E3A32; line-height:1.5;}
+.cab .alert-body .ad{font-size:12.5px; color:var(--crit-ink); line-height:1.5;}
 .cab .alert-card.ok{background:var(--ok-soft); border-color:var(--ok-line);}
 .cab .alert-card.ok .alert-icon{color:var(--ok);}
 .cab .alert-card.ok .alert-body .ad{color:var(--ok-ink);}
@@ -1236,7 +1236,7 @@ html[data-theme="dark"] .cab{
 .cab .dtp-option-text{flex:1; min-width:0;}
 .cab .dtp-explain{padding:14px 16px; border-radius:var(--r-md); font-size:13.5px; line-height:1.55;}
 .cab .dtp-explain.ok{background:var(--ok-soft); border:1px solid var(--ok-line); color:#0B6B4A;}
-.cab .dtp-explain.crit{background:var(--crit-soft); border:1px solid var(--crit-line); color:#8E3A32;}
+.cab .dtp-explain.crit{background:var(--crit-soft); border:1px solid var(--crit-line); color:var(--crit-ink);}
 .cab .dtp-explain p{margin:7px 0 0;}
 .cab .dtp-curator-note{
   padding:12px 16px; border-radius:var(--r-md); font-size:13px; line-height:1.5;

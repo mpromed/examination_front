@@ -9,10 +9,10 @@
       <div class="widget-grid">
         <WidgetCard title="Сигналы" icon="signals" :alert="signals.length > 0" sim-tip="mass-signal">
           <template v-if="signals.length">
-            <div class="wg-sub" style="color: #8a4038">
+            <div class="wg-sub" style="color: var(--crit-ink)">
               «{{ signals[0].courseName }}» · {{ signals[0].unitName }} — успешность {{ signals[0].success }}% (ниже порога)
             </div>
-            <button class="wg-link" style="color: #8a4038" @click="$router.push('/cab/curator/signals')">Перейти к сигналам →</button>
+            <button class="wg-link" style="color: var(--crit-ink)" @click="$router.push('/cab/curator/signals')">Перейти к сигналам →</button>
           </template>
           <template v-else>
             <div class="wg-empty">Массовых отклонений нет</div>

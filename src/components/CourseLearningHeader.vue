@@ -133,7 +133,7 @@ defineProps({
   :deep(.p-progressbar) {
     height: 9px;
     border-radius: 99px;
-    background: #E2E8F0;
+    background: var(--border);
   }
   :deep(.p-progressbar-value) {
     background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);

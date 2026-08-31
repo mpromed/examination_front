@@ -97,7 +97,7 @@ watch(
 .material-viewer__header {
   padding: 24px 28px 20px;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(135deg, var(--color-primary-50) 0%, #F0F9FF 100%);
+  background: linear-gradient(135deg, var(--color-primary-50) 0%, var(--color-primary-100) 100%);
 }
 
 .material-kind-tag {

@@ -144,6 +144,95 @@
   --fluid-3xl: clamp(26px, 2.6vw + 14px, 44px);
 }
 
+/* ============================================================
+   Тёмная тема для страниц платформы (курс, материалы, отчёты).
+
+   Эти страницы старше ролевых кабинетов и живут на своём наборе
+   токенов, поэтому при переключении темы оставались светлыми —
+   белая карточка материала на тёмном фоне кабинета. Переопределяем
+   здесь ровно те же переменные и по той же схеме, что в cabinet.css:
+     1. системная тёмная — пока пользователь не выбрал светлую явно;
+     2. html[data-theme="dark"] — явный выбор всегда побеждает.
+   Меняются только цвета: размеры, шрифты и отступы общие для обеих тем.
+   ============================================================ */
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]){
+    --bg:#0E1418;
+    --surface:#1D2733;
+    --text:#EDF1F5;
+    --mute:#A8B3C0;
+    --border:#2A3542;
+    --card:#17202B;
+    --canvas:#0E1418;
+    --canvas-2:#131B22;
+
+    /* Акценты осветляем: на тёмном фоне исходные тона слишком глухие */
+    --primary:#2FBAD6; --primary-hover:#5BCBE1; --primary-light:#7FDCEC;
+    --accent:#5BCBE1;
+    --success:#34D399; --warning:#FBBF24; --danger:#FB7185;
+
+    --color-muted-100:#1D2733; --color-muted-200:#2A3542; --color-muted-300:#3A4655;
+    --color-muted-500:#A8B3C0; --color-muted-600:#BCC6D2; --color-muted-700:#D3DBE4;
+    --color-primary-50:rgba(47,186,214,.12); --color-primary-100:rgba(47,186,214,.2);
+    --color-primary-700:#8FE3F2;
+    --color-success-50:rgba(52,211,153,.12); --color-success-600:#34D399; --color-success-700:#8BEFC7;
+    --color-warning-50:rgba(251,191,36,.12); --color-warning-700:#FDDD8F;
+
+    --shadow-xs:0 1px 2px rgba(0,0,0,.3);
+    --shadow-sm:0 1px 3px rgba(0,0,0,.35);
+    --shadow-card:0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:0 8px 24px rgba(0,0,0,.5);
+  }
+}
+html[data-theme="dark"]{
+  --bg:#0E1418;
+  --surface:#1D2733;
+  --text:#EDF1F5;
+  --mute:#A8B3C0;
+  --border:#2A3542;
+  --card:#17202B;
+  --canvas:#0E1418;
+  --canvas-2:#131B22;
+
+  --primary:#2FBAD6; --primary-hover:#5BCBE1; --primary-light:#7FDCEC;
+  --accent:#5BCBE1;
+  --success:#34D399; --warning:#FBBF24; --danger:#FB7185;
+
+  --color-muted-100:#1D2733; --color-muted-200:#2A3542; --color-muted-300:#3A4655;
+  --color-muted-500:#A8B3C0; --color-muted-600:#BCC6D2; --color-muted-700:#D3DBE4;
+  --color-primary-50:rgba(47,186,214,.12); --color-primary-100:rgba(47,186,214,.2);
+  --color-primary-700:#8FE3F2;
+  --color-success-50:rgba(52,211,153,.12); --color-success-600:#34D399; --color-success-700:#8BEFC7;
+  --color-warning-50:rgba(251,191,36,.12); --color-warning-700:#FDDD8F;
+
+  --shadow-xs:0 1px 2px rgba(0,0,0,.3);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.35);
+  --shadow-card:0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 4px 12px rgba(0,0,0,.4);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.5);
+}
+
+/* PrimeVue приносит свою светлую тему и наших токенов не знает. Переопределяем
+   то, что реально попадается на страницах курса: полосу прогресса и метки.
+   Цвета берём из уже перевёрнутых токенов, чтобы не заводить второй набор. */
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .p-progressbar{background:var(--border);}
+  html:not([data-theme="light"]) .p-tag.p-tag-success{background:var(--color-success-50); color:var(--color-success-700);}
+  html:not([data-theme="light"]) .p-tag.p-tag-info{background:var(--color-primary-50); color:var(--color-primary-700);}
+  html:not([data-theme="light"]) .p-tag.p-tag-warn,
+  html:not([data-theme="light"]) .p-tag.p-tag-warning{background:var(--color-warning-50); color:var(--color-warning-700);}
+  html:not([data-theme="light"]) .p-tag.p-tag-danger{background:rgba(251,113,133,.14); color:#FDB3BC;}
+  html:not([data-theme="light"]) .p-tag.p-tag-secondary{background:var(--color-muted-100); color:var(--mute);}
+}
+html[data-theme="dark"] .p-progressbar{background:var(--border);}
+html[data-theme="dark"] .p-tag.p-tag-success{background:var(--color-success-50); color:var(--color-success-700);}
+html[data-theme="dark"] .p-tag.p-tag-info{background:var(--color-primary-50); color:var(--color-primary-700);}
+html[data-theme="dark"] .p-tag.p-tag-warn,
+html[data-theme="dark"] .p-tag.p-tag-warning{background:var(--color-warning-50); color:var(--color-warning-700);}
+html[data-theme="dark"] .p-tag.p-tag-danger{background:rgba(251,113,133,.14); color:#FDB3BC;}
+html[data-theme="dark"] .p-tag.p-tag-secondary{background:var(--color-muted-100); color:var(--mute);}
+
 /* Base typography */
 html, body {
   font-family: var(--font-ui);
