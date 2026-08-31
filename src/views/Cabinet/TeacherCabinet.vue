@@ -216,7 +216,8 @@
           <div class="alert-body">
             <div class="at">Куратор прикрепил презентацию «{{ attachment.fileName }}»</div>
             <div class="ad" v-if="attachmentUsable">
-              Реальные слайды — текст и картинки, разобранные из файла, а не заглушка ниже.
+              Можно листать слайды прямо здесь или скачать исходный файл, чтобы вести
+              занятие из PowerPoint.
             </div>
             <div class="ad" v-else>
               Файл был прикреплён в другой сессии браузера и сейчас недоступен — в демо без
@@ -224,9 +225,12 @@
               открыть «Расписание» ещё раз в этой вкладке.
             </div>
           </div>
-          <button v-if="attachmentUsable" class="btn primary" @click="openAttachedPresentation">
-            Открыть презентацию
-          </button>
+          <template v-if="attachmentUsable">
+            <button class="btn primary" @click="openAttachedPresentation">
+              Открыть в браузере
+            </button>
+            <button class="btn" @click="downloadAttachment">Скачать файл</button>
+          </template>
         </div>
 
         <!-- презентация -->
@@ -351,7 +355,7 @@
 
             <!-- сколько вариантов раздатки на этом занятии -->
             <div class="var-bar">
-              <span class="var-bar__label">Вариантов раздатки</span>
+              <span class="var-bar__label">Варианты</span>
               <div class="var-switch">
                 <button
                   v-for="n in MAX_VARIANTS"
@@ -747,7 +751,8 @@ import {
 import practiceService from '@/Services/practice'
 import PresentationViewer from '@/components/Cabinet/PresentationViewer.vue'
 import {
-  attachedPresentation, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
+  attachedPresentation, downloadFileBlob, getParsedSlides, hasFileBlob, registerFileBlob,
+  stableFileId,
 } from '@/utils/presentationStore'
 import {
   PRACTICE_STUDENTS, RUBRICS, evaluate, findRubric, findStudent, fmtTime,
@@ -791,6 +796,12 @@ const openAttachedPresentation = () => {
     fileName: attachment.value.fileName,
     promise: getParsedSlides(attachment.value.fileId),
   }
+}
+// Разобранные слайды удобны, чтобы быстро глянуть содержание, но вести занятие
+// преподаватель может привычнее из PowerPoint — поэтому исходный файл тоже отдаём.
+const downloadAttachment = () => {
+  if (!attachmentUsable.value) return
+  downloadFileBlob(attachment.value.fileId, attachment.value.fileName)
 }
 const slideIndex = ref(0)
 const marks = ref([])
