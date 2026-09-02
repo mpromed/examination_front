@@ -119,7 +119,10 @@
               <select class="fk" :class="'k-' + kindClass(f.kind)" v-model="f.kind">
                 <option v-for="k in KIND_OPTIONS" :key="k" :value="k">{{ k }}</option>
               </select>
-              <span class="fs">{{ f.size ? formatSize(f.size) + ' · ' : '' }}загружено</span>
+              <span class="fs">
+                {{ f.size ? formatSize(f.size) + ' · ' : ''
+                }}{{ f.isPptx && !hasFileBlob(f.fileId) ? 'нужно загрузить заново' : 'загружено' }}
+              </span>
               <button
                 v-if="f.isPptx && hasFileBlob(f.fileId)"
                 class="btn tiny"
@@ -358,7 +361,10 @@
               </div>
 
               <template v-if="attachmentFor(row)">
-                <span class="state-pill ok">{{ attachmentFor(row).fileName }}</span>
+                <span
+                  class="state-pill"
+                  :class="hasFileBlob(attachmentFor(row).fileId) ? 'ok' : 'warn'"
+                >{{ attachmentFor(row).fileName }}{{ hasFileBlob(attachmentFor(row).fileId) ? '' : ' · нужно загрузить заново' }}</span>
                 <button
                   v-if="hasFileBlob(attachmentFor(row).fileId)"
                   class="hw-link"
@@ -372,7 +378,12 @@
                   @change="onPickPresentation(row, $event.target.value); $event.target.value = ''"
                 >
                   <option value="">прикрепить .pptx…</option>
-                  <option v-for="f in pptxFiles" :key="f.fileId" :value="f.fileId">{{ f.name }}</option>
+                  <option
+                    v-for="f in pptxFiles"
+                    :key="f.fileId"
+                    :value="f.fileId"
+                    :disabled="!hasFileBlob(f.fileId)"
+                  >{{ f.name }}{{ hasFileBlob(f.fileId) ? '' : ' — загрузите заново' }}</option>
                 </select>
               </template>
             </div>
@@ -396,7 +407,7 @@
                 >доработка: {{ t.name }}</option>
               </select>
               <button
-                v-if="testChoice[lessonId(row)]"
+                v-if="testChoice[lessonId(row)] && hasFileBlob(attachmentFor(row).fileId)"
                 class="btn primary tiny"
                 @click="buildAndPreviewCourse(row)"
               >Собрать и открыть курс</button>
