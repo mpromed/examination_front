@@ -134,11 +134,20 @@
           </div>
 
           <h3>Во что превращается</h3>
+          <p>Получается курс ровно из двух шагов:</p>
           <ol class="gd-ol">
-            <li><b>Шаг «материал»</b> — слайды листаются прямо в курсе: заголовок, тезисы, картинки.</li>
-            <li><b>Шаг «тест»</b> — куратор выбирает существующий тест из системы, новый не сочиняется.</li>
-            <li><b>Шаг «доработка»</b> — второй тест, который появится, только если первый сдан ниже порога.</li>
+            <li><b>Шаг «материал»</b> — <em>все</em> слайды одним шагом: заголовок, тезисы, картинки, листаются прямо в курсе.</li>
+            <li><b>Шаг «тест»</b> — тест, который куратор выбирает вручную из уже существующих в системе.
+              Плюс тест-доработка, если он её указал: она появится, только когда первый сдан ниже порога.</li>
           </ol>
+
+          <div class="gd-warnbox">
+            <b>Это контейнер, а не генерация.</b> Содержание слайдов не анализируется:
+            они не делятся на смысловые блоки, вопросы по ним не создаются, связи
+            «слайд ↔ вопрос» нет. Доработка при провале выдаёт второй тест, а не
+            возвращает к непонятым слайдам. Настоящее здесь — разбор файла
+            и проигрывание курса штатным плеером.
+          </div>
           <p class="gd-note">
             Порог по умолчанию 70%. Механизм доработки не новый: это то же поле
             <code>remedial_test_ids</code>, на котором работает адаптивность
@@ -236,32 +245,48 @@
           </p>
         </section>
 
-        <!-- ─────────── Что настоящее ─────────── -->
+        <!-- ─────────── Состояние проекта ─────────── -->
         <section v-if="active === 'real'">
           <p class="gd-lead">
-            Важный раздел: в демо часть механизмов работает по-настоящему, часть
-            воспроизводит поведение боевого конвейера. Здесь честная граница.
+            Что и как работает на самом деле. У каждого пункта — статус и строка
+            «чем проверено»: без неё статус не поднимается выше «с ограничением».
           </p>
 
-          <h3 class="gd-h-ok">Работает по-настоящему</h3>
-          <ul class="gd-list gd-ok">
-            <li v-for="x in REAL" :key="x">{{ x }}</li>
+          <div class="gd-legend">
+            <span v-for="st in STATUS_LIST" :key="st.key" class="gd-legend-item">
+              <span class="gd-status" :class="'s-' + st.tone">{{ st.label }}</span>
+              <span>{{ st.meaning }}</span>
+            </span>
+          </div>
+
+          <div v-for="c in CAPABILITIES" :key="c.id" class="gd-cap">
+            <div class="gd-cap-head">
+              <h4>{{ c.title }}</h4>
+              <span class="gd-status" :class="'s-' + STATUS[c.status].tone">{{ STATUS[c.status].label }}</span>
+            </div>
+            <p class="gd-cap-row"><b>как устроено</b> {{ c.how }}</p>
+            <p class="gd-cap-row"><b>чем проверено</b> {{ c.verified }}</p>
+            <p v-if="c.limits" class="gd-cap-row gd-cap-limit"><b>ограничение</b> {{ c.limits }}</p>
+            <p v-if="c.todo" class="gd-cap-row gd-cap-todo"><b>чтобы стало полноценным</b> {{ c.todo }}</p>
+          </div>
+
+          <h3>Контекст стенда</h3>
+          <ul class="gd-list">
+            <li><b>Ветка</b> — <code>{{ CONTEXT.branch }}</code></li>
+            <li>{{ CONTEXT.mode }}</li>
+            <li>{{ CONTEXT.realPipeline }}</li>
           </ul>
 
-          <h3 class="gd-h-warn">Воспроизводит поведение</h3>
-          <ul class="gd-list gd-warn">
-            <li v-for="x in SIMULATED" :key="x">{{ x }}</li>
+          <h3>Что дальше</h3>
+          <ul class="gd-list">
+            <li v-for="n in NEXT" :key="n">{{ n }}</li>
           </ul>
 
-          <h3>Где живёт боевой конвейер</h3>
-          <p>
-            Настоящая генерация — отдельный инструмент вне этого приложения:
-            <code>конвейер/uzd/run_generation.py</code>. Он ходит в Claude API
-            и во внешние источники, складывает результат в
-            <code>runs/run-NNN</code>, а платные стадии выполняет только
-            с явным флагом <code>--generate</code>. Стадии в демо названы так же
-            и идут в том же порядке — чтобы то, что вы видите на экране,
-            соответствовало тому, что происходит в боевом прогоне.
+          <p class="gd-note">
+            Этот раздел не написан руками в панели, а собирается из
+            <code>src/docs/projectState.js</code> — того же файла, который служит
+            документацией проекта. Поэтому текст на экране и документация
+            не могут разойтись.
           </p>
         </section>
       </div>
@@ -273,6 +298,7 @@
 import { ref } from 'vue'
 import { PIPELINE_STAGES } from '@/utils/generatedContent'
 import { NOTE_KINDS } from '@/utils/lessonNotes'
+import { CAPABILITIES, CONTEXT, NEXT, STATUS } from '@/docs/projectState'
 
 defineEmits(['close'])
 
@@ -282,7 +308,7 @@ const SECTIONS = [
   { id: 'pptx', label: 'Курс из презентации' },
   { id: 'plan', label: 'Программа и расписание' },
   { id: 'markup', label: 'Разметка материала' },
-  { id: 'real', label: 'Что настоящее' },
+  { id: 'real', label: 'Состояние проекта' },
 ]
 const active = ref('map')
 
@@ -374,19 +400,7 @@ const SCHEDULE_STEPS = [
   'Разводит группы по кабинетам и добавляет резервные дни.',
 ]
 
-const REAL = [
-  'Разбор .pptx прямо в браузере — распаковка архива, текст, картинки. Проверено на реальных презентациях, включая 95 МБ и 65 слайдов.',
-  'Сборка курса из слайдов и его прохождение тем же плеером, что и обычные курсы.',
-  'Адаптивность: порог, зачёт попытки, появление теста-доработки при провале.',
-  'Загрузка файлов, раздача по вариантам и скачивание — файл отдаётся байт в байт.',
-  'Прогресс, сессии, история попыток и сброс демо-прогресса.',
-  'Уведомления о новых заданиях и отметка «прочитано» по содержимому.',
-]
-const SIMULATED = [
-  'Тексты сгенерированных курсов подготовлены заранее — в рантайме модель не вызывается. Но собраны они по настоящим источникам: алгоритм СЛР от МЧС, клинические рекомендации по анафилаксии, статья о медицинской сортировке, с сохранением ссылок и цитат.',
-  'Семь стадий конвейера проигрываются по таймеру. Числа в логе при этом настоящие: количество файлов, фрагментов, блоков и тем берётся из данных, а не выдумывается.',
-  'Программа и расписание фиксированные — реальный алгоритм построения под учреждение будет отдельным этапом.',
-]
+const STATUS_LIST = Object.values(STATUS)
 </script>
 
 <style scoped>
@@ -501,6 +515,41 @@ const SIMULATED = [
 .gd-h-warn{color:var(--warn-ink) !important;}
 .gd-ok li::marker{color:var(--ok);}
 .gd-warn li::marker{color:var(--warn);}
+
+.gd-legend{display:flex; flex-direction:column; gap:8px; margin-bottom:18px;
+  padding:14px 16px; border-radius:var(--r-md); background:var(--surface-2); border:1px solid var(--line);}
+.gd-legend-item{display:flex; align-items:baseline; gap:10px; font-size:12.5px; color:var(--ink-soft); line-height:1.5;}
+.gd-status{
+  flex:0 0 auto; padding:2px 10px; border-radius:999px; font-size:11px; font-weight:700;
+  white-space:nowrap; border:1px solid transparent;
+}
+.gd-status.s-ok{background:var(--ok-soft); border-color:var(--ok-line); color:var(--ok-ink);}
+.gd-status.s-warn{background:var(--warn-soft); border-color:var(--warn-line); color:var(--warn-ink);}
+.gd-status.s-pending{background:var(--pending-soft); border-color:var(--line-strong); color:var(--ink-soft);}
+
+.gd-cap{
+  padding:16px 18px; margin-bottom:12px; border-radius:var(--r-md);
+  background:var(--surface); border:1px solid var(--line);
+}
+.gd-cap-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;}
+.gd-cap-head h4{margin:0;}
+.gd-cap-row{margin:0 0 8px !important; font-size:13px !important; line-height:1.6;}
+.gd-cap-row:last-child{margin-bottom:0 !important;}
+.gd-cap-row b{
+  display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--ink-faint); margin-bottom:2px; font-weight:600;
+}
+.gd-cap-limit{color:var(--warn-ink) !important;}
+.gd-cap-limit b{color:var(--warn-ink);}
+.gd-cap-todo{color:var(--accent-ink) !important;}
+.gd-cap-todo b{color:var(--accent-ink);}
+
+.gd-warnbox{
+  padding:14px 16px; margin-bottom:14px; border-radius:var(--r-md);
+  background:var(--warn-soft); border:1px solid var(--warn-line);
+  font-size:13px; line-height:1.6; color:var(--ink);
+}
+.gd-warnbox b{color:var(--warn-ink);}
 
 @media(max-width:640px){
   .gd-overlay{padding:0;}
