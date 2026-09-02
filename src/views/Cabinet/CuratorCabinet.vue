@@ -430,9 +430,6 @@
             <div class="at">«{{ s.courseName }}» — успешность {{ s.success }}% (порог {{ SIGNAL_THRESHOLD }}%)</div>
             <div class="ad">{{ s.unitName }} · вероятная причина — материал, а не отдельные студенты</div>
           </div>
-          <button class="btn dark" :disabled="s.sent" @click="reviewSignal(s)">
-            {{ s.sent ? 'Отправлено ✓' : 'Пересмотреть контент' }}
-          </button>
           <SimFlag tip="mass-signal" />
         </div>
       </template>
@@ -956,7 +953,7 @@ const loadSignals = async () => {
         if (!total) continue
         const success = Math.round(((c.right_answers || 0) / total) * 100)
         if (success < SIGNAL_THRESHOLD) {
-          out.push({ unitName, courseName: names[c.course_id] || `Курс №${c.course_id}`, success, sent: false })
+          out.push({ unitName, courseName: names[c.course_id] || `Курс №${c.course_id}`, success })
         }
       }
     }
@@ -966,11 +963,6 @@ const loadSignals = async () => {
   } finally {
     loadingSignals.value = false
   }
-}
-
-const reviewSignal = (s) => {
-  s.sent = true
-  toast('Тема поставлена в очередь на пересмотр контента')
 }
 
 /* ---------- Виджет расписания ---------- */
