@@ -1,20 +1,30 @@
 /**
- * Служебный аккорд Q + W + E — открывает панель с описанием генераций.
+ * Служебные аккорды: несколько сочетаний на один слушатель.
  *
- * Аккорд, а не последовательность: три клавиши должны быть зажаты одновременно,
+ *   Q + W + E — как устроены генерации и состояние проекта
+ *   Q + W + D — ТЗ тестировщику
+ *
+ * Аккорд, а не последовательность: клавиши должны быть зажаты одновременно,
  * случайно набрать такое в тексте нельзя. Слушаем event.code, а не key —
- * тогда сочетание работает и в русской раскладке (там это Й, Ц, У), и при
- * включённом Caps Lock.
+ * тогда сочетания работают и в русской раскладке (там это Й, Ц, У и В),
+ * и при включённом Caps Lock.
  *
- * Пока фокус в поле ввода, аккорд не срабатывает: куратор набирает названия
- * файлов и заметки, и «qwe» внутри слова не должно ничего открывать.
+ * Пока фокус в поле ввода, аккорды не срабатывают: куратор набирает названия
+ * файлов и тексты заданий, и «qwe» внутри слова не должно ничего открывать.
+ *
+ * Сочетания делят префикс Q+W, поэтому проверяем их по полному совпадению
+ * набора зажатых клавиш — иначе Q+W+E+D открыло бы обе панели сразу.
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-const CHORD = ['KeyQ', 'KeyW', 'KeyE']
+const CHORDS = {
+  docs: ['KeyQ', 'KeyW', 'KeyE'],
+  tests: ['KeyQ', 'KeyW', 'KeyD'],
+}
+const ALL_KEYS = [...new Set(Object.values(CHORDS).flat())]
 
-export function useSecretPanel() {
-  const open = ref(false)
+export function useSecretPanels() {
+  const active = ref(null) // null | 'docs' | 'tests'
   const pressed = new Set()
 
   const isTyping = (el) =>
@@ -22,11 +32,14 @@ export function useSecretPanel() {
 
   const onDown = (e) => {
     if (e.repeat || isTyping(e.target)) return
-    if (!CHORD.includes(e.code)) return
+    if (!ALL_KEYS.includes(e.code)) return
     pressed.add(e.code)
-    if (CHORD.every((c) => pressed.has(c))) {
-      open.value = true
-      pressed.clear()
+    for (const [name, chord] of Object.entries(CHORDS)) {
+      if (chord.length === pressed.size && chord.every((c) => pressed.has(c))) {
+        active.value = name
+        pressed.clear()
+        return
+      }
     }
   }
   const onUp = (e) => pressed.delete(e.code)
@@ -44,5 +57,5 @@ export function useSecretPanel() {
     window.removeEventListener('blur', reset)
   })
 
-  return { open }
+  return { active }
 }

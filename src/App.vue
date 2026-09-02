@@ -20,8 +20,9 @@ div.app-root
   //- Демо: прохождение теста встроенным плеером (вместо плеера сценариев)
   DemoTestPlayer(v-if="demoRunner.open")
 
-  //- Служебная панель с описанием генераций — открывается аккордом Q + W + E
-  GenerationDocs(v-if="secretPanel.open.value" @close="secretPanel.open.value = false")
+  //- Служебные панели: Q+W+E — устройство генераций, Q+W+D — ТЗ тестировщику
+  GenerationDocs(v-if="panels.active.value === 'docs'" @close="panels.active.value = null")
+  TestingSpec(v-if="panels.active.value === 'tests'" @close="panels.active.value = null")
 </template>
 
 <script setup>
@@ -30,6 +31,7 @@ import LoginModal from '@/components/LoginModal.vue'
 import CabinetShell from '@/components/Cabinet/CabinetShell.vue'
 import DemoTestPlayer from '@/components/Cabinet/DemoTestPlayer.vue'
 import GenerationDocs from '@/components/Cabinet/GenerationDocs.vue'
+import TestingSpec from '@/components/Cabinet/TestingSpec.vue'
 import { computed, onBeforeMount, ref, watch } from 'vue'
 import axios from 'axios'
 import { setAuthorizationHeader } from './Api/api'
@@ -38,9 +40,9 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { ElMessageBox } from 'element-plus'
 import { getActiveCabinet } from '@/utils/cabinetRoles'
 import { isDemo, applyDemoSession, demoRunner } from '@/demo'
-import { useSecretPanel } from '@/utils/useSecretPanel'
+import { useSecretPanels } from '@/utils/useSecretPanel'
 
-const secretPanel = useSecretPanel()
+const panels = useSecretPanels()
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 const route = useRoute()
