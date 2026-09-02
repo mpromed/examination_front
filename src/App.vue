@@ -19,6 +19,9 @@ div.app-root
 
   //- Демо: прохождение теста встроенным плеером (вместо плеера сценариев)
   DemoTestPlayer(v-if="demoRunner.open")
+
+  //- Служебная панель с описанием генераций — открывается аккордом Q + W + E
+  GenerationDocs(v-if="secretPanel.open.value" @close="secretPanel.open.value = false")
 </template>
 
 <script setup>
@@ -26,6 +29,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import LoginModal from '@/components/LoginModal.vue'
 import CabinetShell from '@/components/Cabinet/CabinetShell.vue'
 import DemoTestPlayer from '@/components/Cabinet/DemoTestPlayer.vue'
+import GenerationDocs from '@/components/Cabinet/GenerationDocs.vue'
 import { computed, onBeforeMount, ref, watch } from 'vue'
 import axios from 'axios'
 import { setAuthorizationHeader } from './Api/api'
@@ -34,7 +38,9 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { ElMessageBox } from 'element-plus'
 import { getActiveCabinet } from '@/utils/cabinetRoles'
 import { isDemo, applyDemoSession, demoRunner } from '@/demo'
+import { useSecretPanel } from '@/utils/useSecretPanel'
 
+const secretPanel = useSecretPanel()
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 const route = useRoute()
