@@ -259,20 +259,36 @@
             </span>
           </div>
 
-          <div v-for="c in CAPABILITIES" :key="c.id" class="gd-cap">
-            <div class="gd-cap-head">
-              <h4>{{ c.title }}</h4>
-              <span class="gd-status" :class="'s-' + STATUS[c.status].tone">{{ STATUS[c.status].label }}</span>
+          <template v-for="g in GROUPS" :key="g">
+            <h3>{{ g }}</h3>
+            <div v-for="c in byGroup(g)" :key="c.id" class="gd-cap">
+              <div class="gd-cap-head">
+                <h4>{{ c.title }}</h4>
+                <span class="gd-status" :class="'s-' + STATUS[c.status].tone">{{ STATUS[c.status].label }}</span>
+              </div>
+              <div class="gd-cap-file"><code>{{ c.file }}</code></div>
+              <p class="gd-cap-row"><b>как устроено</b> {{ c.how }}</p>
+              <p class="gd-cap-row"><b>чем проверено</b> {{ c.verified }}</p>
+              <p v-if="c.limits" class="gd-cap-row gd-cap-limit"><b>ограничение</b> {{ c.limits }}</p>
+              <p v-if="c.todo" class="gd-cap-row gd-cap-todo"><b>чтобы стало полноценным</b> {{ c.todo }}</p>
             </div>
-            <p class="gd-cap-row"><b>как устроено</b> {{ c.how }}</p>
-            <p class="gd-cap-row"><b>чем проверено</b> {{ c.verified }}</p>
-            <p v-if="c.limits" class="gd-cap-row gd-cap-limit"><b>ограничение</b> {{ c.limits }}</p>
-            <p v-if="c.todo" class="gd-cap-row gd-cap-todo"><b>чтобы стало полноценным</b> {{ c.todo }}</p>
+          </template>
+
+          <h3>Чего в этом обзоре нет</h3>
+          <p>
+            Этот код не читался, поэтому утверждать о нём здесь нечего. Список
+            ведётся явно, чтобы белые пятна были видны, а не подразумевались.
+          </p>
+          <div v-for="n in NOT_REVIEWED" :key="n.area" class="gd-gap">
+            <div class="gd-gap-head">{{ n.area }}</div>
+            <div class="gd-gap-files"><code>{{ n.files }}</code></div>
+            <div v-if="n.note" class="gd-gap-note">{{ n.note }}</div>
           </div>
 
           <h3>Контекст стенда</h3>
           <ul class="gd-list">
             <li><b>Ветка</b> — <code>{{ CONTEXT.branch }}</code></li>
+            <li>{{ CONTEXT.size }}</li>
             <li>{{ CONTEXT.mode }}</li>
             <li>{{ CONTEXT.realPipeline }}</li>
           </ul>
@@ -298,7 +314,7 @@
 import { ref } from 'vue'
 import { PIPELINE_STAGES } from '@/utils/generatedContent'
 import { NOTE_KINDS } from '@/utils/lessonNotes'
-import { CAPABILITIES, CONTEXT, NEXT, STATUS } from '@/docs/projectState'
+import { CAPABILITIES, CONTEXT, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
 
 defineEmits(['close'])
 
@@ -401,6 +417,8 @@ const SCHEDULE_STEPS = [
 ]
 
 const STATUS_LIST = Object.values(STATUS)
+const GROUPS = [...new Set(CAPABILITIES.map((c) => c.group))]
+const byGroup = (g) => CAPABILITIES.filter((c) => c.group === g)
 </script>
 
 <style scoped>
@@ -543,6 +561,18 @@ const STATUS_LIST = Object.values(STATUS)
 .gd-cap-limit b{color:var(--warn-ink);}
 .gd-cap-todo{color:var(--accent-ink) !important;}
 .gd-cap-todo b{color:var(--accent-ink);}
+
+.gd-status.s-accent{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-ink);}
+.gd-cap-file{margin:-6px 0 10px; font-size:11px;}
+.gd-cap-file code{font-size:11px; color:var(--ink-faint);}
+.gd-gap{
+  padding:12px 14px; margin-bottom:8px; border-radius:var(--r-md);
+  background:var(--surface-2); border:1px dashed var(--line-strong);
+}
+.gd-gap-head{font-size:13.5px; font-weight:600; color:var(--ink); margin-bottom:3px;}
+.gd-gap-files{font-size:11.5px; margin-bottom:6px;}
+.gd-gap-files code{font-size:11px; color:var(--ink-faint); background:none; border:none; padding:0;}
+.gd-gap-note{font-size:12.5px; line-height:1.55; color:var(--warn-ink);}
 
 .gd-warnbox{
   padding:14px 16px; margin-bottom:14px; border-radius:var(--r-md);
