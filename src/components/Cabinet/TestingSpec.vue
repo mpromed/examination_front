@@ -27,6 +27,11 @@
           :class="{ active: active === 'known' }"
           @click="active = 'known'"
         >Не баги</button>
+        <button
+          class="gd-nav-item"
+          :class="{ active: active === 'recheck' }"
+          @click="active = 'recheck'"
+        >Перепроверить</button>
       </nav>
 
       <div class="gd-body">
@@ -38,6 +43,19 @@
             <li>{{ INTRO.data }}</li>
             <li>{{ INTRO.browsers }}</li>
           </ul>
+
+          <h3>Статус каждого кейса</h3>
+          <p>
+            У каждого сценария — статус функциональности, которую он проверяет,
+            и строка «почему» под заголовком. Без обоснования статус не бывает
+            выше «по коду».
+          </p>
+          <div class="gd-legend">
+            <span v-for="st in STATUS_LIST" :key="st.key" class="gd-legend-item">
+              <span class="gd-status" :class="'s-' + st.tone">{{ st.label }}</span>
+              <span>{{ st.meaning }}</span>
+            </span>
+          </div>
 
           <h3>Порядок прогона</h3>
           <p>
@@ -58,7 +76,10 @@
           <p class="gd-note">
             Что именно в проекте работает по-настоящему, а что воспроизводит
             поведение — в соседней панели: зажмите <b>Q + W + E</b>, раздел
-            «Состояние проекта». Полезно посмотреть до начала.
+            «Состояние проекта». Полезно посмотреть до начала. А раздел
+            «Перепроверить» в этой панели — то, что найдено при разборе, но
+            не проверено до конца: часть требует боевого бэкенда, часть —
+            расхождение, о котором нужно решение человека.
           </p>
         </section>
 
@@ -70,7 +91,9 @@
             <div class="ts-case-head">
               <span class="ts-num">{{ c.n }}</span>
               <h4>{{ c.title }}</h4>
+              <span v-if="c.status" class="gd-status" :class="'s-' + STATUS[c.status].tone">{{ STATUS[c.status].label }}</span>
             </div>
+            <p v-if="c.basis" class="ts-basis"><b>почему</b> {{ c.basis }}</p>
 
             <div class="ts-col">
               <div class="ts-label">Шаги</div>
@@ -101,6 +124,23 @@
             <div class="ts-known-d">{{ k.d }}</div>
           </div>
         </section>
+
+        <!-- ─────────── Перепроверить ─────────── -->
+        <section v-if="active === 'recheck'">
+          <p class="gd-lead">
+            Здесь — не «так и задумано», а «не удалось убедиться до конца».
+            Часть пунктов требует доступа к боевому бэкенду, которого у этого
+            стенда нет; часть — расхождение, найденное при разборе, где неясно,
+            чей это баг: демо-фикстуры или самого приложения. Заводить дефект
+            по каждому пункту не нужно, но перепроверять их отдельно — нужно.
+          </p>
+          <div v-for="r in RECHECK" :key="r.area" class="ts-recheck">
+            <div class="ts-recheck-t">{{ r.area }}</div>
+            <div class="ts-recheck-file"><code>{{ r.file }}</code></div>
+            <p class="ts-recheck-row"><b>что найдено</b> {{ r.found }}</p>
+            <p class="ts-recheck-row"><b>что перепроверить</b> {{ r.question }}</p>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -108,10 +148,12 @@
 
 <script setup>
 import { ref } from 'vue'
-import { INTRO, KNOWN, REPORTING, SUITES } from '@/docs/testPlan'
+import { INTRO, KNOWN, RECHECK, REPORTING, SUITES } from '@/docs/testPlan'
+import { STATUS } from '@/docs/projectState'
 
 defineEmits(['close'])
 const active = ref('intro')
+const STATUS_LIST = Object.values(STATUS)
 </script>
 
 <style scoped>
@@ -152,4 +194,27 @@ const active = ref('intro')
 }
 .ts-known-t{font-size:14px; font-weight:600; color:var(--ink); margin-bottom:5px;}
 .ts-known-d{font-size:13px; line-height:1.6; color:var(--ink-soft);}
+
+.gd-legend{display:flex; flex-direction:column; gap:8px; margin-bottom:18px;
+  padding:14px 16px; border-radius:var(--r-md); background:var(--surface-2); border:1px solid var(--line);}
+.gd-legend-item{display:flex; align-items:baseline; gap:10px; font-size:12.5px; color:var(--ink-soft); line-height:1.5;}
+
+.ts-case-head h4{flex:0 1 auto;}
+.ts-basis{
+  margin:0 0 12px; font-size:12.5px; line-height:1.55; color:var(--ink-soft);
+}
+.ts-basis b{color:var(--ink); font-weight:600;}
+
+.ts-recheck{
+  padding:14px 16px; margin-bottom:10px; border-radius:var(--r-md);
+  background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--warn);
+}
+.ts-recheck-t{font-size:14px; font-weight:600; color:var(--ink); margin-bottom:5px;}
+.ts-recheck-file{margin-bottom:8px;}
+.ts-recheck-file code{
+  font-family:var(--mono); font-size:11.5px; color:var(--ink-faint);
+}
+.ts-recheck-row{margin:0 0 6px; font-size:13px; line-height:1.6; color:var(--ink-soft);}
+.ts-recheck-row:last-child{margin-bottom:0;}
+.ts-recheck-row b{color:var(--ink); font-weight:600;}
 </style>
