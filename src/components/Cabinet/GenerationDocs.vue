@@ -285,6 +285,13 @@
             <div v-if="n.note" class="gd-gap-note">{{ n.note }}</div>
           </div>
 
+          <h3>Мёртвый код</h3>
+          <p>Найдено при разборе: файлы есть, но их никто не использует.</p>
+          <div v-for="d in DEAD_CODE" :key="d.files" class="gd-gap">
+            <div class="gd-gap-files"><code>{{ d.files }}</code></div>
+            <div class="gd-gap-note">{{ d.note }}</div>
+          </div>
+
           <h3>Контекст стенда</h3>
           <ul class="gd-list">
             <li><b>Ветка</b> — <code>{{ CONTEXT.branch }}</code></li>
@@ -314,7 +321,7 @@
 import { ref } from 'vue'
 import { PIPELINE_STAGES } from '@/utils/generatedContent'
 import { NOTE_KINDS } from '@/utils/lessonNotes'
-import { CAPABILITIES, CONTEXT, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
+import { CAPABILITIES, CONTEXT, DEAD_CODE, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
 
 defineEmits(['close'])
 
