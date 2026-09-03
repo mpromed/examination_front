@@ -10,7 +10,9 @@
   --warning: #D97706;
   --danger: #DC2626;
   --text: #0F172A;
-  --mute: #64748B;
+  /* #64748B давал 4.32:1 на подкрашенных подложках (#F4F4F3) — ниже нормы 4.5.
+     #5B6980 держит 5.05:1 в худшем случае, оттенок остаётся тем же. */
+  --mute: #5B6980;
   --border: #E2E8F0;
 
   /* Semantic aliases */
@@ -38,6 +40,7 @@
   --color-primary-600: var(--primary);
   --color-primary-700: #155E75;
   --color-on-primary: #FFFFFF;
+  --color-on-warning: #3B2E08;
   --color-success-50: #ECFDF5;
   --color-success-500: var(--success);
   --color-success-600: #059669;
@@ -177,6 +180,7 @@
     --color-primary-700:#8FE3F2;
     --color-success-50:rgba(52,211,153,.12); --color-success-600:#34D399; --color-success-700:#8BEFC7;
     --color-warning-50:rgba(251,191,36,.12); --color-warning-700:#FDDD8F;
+    --color-on-primary:#06222B; --color-on-success:#04241A; --color-on-warning:#3B2E08;
 
     --shadow-xs:0 1px 2px rgba(0,0,0,.3);
     --shadow-sm:0 1px 3px rgba(0,0,0,.35);
@@ -205,6 +209,7 @@ html[data-theme="dark"]{
   --color-primary-700:#8FE3F2;
   --color-success-50:rgba(52,211,153,.12); --color-success-600:#34D399; --color-success-700:#8BEFC7;
   --color-warning-50:rgba(251,191,36,.12); --color-warning-700:#FDDD8F;
+  --color-on-primary:#06222B; --color-on-success:#04241A; --color-on-warning:#3B2E08;
 
   --shadow-xs:0 1px 2px rgba(0,0,0,.3);
   --shadow-sm:0 1px 3px rgba(0,0,0,.35);

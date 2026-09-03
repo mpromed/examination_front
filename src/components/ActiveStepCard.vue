@@ -229,7 +229,7 @@ const showMetrics = computed(() => props.kind === 'test' && props.passThreshold 
   display: flex;
   align-items: center;
   gap: 12px;
-  background: linear-gradient(135deg, var(--color-primary-50), #F0F9FF);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
   border: 1px solid var(--color-primary-100);
   border-radius: 14px;
   padding: 12px 18px 12px 14px;
@@ -243,7 +243,7 @@ const showMetrics = computed(() => props.kind === 'test' && props.passThreshold 
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--card);
   color: var(--primary);
   font-size: 15px;
   box-shadow: 0 2px 6px rgba(14, 116, 144, 0.15);

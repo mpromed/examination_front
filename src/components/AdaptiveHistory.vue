@@ -271,20 +271,20 @@ function itemDescription(item) {
   &--current .history-item__dot {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
+    color: var(--color-on-primary);
     animation: pulse 1.8s ease-in-out infinite;
   }
 
   &--done .history-item__dot {
     background: var(--success);
     border-color: var(--success);
-    color: #fff;
+    color: var(--color-on-success);
   }
 
   &--attempted .history-item__dot {
     background: #F59E0B;
     border-color: #F59E0B;
-    color: #fff;
+    color: #3B2E08;
   }
 
   &--locked { opacity: 0.6; }
