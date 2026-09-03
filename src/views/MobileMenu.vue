@@ -221,7 +221,7 @@ onMounted(async () => {
 
 .mobile-menu__brand-sub {
   font-size: 10px;
-  color: rgba(255,255,255,.45);
+  color: rgba(255,255,255,.68);
   text-transform: uppercase;
   letter-spacing: .07em;
   margin-top: 1px;
@@ -238,7 +238,7 @@ onMounted(async () => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .1em;
-  color: rgba(255,255,255,.35);
+  color: rgba(255,255,255,.62);
   margin: 0 0 8px;
   padding: 0 8px;
 }
@@ -302,7 +302,7 @@ onMounted(async () => {
 
 .mobile-menu__item-sub {
   font-size: 11px;
-  color: rgba(255,255,255,.35);
+  color: rgba(255,255,255,.62);
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;

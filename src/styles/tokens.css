@@ -225,8 +225,22 @@ html[data-theme="dark"]{
   html:not([data-theme="light"]) .p-tag.p-tag-danger{background:rgba(251,113,133,.14); color:#FDB3BC;}
   html:not([data-theme="light"]) .p-tag.p-tag-secondary{background:var(--color-muted-100); color:var(--mute);}
 }
+/* Таблицы PrimeVue держат свою светлую тему: строки и шапка остаются белыми,
+   а текст берёт наш светлый --text — получается светлое по белому. */
 @media (prefers-color-scheme: dark){
   html:not([data-theme="light"]) .p-button-text{color:var(--primary);}
+  html:not([data-theme="light"]) .p-dialog{background:var(--card); color:var(--text); border:1px solid var(--border);}
+  html:not([data-theme="light"]) .p-dialog-header,
+  html:not([data-theme="light"]) .p-dialog-footer{background:var(--card); color:var(--text); border-color:var(--border);}
+  html:not([data-theme="light"]) .p-dialog-title{color:var(--text);}
+  html:not([data-theme="light"]) .p-datatable-header-cell,
+  html:not([data-theme="light"]) .p-datatable-thead > tr > th{background:var(--surface); color:var(--text); border-color:var(--border);}
+  html:not([data-theme="light"]) .p-datatable-tbody > tr,
+  html:not([data-theme="light"]) .p-row-even,
+  html:not([data-theme="light"]) .p-row-odd{background:var(--card); color:var(--text);}
+  html:not([data-theme="light"]) .p-datatable-tbody > tr > td{border-color:var(--border);}
+  html:not([data-theme="light"]) .p-datatable-tbody > tr:hover{background:var(--surface);}
+
   html:not([data-theme="light"]) .p-tab{color:var(--mute);}
   html:not([data-theme="light"]) .p-tab:hover{color:var(--text);}
   html:not([data-theme="light"]) .p-tab[data-p-active="true"],
@@ -234,9 +248,27 @@ html[data-theme="dark"]{
   html:not([data-theme="light"]) .p-tablist-tab-list,
   html:not([data-theme="light"]) .p-tablist{background:transparent;}
 }
+/* Кнопки-контуры PrimeVue держат цвета своей светлой темы. Привязываем
+   к нашим токенам — тогда они переворачиваются вместе с темой. */
+html .p-button-outlined{color:var(--primary);}
 html .p-button-outlined.p-button-success{color:var(--success);}
-html .p-button-outlined.p-button-success .p-button-label{color:inherit;}
+html .p-button-outlined.p-button-danger{color:var(--danger);}
+html .p-button-outlined.p-button-warn,
+html .p-button-outlined.p-button-warning{color:var(--warning);}
+html .p-button-outlined .p-button-label{color:inherit;}
 html[data-theme="dark"] .p-button-text{color:var(--primary);}
+  html[data-theme="dark"] .p-dialog{background:var(--card); color:var(--text); border:1px solid var(--border);}
+html[data-theme="dark"] .p-dialog-header,
+html[data-theme="dark"] .p-dialog-footer{background:var(--card); color:var(--text); border-color:var(--border);}
+html[data-theme="dark"] .p-dialog-title{color:var(--text);}
+html[data-theme="dark"] .p-datatable-header-cell,
+  html[data-theme="dark"] .p-datatable-thead > tr > th{background:var(--surface); color:var(--text); border-color:var(--border);}
+  html[data-theme="dark"] .p-datatable-tbody > tr,
+  html[data-theme="dark"] .p-row-even,
+  html[data-theme="dark"] .p-row-odd{background:var(--card); color:var(--text);}
+  html[data-theme="dark"] .p-datatable-tbody > tr > td{border-color:var(--border);}
+  html[data-theme="dark"] .p-datatable-tbody > tr:hover{background:var(--surface);}
+
 html[data-theme="dark"] .p-tab{color:var(--mute);}
 html[data-theme="dark"] .p-tab:hover{color:var(--text);}
 html[data-theme="dark"] .p-tab[data-p-active="true"],

@@ -189,6 +189,39 @@ export const CAPABILITIES = [
     limits: 'Алгоритма построения под конкретное учреждение нет — это отдельный этап.',
   },
 
+  {
+    id: 'reports', group: 'Отчёты', file: 'views/Admin/**, components/Admin/**',
+    title: 'Отчёты по группам и подразделениям',
+    status: 'real',
+    how: 'Сводная таблица по группам и курсам с диаграммой, клик по строке открывает статистику '
+      + 'подразделения, клик по курсу — диалог выбора детального отчёта (по кейсам или по пользователям). '
+      + 'Данные в демо берутся из подменённых groupsStats и divisionsStats.',
+    verified: 'Пройден весь путь кликами: список групп → подразделение → выбор детального отчёта. '
+      + 'Таблицы и диаграммы заполнены, значения совпадают между таблицей и графиком.',
+    limits: 'Часть старых маршрутов открывается только по прямому адресу и отдаёт пустую страницу '
+      + 'без ошибки: /DivisionResults/:id/group/:id и /AdminDivisions/group/:id. Обычной навигацией '
+      + 'туда не попасть — в рабочем пути используются /DivisionDetails/*.',
+  },
+  {
+    id: 'user-results', group: 'Отчёты', file: 'views/UserResultsPage.vue, views/CourseResults.vue',
+    title: 'Результаты студента',
+    status: 'partial',
+    how: 'Список курсов открывается из меню студента, каждый ведёт на страницу результатов курса.',
+    verified: 'Список курсов отображается корректно.',
+    limits: 'Страница результатов курса показывает «...» вместо названия и «Нет данных»: '
+      + 'она читает course.name, тогда как в демо у курса есть только course.title. '
+      + 'Расхождение сквозное — кабинет использует title, отчёты используют name.',
+  },
+  {
+    id: 'profile', group: 'Отчёты', file: 'views/UserInfo.vue',
+    title: 'Профиль пользователя',
+    status: 'partial',
+    how: 'Карточка с логином, ролью, организацией и подразделением.',
+    verified: 'Страница открывается, кнопки работают.',
+    limits: 'В демо показывает логин demo и роль «Студент» независимо от выбранного кабинета, '
+      + 'организация и подразделение — прочерки: эти поля демо-режим не подменяет.',
+  },
+
   /* ───────── Оболочка ───────── */
   {
     id: 'theme', group: 'Оболочка', file: 'styles/cabinet.css, styles/tokens.css',
@@ -216,14 +249,10 @@ export const CAPABILITIES = [
  * утверждать о нём что-либо нельзя. Разбирать — по мере того, как дойдут руки.
  */
 export const NOT_REVIEWED = [
-  { area: 'Отчёты и статистика', files: 'views/Admin/** и components/Admin/** — около 20 файлов',
-    note: 'Самая большая неразобранная часть. Учтите: demo/index.js подменяет только groupsStats '
-      + 'и divisionsStats, а Services/statistics.js обращается к десятку эндпоинтов report/* — '
-      + 'значит в демо часть этих экранов данных не получит.' },
-  { area: 'Результаты курса и пользователя', files: 'views/CourseResults.vue, views/UserResultsPage.vue, components/UserResults.vue, components/ModuleResults.vue', note: '' },
-  { area: 'История и карточка шага', files: 'components/AdaptiveHistory.vue, components/ActiveStepCard.vue', note: '' },
-  { area: 'Авторизация', files: 'components/LoginModal.vue, stores/logInfo.js', note: 'В демо вход подставляется автоматически.' },
-  { area: 'Мобильные варианты страниц', files: 'views/MobileMenu.vue, views/MobileCoursePage.vue', note: '' },
+  { area: 'История и карточка шага', files: 'components/AdaptiveHistory.vue, components/ActiveStepCard.vue',
+    note: 'Видны в работе при прохождении курса, но код не читался.' },
+  { area: 'Авторизация', files: 'components/LoginModal.vue, stores/logInfo.js',
+    note: 'В демо вход подставляется автоматически, форма не показывается.' },
   { area: 'Плеер сценариев', files: 'utils/scenarioPlayerUrl.js и iframe в App.vue', note: '' },
   { area: 'Старые макеты', files: 'components/Layouts/**', note: '' },
 ]
