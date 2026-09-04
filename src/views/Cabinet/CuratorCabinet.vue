@@ -68,8 +68,12 @@
           <button class="btn" @click="fileInput && fileInput.click()">Выбрать файлы</button>
           <button class="btn" @click="dirInput && dirInput.click()">Выбрать папку</button>
           <SimFlag tip="content-upload" />
+          <button class="btn" title="demo_packages.json из runs/run-NNN/07-demo конвейера" @click.stop="importInput && importInput.click()">
+            Импортировать пакеты конвейера
+          </button>
         </div>
         <input ref="fileInput" type="file" multiple style="display: none" @change="onPick" />
+        <input ref="importInput" type="file" accept=".json,application/json" style="display: none" @change="onImportPackages" />
         <input
           ref="dirInput"
           type="file"
@@ -245,7 +249,7 @@
           </div>
           <div class="gpr-title">{{ row.pkg.topic }}</div>
           <div class="wg-sub">
-            {{ row.pkg.test.questions.length }} вопросов + клинический сценарий из {{ row.pkg.case.steps.length }} шагов,
+            {{ packageSummary(row.pkg) }},
             источник: {{ row.pkg.source.title }}
           </div>
           <button class="btn" @click="previewPackage(row.pkg)">
@@ -393,7 +397,7 @@
               <span class="lcr-label">Курс из презентации:</span>
               <select class="fk k-rec" v-model="testChoice[lessonId(row)]">
                 <option value="">тест по теме…</option>
-                <option v-for="t in ATTACHABLE_TESTS" :key="t.id" :value="t.id">{{ t.name }}</option>
+                <option v-for="t in ATTACHABLE" :key="t.id" :value="t.id">{{ t.name }}</option>
               </select>
               <select
                 v-if="testChoice[lessonId(row)]"
@@ -402,7 +406,7 @@
               >
                 <option value="">доработка при провале — нет</option>
                 <option
-                  v-for="t in ATTACHABLE_TESTS.filter((t) => t.id !== Number(testChoice[lessonId(row)]))"
+                  v-for="t in ATTACHABLE.filter((t) => t.id !== Number(testChoice[lessonId(row)]))"
                   :key="t.id" :value="t.id"
                 >доработка: {{ t.name }}</option>
               </select>
@@ -469,7 +473,8 @@ import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingR
 import { lessonId } from '@/utils/lessonMaterials'
 import { useGlobalStore } from '@/stores/globalStore'
 import {
-  ATTACHABLE_TESTS, PIPELINE_STAGES, buildPreviewCourse, buildRunLog, enqueueForReview, reviewQueueWithPackages,
+  PIPELINE_STAGES, attachableTests, buildPreviewCourse, buildRunLog, enqueueForReview, importPackages,
+  importedPackages, packageSummary, reviewQueueWithPackages,
 } from '@/utils/generatedContent'
 import { isPptx } from '@/utils/pptxParser'
 import {
@@ -704,6 +709,36 @@ const contentGenResult = ref(null)
  */
 const genQueue = ref([])
 const refreshGenQueue = () => { genQueue.value = reviewQueueWithPackages() }
+
+/* ---------- Импорт пакетов настоящего конвейера ---------- */
+const importInput = ref(null)
+const importedCount = ref(importedPackages().length)
+// список тестов для прикрепления к презентации растёт после импорта
+const ATTACHABLE = computed(() => (importedCount.value, attachableTests()))
+const onImportPackages = async (e) => {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  let payload
+  try {
+    payload = JSON.parse(await file.text())
+  } catch {
+    toast('Это не JSON: нужен demo_packages.json из папки 07-demo прогона')
+    return
+  }
+  if (payload?.format !== 'examination-demo-packages/1') {
+    toast('Файл не похож на пакеты конвейера (нет format = examination-demo-packages/1)')
+    return
+  }
+  const { added, skipped } = importPackages(payload)
+  importedCount.value = importedPackages().length
+  if (added.length) {
+    toast(`Импортировано пакетов: ${added.length}${skipped.length ? `, отклонено ${skipped.length}` : ''} — нажмите «Отправить в генерацию», чтобы поставить их на проверку`)
+  } else {
+    toast(skipped.length ? `Ничего не импортировано: ${skipped[0]}` : 'В файле нет пакетов')
+  }
+  if (skipped.length) console.warn('[import] отклонено:', skipped)
+}
 const STATUS_LABEL = { pending: 'На проверке', active: 'Одобрено', rejected: 'Отклонено' }
 const previewPackage = (pkg) => {
   const preview = buildPreviewCourse(pkg)

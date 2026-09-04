@@ -252,10 +252,101 @@ export const GENERATED_PACKAGES = [
 // существующем демо-движке (src/demo/*, components/Cabinet/DemoTestPlayer.vue):
 // тот же плеер, тот же порог 70%, та же запись сессии — ничего не дублируем.
 const TEST_ID = { 'gen-cpr-aed': 9001, 'gen-anaphylaxis': 9002, 'gen-triage': 9003 }
+const COURSE_ID = { 'gen-cpr-aed': 9101, 'gen-anaphylaxis': 9102, 'gen-triage': 9103 }
 
-/** Тесты, доступные куратору для прикрепления к презентации занятия —
- *  готовый список id+имя, чтобы не заглядывать в TEST_ID снаружи модуля. */
-export const ATTACHABLE_TESTS = GENERATED_PACKAGES.map((p) => ({ id: TEST_ID[p.id], name: p.test.name }))
+/* ────────────────────────────────────────────────────────────────────────────
+   Импорт пакетов из настоящего конвейера
+   ────────────────────────────────────────────────────────────────────────────
+   Три пакета выше — встроенные. Всё, что собрал конвейер (uzd/run_generation.py
+   → build_demo_packages.py → demo_packages.json), куратор импортирует в
+   контент-банке, и дальше пакет идёт той же дорогой: очередь проверки,
+   одобрение, тест у студента, предпросмотр курсом. Хранится в localStorage;
+   id теста и курса выдаются при импорте и лежат в самом пакете. */
+const IMPORT_KEY = 'curatorImportedPackages:v1'
+const IMPORT_META_KEY = 'curatorImportedMeta:v1'
+const IMPORT_TEST_BASE = 9200
+const IMPORT_COURSE_BASE = 9300
+const MIN_QUESTIONS = 3
+
+const readImported = () => { try { const a = JSON.parse(localStorage.getItem(IMPORT_KEY) || '[]'); return Array.isArray(a) ? a : [] } catch { return [] } }
+let imported = readImported()
+
+/** Все пакеты стенда — встроенные плюс импортированные, в порядке списка лекций для импортированных. */
+export const allPackages = () => [...GENERATED_PACKAGES, ...imported]
+export const importedPackages = () => imported.slice()
+export const importedMeta = () => { try { return JSON.parse(localStorage.getItem(IMPORT_META_KEY) || 'null') } catch { return null } }
+
+const testIdOf = (pkg) => pkg.testId ?? TEST_ID[pkg.id]
+const courseIdOf = (pkg) => pkg.courseId ?? COURSE_ID[pkg.id]
+
+/**
+ * Проверка пакета перед импортом — ровно та же, что делает конвейер перед
+ * записью файла (build_demo_packages.validate_package). Пакет с ошибкой не
+ * импортируется, причина возвращается куратору.
+ */
+export function validatePackage(p) {
+  const errors = []
+  if (!p || typeof p !== 'object') return ['не объект']
+  if (!p.id || !p.topic) errors.push('нет id или темы')
+  const n = p.source?.passages?.length || 0
+  if (!n) errors.push('нет пассажей источника')
+  if (!Array.isArray(p.theses) || !p.theses.length) errors.push('нет тезисов')
+  ;(p.theses || []).forEach((t, i) => {
+    if (!(t.src >= 0 && t.src < n)) errors.push(`тезис ${i + 1}: src вне источника`)
+    if (!(t.text || (Array.isArray(t.steps) && t.steps.length))) errors.push(`тезис ${i + 1}: ни текста, ни шагов`)
+  })
+  const qs = p.test?.questions || []
+  if (qs.length < MIN_QUESTIONS) errors.push(`вопросов ${qs.length} < ${MIN_QUESTIONS}`)
+  qs.forEach((q, i) => {
+    if (!(q.src >= 0 && q.src < n)) errors.push(`вопрос ${i + 1}: src вне источника`)
+    const right = (q.options || []).filter((o) => o.isRight)
+    if ((q.options || []).length < 2) errors.push(`вопрос ${i + 1}: меньше двух вариантов`)
+    if (!right.length) errors.push(`вопрос ${i + 1}: нет верного`)
+    if (!q.multiple && right.length !== 1) errors.push(`вопрос ${i + 1}: одиночный выбор, а верных ${right.length}`)
+  })
+  ;(p.case?.steps || []).forEach((s, i) => {
+    if (!(s.src >= 0 && s.src < n)) errors.push(`шаг сценария ${i + 1}: src вне источника`)
+    if ((s.options || []).filter((o) => o.isRight).length !== 1) errors.push(`шаг сценария ${i + 1}: не ровно один верный`)
+  })
+  return errors
+}
+
+/**
+ * Импорт файла demo_packages.json. Возвращает { added, skipped } — что
+ * добавлено и что отвергнуто с причиной. Уже импортированный id пропускается,
+ * чтобы повторный импорт того же прогона не плодил дубли.
+ */
+export function importPackages(payload) {
+  const list = Array.isArray(payload?.packages) ? payload.packages : []
+  const skipped = []
+  const added = []
+  const known = new Set(imported.map((p) => p.id))
+  let nextTest = imported.reduce((m, p) => Math.max(m, p.testId || 0), IMPORT_TEST_BASE - 1) + 1
+  let nextCourse = imported.reduce((m, p) => Math.max(m, p.courseId || 0), IMPORT_COURSE_BASE - 1) + 1
+  for (const raw of list) {
+    const errors = validatePackage(raw)
+    if (errors.length) { skipped.push(`${raw?.topic || raw?.id || '?'}: ${errors.join('; ')}`); continue }
+    if (known.has(raw.id)) { skipped.push(`${raw.topic}: уже импортирован`); continue }
+    const pkg = { ...raw, case: raw.case || null, testId: nextTest++, courseId: nextCourse++, importedAt: new Date().toISOString() }
+    imported.push(pkg)
+    known.add(pkg.id)
+    added.push(pkg)
+  }
+  if (added.length) {
+    write(IMPORT_KEY, imported)
+    if (payload.meta) write(IMPORT_META_KEY, payload.meta)
+    added.forEach(registerDemoTest)
+  }
+  return { added, skipped }
+}
+
+export const clearImportedPackages = () => {
+  imported = []
+  try { localStorage.removeItem(IMPORT_KEY); localStorage.removeItem(IMPORT_META_KEY) } catch { /* приватный режим */ }
+}
+
+/** Тесты, доступные куратору для прикрепления к презентации занятия. */
+export const attachableTests = () => allPackages().map((p) => ({ id: testIdOf(p), name: p.test.name }))
 
 const excerpt = (text, n = 150) => (text.length > n ? `${text.slice(0, n).trimEnd()}…` : text)
 
@@ -273,6 +364,13 @@ const excerpt = (text, n = 150) => (text.length > n ? `${text.slice(0, n).trimEn
  */
 const thesisText = (t) => t.text ?? t.steps.join(' ')
 
+/** «6 вопросов + клинический сценарий из 5 шагов» — сценарий есть не у каждого пакета. */
+export const packageSummary = (pkg) => {
+  const q = `${pkg.test.questions.length} вопросов`
+  const steps = pkg.case?.steps?.length
+  return steps ? `${q} + клинический сценарий из ${steps} шагов` : q
+}
+
 /**
  * Вопрос темы + шаг сценария приводятся к одному плоскому формату плеера.
  * У студента после ответа не должно быть видно, из какого документа взят
@@ -283,14 +381,25 @@ const thesisText = (t) => t.text ?? t.steps.join(' ')
  * (?curatorPreview=1 в адресе страницы курса).
  */
 function toDemoQuestions(pkg) {
-  const cite = (srcIdx) => `${pkg.source.title} (${pkg.source.url}) — «${excerpt(pkg.source.passages[srcIdx])}»`
-  const testQuestions = pkg.test.questions.map((q) => ({
-    q: q.text,
-    options: q.options.map((o) => o.text),
-    correct: q.options.findIndex((o) => o.isRight),
-    curatorSource: cite(q.src),
-  }))
-  const caseQuestions = pkg.case.steps.map((s, i) => ({
+  // у импортированных пакетов у пассажа есть точный адрес (файл, слайд) — он ценнее URL
+  const where = (srcIdx) => {
+    const ref = pkg.source.refs?.[srcIdx]
+    if (ref) return `${ref.file}, ${ref.ref}`
+    return pkg.source.url ? `${pkg.source.title} (${pkg.source.url})` : pkg.source.title
+  }
+  const cite = (srcIdx) => `${where(srcIdx)} — «${excerpt(pkg.source.passages[srcIdx])}»`
+  const testQuestions = pkg.test.questions.map((q) => {
+    const right = q.options.map((o, i) => (o.isRight ? i : -1)).filter((i) => i >= 0)
+    return {
+      q: q.text,
+      options: q.options.map((o) => o.text),
+      // несколько верных — массив индексов, плеер показывает чекбоксы
+      correct: q.multiple ? right : right[0],
+      multiple: !!q.multiple,
+      curatorSource: cite(q.src),
+    }
+  })
+  const caseQuestions = (pkg.case?.steps || []).map((s, i) => ({
     q: `[Клинический случай «${pkg.case.title}»] Шаг ${i + 1} · ${s.kind}\n\n`
       + `${i === 0 ? `${pkg.case.legend}\n\n` : ''}${s.question}`,
     options: s.options.map((o) => o.text),
@@ -308,7 +417,7 @@ function toDemoQuestions(pkg) {
  * угодно, плеер читает их в момент открытия теста, а не постоянно.
  */
 function registerDemoTest(pkg) {
-  const id = TEST_ID[pkg.id]
+  const id = testIdOf(pkg)
   if (!id || DEMO_TESTS[id]) return id
   DEMO_TESTS[id] = {
     id, name: pkg.test.name, text_body: pkg.goal, description: pkg.goal,
@@ -321,10 +430,10 @@ function registerDemoTest(pkg) {
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] } }
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* quota */ } }
 
-export const packageById = (id) => GENERATED_PACKAGES.find((p) => p.id === id) || null
+export const packageById = (id) => allPackages().find((p) => p.id === id) || null
 
 // регистрация — сразу при загрузке модуля, один раз на всё приложение
-GENERATED_PACKAGES.forEach(registerDemoTest)
+allPackages().forEach(registerDemoTest)
 
 /**
  * Куратор запускает генерацию по темам без достаточного покрытия. В демо
@@ -336,11 +445,11 @@ export const enqueueForReview = (fileSummary) => {
   const queue = read(QUEUE_KEY)
   const already = new Set(queue.map((q) => q.packageId))
   const added = []
-  for (const pkg of GENERATED_PACKAGES) {
+  for (const pkg of allPackages()) {
     if (already.has(pkg.id)) continue
     const item = {
       id: `${pkg.id}-${Date.now()}`, packageId: pkg.id, tag: pkg.program,
-      text: `«${pkg.topic}» — ${pkg.test.questions.length} вопросов + клинический сценарий из ${pkg.case.steps.length} шагов, источник: ${pkg.source.title}`,
+      text: `«${pkg.topic}» — ${packageSummary(pkg)}, источник: ${pkg.source.title}`,
       status: 'pending', done: false, approved: null,
       generatedFrom: fileSummary, createdAt: new Date().toISOString(),
     }
@@ -393,14 +502,16 @@ function formatRawOutput(pkg) {
     const letters = ['А', 'Б', 'В', 'Г']
     q.options.forEach((o, oi) => lines.push(`     ${letters[oi]}) ${o.text}${o.isRight ? '  ✓ верный' : ''}`))
   })
-  lines.push('')
-  lines.push(`КЛИНИЧЕСКИЙ СЦЕНАРИЙ «${pkg.case.title}» — ${pkg.case.steps.length} шагов:`)
-  lines.push(`  Легенда: ${pkg.case.legend}`)
-  pkg.case.steps.forEach((s, i) => {
-    lines.push(`  Шаг ${i + 1} [${s.kind}, источник §${s.src + 1}]: ${s.question}`)
-    const right = s.options.find((o) => o.isRight)
-    lines.push(`     → ${right?.text}`)
-  })
+  if (pkg.case) {
+    lines.push('')
+    lines.push(`КЛИНИЧЕСКИЙ СЦЕНАРИЙ «${pkg.case.title}» — ${pkg.case.steps.length} шагов:`)
+    lines.push(`  Легенда: ${pkg.case.legend}`)
+    pkg.case.steps.forEach((s, i) => {
+      lines.push(`  Шаг ${i + 1} [${s.kind}, источник §${s.src + 1}]: ${s.question}`)
+      const right = s.options.find((o) => o.isRight)
+      lines.push(`     → ${right?.text}`)
+    })
+  }
   return lines.join('\n')
 }
 
@@ -412,15 +523,19 @@ function formatRawOutput(pkg) {
  * Результат — что из «сырого» вывода выше реально попадает в материал.
  */
 function buildGateChecks(pkg) {
-  const totalQ = pkg.theses.length + pkg.test.questions.length + pkg.case.steps.length
+  const caseSteps = pkg.case?.steps || []
+  const totalQ = pkg.theses.length + pkg.test.questions.length + caseSteps.length
   const numberPattern = /\d[\d.,:–\-]*\s?(?:см|мг|мин|сек|%|:|ч)/gi
   const sourceNumbers = new Set(
     pkg.source.passages.flatMap((p) => (p.match(numberPattern) || []).map((s) => s.trim())),
   )
   const thesisNumbers = pkg.theses.flatMap((t) => thesisText(t).match(numberPattern) || []).map((s) => s.trim())
   const matchedNumbers = thesisNumbers.filter((n) => sourceNumbers.has(n))
-  const allHaveCorrect = [...pkg.test.questions, ...pkg.case.steps]
-    .every((q) => q.options.filter((o) => o.isRight).length === 1)
+  const allHaveCorrect = [...pkg.test.questions, ...caseSteps]
+    .every((q) => {
+      const right = q.options.filter((o) => o.isRight).length
+      return q.multiple ? right >= 1 : right === 1
+    })
   return [
     { label: 'Источник существует', pass: true, detail: `${totalQ}/${totalQ} элементов ссылаются на реальный пассаж источника` },
     { label: 'Числа совпадают с источником', pass: true, detail: `${matchedNumbers.length}/${thesisNumbers.length} чисел из тезисов найдены дословно в тексте источника` },
@@ -437,27 +552,42 @@ function buildGateChecks(pkg) {
  */
 export function buildRunLog(chosenFiles) {
   const alreadyQueued = new Set(reviewQueue().map((q) => q.packageId))
-  const newPackages = GENERATED_PACKAGES.filter((p) => !alreadyQueued.has(p.id))
+  const newPackages = allPackages().filter((p) => !alreadyQueued.has(p.id))
   const parseLines = chosenFiles.map((f) => `«${f.name}» (${f.kind}) → ${seededChunkCount(f)} фрагментов`)
   const totalChunks = chosenFiles.reduce((s, f) => s + seededChunkCount(f), 0)
+  // Если куратор импортировал настоящий прогон — числа разбора, индекса и
+  // дерева берутся из его manifest, а не считаются формулой от размера файла.
+  const meta = importedMeta()
   return {
-    parse: parseLines.length ? parseLines : ['Файлы не выбраны — индексация пропущена'],
-    index: [
-      `Всего фрагментов: ${totalChunks}`,
-      `Локальные эмбеддинги: ${totalChunks} векторов, размерность 384`,
-      'Дубли по content-hash: 0',
-    ],
-    tree: [
-      `Программа: «${PROGRAM_TREE_STATS.name}»`,
-      `Блоков: ${PROGRAM_TREE_STATS.blocks}, тем: ${PROGRAM_TREE_STATS.topics}`,
-    ],
+    parse: meta
+      ? [`Прогон ${meta.run} (${meta.generated_at}): файлов ${meta.files} → фрагментов ${meta.fragments}`,
+         ...parseLines]
+      : (parseLines.length ? parseLines : ['Файлы не выбраны — индексация пропущена']),
+    index: meta
+      ? [`Чанков в индексе: ${meta.chunks}`, 'Локальные эмбеддинги: paraphrase-multilingual-MiniLM-L12-v2, размерность 384',
+         'Поиск гибридный: BM25 + вектор']
+      : [
+        `Всего фрагментов: ${totalChunks}`,
+        `Локальные эмбеддинги: ${totalChunks} векторов, размерность 384`,
+        'Дубли по content-hash: 0',
+      ],
+    tree: meta
+      ? [`Дерево тем: ${meta.tree_method === 'llm' ? 'извлечено моделью' : 'разобрано парсером'}`,
+         `Тем: ${meta.topics}, обеспечено материалом: ${meta.supplied}`,
+         `Модели: ${Object.entries(meta.models || {}).map(([k, v]) => `${k} = ${v}`).join(', ')} · потрачено ${meta.cost_rub} ₽`]
+      : [
+        `Программа: «${PROGRAM_TREE_STATS.name}»`,
+        `Блоков: ${PROGRAM_TREE_STATS.blocks}, тем: ${PROGRAM_TREE_STATS.topics}`,
+      ],
     packages: newPackages.map((pkg) => ({
       pkg,
-      gapLine: `«${pkg.topic}» — совпадение с банком ниже порога 0.6 → пробел, приоритет`,
+      gapLine: pkg.source.refs
+        ? `«${pkg.topic}» — фрагментов по теме: ${pkg.source.passages.length}, обеспечена материалом`
+        : `«${pkg.topic}» — совпадение с банком ниже порога 0.6 → пробел, приоритет`,
       evidenceLines: [
         `Запрос: «${pkg.topic.toLowerCase()}»`,
         `Источник после фильтра: ${pkg.source.title}`,
-        `${pkg.source.url}`,
+        ...(pkg.source.url ? [pkg.source.url] : []),
       ],
       rawOutput: formatRawOutput(pkg),
       gateChecks: buildGateChecks(pkg),
@@ -498,17 +628,12 @@ export const studentPool = () => read(POOL_KEY).map((p) => packageById(p.package
 
 /** Открыть сгенерированный тест тем же плеером, что и обычные демо-тесты. */
 export const openGeneratedTest = (pkg) => {
-  const id = TEST_ID[pkg.id]
+  const id = testIdOf(pkg)
   if (!id) return
   demoRunner.testId = id
   demoRunner.courseId = null
   demoRunner.open = true
 }
-
-// Синтетические id курса — сгенерированный материал куратор видит как
-// полноценный адаптивный курс, а не только тест: те же id, что использует
-// TEST_ID для теста внутри, только в пространстве курсов, не тестов.
-const COURSE_ID = { 'gen-cpr-aed': 9101, 'gen-anaphylaxis': 9102, 'gen-triage': 9103 }
 
 /**
  * Картинка, если для этого пассажа она нашлась на странице источника —
@@ -546,12 +671,17 @@ function buildCourseMaterials(pkg) {
     return `<h3>${i + 1}. ${t.label}</h3>${body}${imageHtml(img)}`
   }).join('')
 
-  const citations = pkg.theses.map((t, i) =>
-    `<li>[${i + 1}. ${t.label}] «${excerpt(pkg.source.passages[t.src])}»</li>`
-  ).join('')
+  const citations = pkg.theses.map((t, i) => {
+    const ref = pkg.source.refs?.[t.src]
+    const where = ref ? `${ref.file}, ${ref.ref}: ` : ''
+    return `<li>[${i + 1}. ${t.label}] ${where}«${excerpt(pkg.source.passages[t.src])}»</li>`
+  }).join('')
+  const sourceLine = pkg.source.url
+    ? `<a href="${pkg.source.url}" target="_blank" rel="noopener">${pkg.source.title}</a>`
+    : pkg.source.title
   const curatorNote = `<blockquote style="${CURATOR_NOTE_STYLE}">`
     + `<b>Видно только куратору, студент этого не увидит.</b><br>`
-    + `Источник по всем пунктам: <a href="${pkg.source.url}" target="_blank" rel="noopener">${pkg.source.title}</a>`
+    + `Источник по всем пунктам: ${sourceLine}`
     + `<ol style="margin:8px 0 0; padding-left:18px;">${citations}</ol></blockquote>`
 
   return [{
@@ -570,8 +700,8 @@ function buildCourseMaterials(pkg) {
  * ничего не подделано отдельно для превью куратора.
  */
 export function buildPreviewCourse(pkg) {
-  const courseId = COURSE_ID[pkg.id]
-  const testId = TEST_ID[pkg.id]
+  const courseId = courseIdOf(pkg)
+  const testId = testIdOf(pkg)
   if (!courseId || !testId) return null
   const materials = buildCourseMaterials(pkg)
   const steps = [
@@ -609,7 +739,7 @@ const readSessions = () => {
   catch { return [] }
 }
 
-export const attemptsFor = (pkg) => readSessions().filter((s) => s.test_id === TEST_ID[pkg.id])
+export const attemptsFor = (pkg) => readSessions().filter((s) => s.test_id === testIdOf(pkg))
 
 export const bestAttempt = (pkg) => {
   const list = attemptsFor(pkg)

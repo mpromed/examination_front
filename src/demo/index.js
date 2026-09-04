@@ -97,6 +97,9 @@ export function resetDemoProgress() {
     localStorage.removeItem('curatorDocChecklist:v1')
     localStorage.removeItem('curatorReviewQueue:v1')
     localStorage.removeItem('studentGeneratedTests:v1')
+    // пакеты, импортированные из настоящего конвейера, и его manifest
+    localStorage.removeItem('curatorImportedPackages:v1')
+    localStorage.removeItem('curatorImportedMeta:v1')
     localStorage.removeItem('lessonPresentations:v1')
     localStorage.removeItem('lessonTests:v1')
     // заметки преподавателя к занятиям вместе с раскладкой группы по вариантам

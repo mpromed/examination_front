@@ -126,7 +126,7 @@
             </div>
             <div class="hw-title">{{ pkg.topic }}</div>
             <div style="font-size: 12.5px; color: var(--ink-soft)">
-              {{ pkg.test.questions.length }} вопросов + клинический сценарий из {{ pkg.case.steps.length }} шагов
+              {{ packageSummary(pkg) }}
             </div>
             <div class="hw-bottom">
               <div class="progress-bar"><i :style="{ width: (attemptFor(pkg)?.score || 0) + '%' }"></i></div>
@@ -304,7 +304,7 @@ import {
 import { formatSize, markNoteSeen, noteKind, publishedNotesFor } from '@/utils/lessonNotes'
 import { lessonId } from '@/utils/lessonMaterials'
 import { downloadFileBlob, hasFileBlob } from '@/utils/presentationStore'
-import { bestAttempt, openGeneratedTest, studentPool } from '@/utils/generatedContent'
+import { bestAttempt, openGeneratedTest, packageSummary, studentPool } from '@/utils/generatedContent'
 import { EventBus } from '@/Services/eventBus'
 
 const router = useRouter()

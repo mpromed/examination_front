@@ -15,6 +15,7 @@
         <!-- вопросы -->
         <div v-if="!finished && current" class="dtp-body">
           <div class="dtp-question">{{ current.q }}</div>
+          <div v-if="isMultiple" class="dtp-hint">Верных ответов может быть несколько — отметьте все подходящие.</div>
           <div class="dtp-options">
             <button
               v-for="(opt, i) in current.options"
@@ -22,16 +23,16 @@
               class="dtp-option"
               :class="optionClass(i)"
               :disabled="answered"
-              @click="selected = i"
+              @click="pick(i)"
             >
-              <span class="dtp-option-mark">{{ LETTERS[i] }}</span>
+              <span class="dtp-option-mark">{{ isMultiple ? (isPicked(i) ? '☑' : '☐') : LETTERS[i] }}</span>
               <span class="dtp-option-text">{{ opt }}</span>
             </button>
           </div>
 
           <div v-if="answered" class="dtp-explain" :class="isCorrect ? 'ok' : 'crit'">
             <b>{{ isCorrect ? 'Верно' : 'Неверно' }}</b>
-            <span v-if="!isCorrect"> · правильный ответ: {{ LETTERS[current.correct] }} — {{ current.options[current.correct] }}</span>
+            <span v-if="!isCorrect"> · правильный ответ: {{ correctLabel }}</span>
             <p v-if="current.explain">{{ current.explain }}</p>
           </div>
 
@@ -44,7 +45,7 @@
           </div>
 
           <div class="dtp-actions">
-            <button v-if="!answered" class="btn primary" :disabled="selected === null" @click="answer">Ответить</button>
+            <button v-if="!answered" class="btn primary" :disabled="!hasPick" @click="answer">Ответить</button>
             <button v-else class="btn primary" @click="next">
               {{ index + 1 < questions.length ? 'Следующий вопрос' : 'Завершить тест' }}
             </button>
@@ -116,7 +117,30 @@ const answeredCount = ref(0)
 const finished = ref(false)
 
 const current = computed(() => questions.value[index.value] || null)
-const isCorrect = computed(() => answered.value && selected.value === current.value?.correct)
+
+/**
+ * Вопрос с несколькими верными (импортированные пакеты конвейера): correct —
+ * массив индексов, выбор — множество, засчитывается только полное совпадение.
+ * Обычный вопрос: correct — индекс, выбор — один вариант. selected хранит
+ * либо число, либо массив — по типу текущего вопроса.
+ */
+const isMultiple = computed(() => Array.isArray(current.value?.correct))
+const correctSet = computed(() => new Set(isMultiple.value ? current.value.correct : [current.value?.correct]))
+const isPicked = (i) => (isMultiple.value ? (selected.value || []).includes(i) : selected.value === i)
+const hasPick = computed(() => (isMultiple.value ? (selected.value || []).length > 0 : selected.value !== null))
+const pick = (i) => {
+  if (answered.value) return
+  if (!isMultiple.value) { selected.value = i; return }
+  const cur = new Set(selected.value || [])
+  cur.has(i) ? cur.delete(i) : cur.add(i)
+  selected.value = [...cur].sort((a, b) => a - b)
+}
+const pickedSet = computed(() => new Set(isMultiple.value ? (selected.value || []) : [selected.value]))
+const sameSets = (a, b) => a.size === b.size && [...a].every((x) => b.has(x))
+const isCorrect = computed(() => answered.value && sameSets(pickedSet.value, correctSet.value))
+const correctLabel = computed(() =>
+  [...correctSet.value].map((i) => `${LETTERS[i]} — ${current.value.options[i]}`).join('; ')
+)
 const percent = computed(() =>
   questions.value.length ? Math.round((rightCount.value / questions.value.length) * 100) : 0
 )
@@ -128,17 +152,17 @@ const progressWidth = computed(() => {
 })
 
 const optionClass = (i) => {
-  if (!answered.value) return { selected: selected.value === i }
-  if (i === current.value.correct) return 'correct'
-  if (i === selected.value) return 'wrong'
+  if (!answered.value) return { selected: isPicked(i) }
+  if (correctSet.value.has(i)) return 'correct'
+  if (isPicked(i)) return 'wrong'
   return ''
 }
 
 const answer = () => {
-  if (selected.value === null) return
+  if (!hasPick.value) return
   answered.value = true
   answeredCount.value += 1
-  if (selected.value === current.value.correct) rightCount.value += 1
+  if (sameSets(pickedSet.value, correctSet.value)) rightCount.value += 1
 }
 
 const next = () => {

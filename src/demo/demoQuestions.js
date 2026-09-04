@@ -488,10 +488,12 @@ function shuffleOptions(question, testId, questionIndex) {
   const shift = (Number(testId) + questionIndex * 3) % n
   if (!shift) return question
   const options = [...question.options.slice(shift), ...question.options.slice(0, shift)]
+  const move = (i) => (i - shift + n) % n
   return {
     ...question,
     options,
-    correct: (question.correct - shift + n) % n,
+    // несколько верных (импортированные пакеты) — сдвигаем каждый индекс
+    correct: Array.isArray(question.correct) ? question.correct.map(move) : move(question.correct),
   }
 }
 
