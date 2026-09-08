@@ -37,11 +37,11 @@
               <span class="wgn">{{ r.topic.length > 42 ? r.topic.slice(0, 42) + '…' : r.topic }}</span>
               <span class="wgd">{{ r.d }}<br>{{ r.w }}</span>
             </div>
-            <button class="wg-link" @click="$router.push('/cab/curator/sched')">Всё расписание →</button>
+            <button class="wg-link" @click="$router.push('/cab/curator/program?tab=sched')">Всё расписание →</button>
           </template>
           <template v-else>
             <div class="wg-empty">Не построено</div>
-            <button class="wg-link" @click="$router.push('/cab/curator/sched')">Построить расписание →</button>
+            <button class="wg-link" @click="$router.push('/cab/curator/program?tab=sched')">Построить расписание →</button>
           </template>
         </WidgetCard>
       </div>
@@ -265,161 +265,205 @@
   <div v-if="page === 'program'" class="page">
     <div class="page-inner">
       <div class="page-head">
-        <h1>Программостроитель</h1>
-        <p>Генерация программы курса из загруженных документов</p>
+        <h1>Программа</h1>
+        <p>Специальность — документы, программа, группы и расписание в одном месте</p>
       </div>
 
-      <div class="doc-checklist-head">
-        <h3>Документы для построения программы <SimFlag tip="doc-state" /></h3>
-        <span class="doc-summary">
-          загружено {{ docStats.uploaded }} · пропущено {{ docStats.skipped }} · осталось {{ docStats.left }} из {{ docs.length }}
-        </span>
-      </div>
-      <div class="card" style="margin-bottom: 22px">
-        <div v-for="(d, i) in docs" :key="d.name" class="doc-row">
-          <div class="doc-row-name">{{ d.name }}</div>
-          <div v-if="d.status === 'pending'" class="doc-row-actions">
-            <button class="btn" @click="docAction(i, 'uploaded')">Загрузить</button>
-            <button class="btn" @click="docAction(i, 'skipped')">Пропустить</button>
-          </div>
-          <span v-else class="state-pill" :class="d.status === 'uploaded' ? 'ok' : 'pending'">
-            {{ d.status === 'uploaded' ? 'загружено' : 'пропущено' }}
-          </span>
-        </div>
-      </div>
-
-      <div class="card card-pad gen-box">
-        <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start">
-          <button class="btn primary" :disabled="generating" @click="generateProgram">Сформировать программу</button>
-          <SimFlag tip="program-gen" />
-        </div>
-        <div class="gen-status">
-          <span v-if="generating" class="spinner"></span>
-          <span>{{ genText }}</span>
-        </div>
-        <div v-if="blocks.length" class="block-grid">
-          <div v-for="b in blocks" :key="b.n" class="block-tile">
-            <div class="bn">БЛОК {{ b.n }}</div>
-            <div class="bt">{{ b.t }}</div>
-            <div class="bl">{{ b.l }}</div>
+      <div class="card card-pad">
+        <div class="spec-head">
+          <h2>Ультразвуковая диагностика</h2>
+          <div class="spec-meta">{{ DEMO_BLOCKS.length }} блоков · {{ files.length }} файлов</div>
+          <div class="spec-blocks">
+            <span v-for="b in DEMO_BLOCKS" :key="b.n" class="spec-chip">
+              {{ b.t }} · Л {{ b.lectureHours }}ч / П {{ b.practiceHours }}ч
+            </span>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- ======== РАСПИСАНИЕ УЧРЕЖДЕНИЯ ======== -->
-  <div v-if="page === 'sched'" class="page">
-    <div class="page-inner">
-      <div class="page-head">
-        <h1>Расписание учреждения <SimFlag tip="schedule-algo" /></h1>
-        <p>Строится из программы: лекторы, их отпуска, шаблон недели и аудитории</p>
-      </div>
+        <div class="prog-tabs">
+          <button
+            v-for="t in PROGRAM_TABS" :key="t.key" class="prog-tab"
+            :class="{ active: programTab === t.key }" @click="setProgramTab(t.key)"
+          >{{ t.label }}</button>
+        </div>
 
-      <!-- до сборки: объясняем, что произойдёт, и даём кнопку -->
-      <div v-if="!scheduleReady" class="card card-pad gen-box">
-        <div class="wg-sub" style="margin: 0">
-          Расписание не построено. Сборка идёт по тем же данным, что и программа:
-          блоки и лекции, список преподавателей с отпусками, праздничный календарь,
-          шаблон недели учреждения и доступные аудитории.
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start">
-          <button class="btn primary" :disabled="buildingSchedule" @click="generateSchedule">
-            Построить расписание
-          </button>
-          <SimFlag tip="schedule-algo" />
-        </div>
-        <div class="gen-status">
-          <span v-if="buildingSchedule" class="spinner"></span>
-          <span>{{ schedText }}</span>
-        </div>
-      </div>
-
-      <!-- после сборки: сам календарь -->
-      <template v-else>
-        <div class="gen-result-bar">
-          <span class="gen-result-text">
-            Расписание построено · сентябрь–октябрь 2026 · 8 блоков, резервные дни после каждого
-          </span>
-          <button class="btn" @click="resetSchedule">Построить заново</button>
-        </div>
-        <ScheduleCalendar :rows="DEMO_SCHEDULE" />
-
-        <div class="page-head" style="margin: 28px 0 12px">
-          <h3 style="margin: 0">Презентации к лекциям <SimFlag tip="lesson-package" /></h3>
-          <p style="margin: 4px 0 0">
-            Прикрепите .pptx из контент-банка к лекции — преподаватель откроет её
-            в кабинете «Материалы занятий» на реальных слайдах, а не на заглушке.
-          </p>
-        </div>
-        <div class="card">
-          <div v-for="row in lectureRows" :key="lessonId(row)" class="lecture-attach-block">
-            <div class="lesson-row">
-              <div class="lesson-date">
-                <span class="num">{{ row.d.slice(0, 5) }}</span>
-                <span class="lesson-week">{{ row.w }}</span>
+        <!-- ---- Программа: документы + сборка ---- -->
+        <div v-if="programTab === 'program'">
+          <div class="doc-checklist-head">
+            <h3>Документы для построения программы <SimFlag tip="doc-state" /></h3>
+            <span class="doc-summary">
+              загружено {{ docStats.uploaded }} · пропущено {{ docStats.skipped }} · осталось {{ docStats.left }} из {{ docs.length }}
+            </span>
+          </div>
+          <div class="card" style="margin-bottom: 22px">
+            <div v-for="(d, i) in docs" :key="d.name" class="doc-row">
+              <div class="doc-row-name">{{ d.name }}</div>
+              <div v-if="d.status === 'pending'" class="doc-row-actions">
+                <button class="btn" @click="docAction(i, 'uploaded')">Загрузить</button>
+                <button class="btn" @click="docAction(i, 'skipped')">Пропустить</button>
               </div>
-              <div class="lesson-main">
-                <div class="lesson-topic">{{ row.topic }}</div>
-                <div class="ts">{{ row.teacher }}</div>
-              </div>
-
-              <template v-if="attachmentFor(row)">
-                <span
-                  class="state-pill"
-                  :class="hasFileBlob(attachmentFor(row).fileId) ? 'ok' : 'warn'"
-                >{{ attachmentFor(row).fileName }}{{ hasFileBlob(attachmentFor(row).fileId) ? '' : ' · нужно загрузить заново' }}</span>
-                <button
-                  v-if="hasFileBlob(attachmentFor(row).fileId)"
-                  class="hw-link"
-                  @click="openPresentation(attachmentFor(row).fileId, attachmentFor(row).fileName)"
-                >Открыть →</button>
-                <button class="fx" title="Открепить" @click="removeAttachment(row)">✕</button>
-              </template>
-              <template v-else>
-                <select
-                  class="fk k-content"
-                  @change="onPickPresentation(row, $event.target.value); $event.target.value = ''"
-                >
-                  <option value="">прикрепить .pptx…</option>
-                  <option
-                    v-for="f in pptxFiles"
-                    :key="f.fileId"
-                    :value="f.fileId"
-                    :disabled="!hasFileBlob(f.fileId)"
-                  >{{ f.name }}{{ hasFileBlob(f.fileId) ? '' : ' — загрузите заново' }}</option>
-                </select>
-              </template>
-            </div>
-
-            <!-- курс из презентации: слайды → тест → (если провалил) доработка -->
-            <div v-if="attachmentFor(row)" class="lecture-course-row">
-              <span class="lcr-label">Курс из презентации:</span>
-              <select class="fk k-rec" v-model="testChoice[lessonId(row)]">
-                <option value="">тест по теме…</option>
-                <option v-for="t in ATTACHABLE" :key="t.id" :value="t.id">{{ t.name }}</option>
-              </select>
-              <select
-                v-if="testChoice[lessonId(row)]"
-                class="fk k-sched"
-                v-model="remedialChoice[lessonId(row)]"
-              >
-                <option value="">доработка при провале — нет</option>
-                <option
-                  v-for="t in ATTACHABLE.filter((t) => t.id !== Number(testChoice[lessonId(row)]))"
-                  :key="t.id" :value="t.id"
-                >доработка: {{ t.name }}</option>
-              </select>
-              <button
-                v-if="testChoice[lessonId(row)] && hasFileBlob(attachmentFor(row).fileId)"
-                class="btn primary tiny"
-                @click="buildAndPreviewCourse(row)"
-              >Собрать и открыть курс</button>
+              <span v-else class="state-pill" :class="d.status === 'uploaded' ? 'ok' : 'pending'">
+                {{ d.status === 'uploaded' ? 'загружено' : 'пропущено' }}
+              </span>
             </div>
           </div>
-          <div v-if="!lectureRows.length" class="wg-empty">В расписании нет лекций.</div>
+
+          <div class="card card-pad gen-box">
+            <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start">
+              <button class="btn primary" :disabled="generating" @click="generateProgram">Сформировать программу</button>
+              <SimFlag tip="program-gen" />
+            </div>
+            <div class="gen-status">
+              <span v-if="generating" class="spinner"></span>
+              <span>{{ genText }}</span>
+            </div>
+            <div v-if="blocks.length" class="block-grid">
+              <div v-for="b in blocks" :key="b.n" class="block-tile">
+                <div class="bn">БЛОК {{ b.n }}</div>
+                <div class="bt">{{ b.t }}</div>
+                <div class="bl">{{ b.l }}</div>
+              </div>
+            </div>
+          </div>
         </div>
-      </template>
+
+        <!-- ---- Группы ---- -->
+        <div v-else-if="programTab === 'groups'">
+          <div class="group-grid">
+            <div v-for="g in specialtyGroups" :key="g.id" class="group-card">
+              <div class="group-card-top">
+                <div>
+                  <h4>{{ g.name }}</h4>
+                  <div class="gc-meta">Ультразвуковая диагностика · {{ g.studentsCount }} ординаторов</div>
+                </div>
+                <span class="gc-type">{{ PROGRAM_TYPE_LABEL[g.programType] }}</span>
+              </div>
+              <div class="gc-dates">
+                <span>Начало<b>{{ formatDateRu(g.startDate) }}</b></span>
+                <span>Окончание<b>{{ formatDateRu(g.endDate) }}</b></span>
+                <span>Промежуточная аттестация<b>{{ formatDateRu(g.intermediateCertDate) }}</b></span>
+                <span>Итоговая аттестация<b>{{ formatDateRu(g.psaDate) }}</b></span>
+              </div>
+              <div class="gc-foot">
+                <SimFlag tip="group-track-link" />
+                <span>Индивидуальные треки ординаторов пока не связаны с этими датами</span>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 16px">
+            <button class="btn" @click="toast('Создание группы — визард в четыре шага, следующий этап')">Создать группу</button>
+            <SimFlag tip="group-create" />
+          </div>
+        </div>
+
+        <!-- ---- Расписание ---- -->
+        <div v-else>
+          <!-- до сборки: объясняем, что произойдёт, и даём кнопку -->
+          <div v-if="!scheduleReady" class="card card-pad gen-box">
+            <div class="wg-sub" style="margin: 0">
+              Расписание не построено. Сборка идёт по тем же данным, что и программа:
+              блоки и лекции, список преподавателей с отпусками, праздничный календарь,
+              шаблон недели учреждения и доступные аудитории.
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start">
+              <button class="btn primary" :disabled="buildingSchedule" @click="generateSchedule">
+                Построить расписание
+              </button>
+              <SimFlag tip="schedule-algo" />
+            </div>
+            <div class="gen-status">
+              <span v-if="buildingSchedule" class="spinner"></span>
+              <span>{{ schedText }}</span>
+            </div>
+          </div>
+
+          <!-- после сборки: сам календарь -->
+          <template v-else>
+            <div class="gen-result-bar">
+              <span class="gen-result-text">
+                Расписание построено · сентябрь–октябрь 2026 · 8 блоков, резервные дни после каждого
+              </span>
+              <button class="btn" @click="resetSchedule">Построить заново</button>
+            </div>
+            <ScheduleCalendar :rows="DEMO_SCHEDULE" />
+
+            <div class="page-head" style="margin: 28px 0 12px">
+              <h3 style="margin: 0">Презентации к лекциям <SimFlag tip="lesson-package" /></h3>
+              <p style="margin: 4px 0 0">
+                Прикрепите .pptx из контент-банка к лекции — преподаватель откроет её
+                в кабинете «Материалы занятий» на реальных слайдах, а не на заглушке.
+              </p>
+            </div>
+            <div class="card">
+              <div v-for="row in lectureRows" :key="lessonId(row)" class="lecture-attach-block">
+                <div class="lesson-row">
+                  <div class="lesson-date">
+                    <span class="num">{{ row.d.slice(0, 5) }}</span>
+                    <span class="lesson-week">{{ row.w }}</span>
+                  </div>
+                  <div class="lesson-main">
+                    <div class="lesson-topic">{{ row.topic }}</div>
+                    <div class="ts">{{ row.teacher }}</div>
+                  </div>
+
+                  <template v-if="attachmentFor(row)">
+                    <span
+                      class="state-pill"
+                      :class="hasFileBlob(attachmentFor(row).fileId) ? 'ok' : 'warn'"
+                    >{{ attachmentFor(row).fileName }}{{ hasFileBlob(attachmentFor(row).fileId) ? '' : ' · нужно загрузить заново' }}</span>
+                    <button
+                      v-if="hasFileBlob(attachmentFor(row).fileId)"
+                      class="hw-link"
+                      @click="openPresentation(attachmentFor(row).fileId, attachmentFor(row).fileName)"
+                    >Открыть →</button>
+                    <button class="fx" title="Открепить" @click="removeAttachment(row)">✕</button>
+                  </template>
+                  <template v-else>
+                    <select
+                      class="fk k-content"
+                      @change="onPickPresentation(row, $event.target.value); $event.target.value = ''"
+                    >
+                      <option value="">прикрепить .pptx…</option>
+                      <option
+                        v-for="f in pptxFiles"
+                        :key="f.fileId"
+                        :value="f.fileId"
+                        :disabled="!hasFileBlob(f.fileId)"
+                      >{{ f.name }}{{ hasFileBlob(f.fileId) ? '' : ' — загрузите заново' }}</option>
+                    </select>
+                  </template>
+                </div>
+
+                <!-- курс из презентации: слайды → тест → (если провалил) доработка -->
+                <div v-if="attachmentFor(row)" class="lecture-course-row">
+                  <span class="lcr-label">Курс из презентации:</span>
+                  <select class="fk k-rec" v-model="testChoice[lessonId(row)]">
+                    <option value="">тест по теме…</option>
+                    <option v-for="t in ATTACHABLE" :key="t.id" :value="t.id">{{ t.name }}</option>
+                  </select>
+                  <select
+                    v-if="testChoice[lessonId(row)]"
+                    class="fk k-sched"
+                    v-model="remedialChoice[lessonId(row)]"
+                  >
+                    <option value="">доработка при провале — нет</option>
+                    <option
+                      v-for="t in ATTACHABLE.filter((t) => t.id !== Number(testChoice[lessonId(row)]))"
+                      :key="t.id" :value="t.id"
+                    >доработка: {{ t.name }}</option>
+                  </select>
+                  <button
+                    v-if="testChoice[lessonId(row)] && hasFileBlob(attachmentFor(row).fileId)"
+                    class="btn primary tiny"
+                    @click="buildAndPreviewCourse(row)"
+                  >Собрать и открыть курс</button>
+                </div>
+              </div>
+              <div v-if="!lectureRows.length" class="wg-empty">В расписании нет лекций.</div>
+            </div>
+          </template>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -470,6 +514,7 @@ import PresentationViewer from '@/components/Cabinet/PresentationViewer.vue'
 import statistics from '@/Services/statistics'
 import { useLoginInfo } from '@/stores/logInfo'
 import { DEMO_SCHEDULE, DEMO_TODAY, isScheduleBuilt, setScheduleBuilt, upcomingRows } from '@/utils/cabinetSchedule'
+import { computeProgramDates, formatDateRu, parseISODate } from '@/utils/programCalc'
 import { lessonId } from '@/utils/lessonMaterials'
 import { useGlobalStore } from '@/stores/globalStore'
 import {
@@ -839,15 +884,18 @@ const PROGRAM_GEN_STEPS = [
   'Раскладываю темы по блокам и лекторам…',
 ]
 
+// Часы лекций/практики по блокам — реальные данные программы УЗД
+// (тот же источник, что и «93 лекции · 8 блоков» ниже), перенесены из
+// uzd-platform-mockup вместе с дизайном карточки специальности.
 const DEMO_BLOCKS = [
-  { n: 1, t: 'Физика УЗ', l: 'Онгоев Н.А. · 2 лекции' },
-  { n: 2, t: 'Брюшная полость', l: 'Шевякова Е.В. · 12 лекций' },
-  { n: 3, t: 'Уронефрология', l: 'Васильева/Феданов · 8' },
-  { n: 4, t: 'Гинекология', l: 'Романовская О.А. · 10' },
-  { n: 5, t: 'Щитовидная/молочные железы', l: 'Зорина Н.А. · 10' },
-  { n: 6, t: 'Эхокардиография', l: 'Едигарова/Яковлев · 23' },
-  { n: 7, t: 'Акушерство (ДОТ)', l: 'Скворцова М.Ю. · 20' },
-  { n: 8, t: 'Сосуды', l: 'Онгоев/Шевякова · 8' },
+  { n: 1, t: 'Физика УЗ', l: 'Онгоев Н.А. · 2 лекции', lectureHours: 8, practiceHours: 8 },
+  { n: 2, t: 'Брюшная полость', l: 'Шевякова Е.В. · 12 лекций', lectureHours: 40, practiceHours: 56 },
+  { n: 3, t: 'Уронефрология', l: 'Васильева/Феданов · 8', lectureHours: 24, practiceHours: 40 },
+  { n: 4, t: 'Гинекология', l: 'Романовская О.А. · 10', lectureHours: 32, practiceHours: 48 },
+  { n: 5, t: 'Щитовидная/молочные железы', l: 'Зорина Н.А. · 10', lectureHours: 32, practiceHours: 48 },
+  { n: 6, t: 'Эхокардиография', l: 'Едигарова/Яковлев · 23', lectureHours: 72, practiceHours: 112 },
+  { n: 7, t: 'Акушерство (ДОТ)', l: 'Скворцова М.Ю. · 20', lectureHours: 160, practiceHours: 0 },
+  { n: 8, t: 'Сосуды', l: 'Онгоев/Шевякова · 8', lectureHours: 24, practiceHours: 40 },
 ]
 
 const PROGRAM_RESULT = 'Сформирована · 93 лекции · 8 блоков'
@@ -907,6 +955,39 @@ const resetSchedule = () => {
   scheduleReady.value = false
   setScheduleBuilt(false)
 }
+
+/* ---------- Программа: вкладки Программа / Группы / Расписание ----------
+   Раньше это были два отдельных пункта сайдбара («Программостроитель» и
+   «Расписание») — свели в один экран специальности, как в uzd-platform-mockup:
+   меньше переходов, та же логика построения программы/расписания внутри. */
+const PROGRAM_TABS = [
+  { key: 'program', label: 'Программа' },
+  { key: 'groups', label: 'Группы' },
+  { key: 'sched', label: 'Расписание' },
+]
+const programTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'program')
+const setProgramTab = (key) => {
+  programTab.value = key
+  router.replace({ path: '/cab/curator/program', query: key === 'program' ? {} : { tab: key } })
+}
+watch(() => route.query.tab, (t) => { if (page.value === 'program') programTab.value = typeof t === 'string' ? t : 'program' })
+
+const PROGRAM_TYPE_LABEL = { res2: 'Ординатура · 2 года', res3: 'Ординатура · 3 года', retrain: 'Переподготовка' }
+
+/**
+ * Группы специальности с датами, реально посчитанными от старта и
+ * длительности (utils/programCalc.js), а не текстом. Что не связано —
+ * см. SimFlag «group-track-link» на карточке.
+ */
+const DEMO_GROUPS_RAW = [
+  { id: 'g1', name: 'Ординатура УЗД 2026, поток 1', programType: 'res2', durationMonths: 24, startISO: '2026-09-01', studentsCount: 9 },
+  { id: 'g2', name: 'Ординатура УЗД 2026, поток 2 (веч.)', programType: 'res3', durationMonths: 36, startISO: '2026-09-01', studentsCount: 6 },
+  { id: 'g3', name: 'Переподготовка УЗД, осень 2026', programType: 'retrain', durationMonths: 6, startISO: '2026-10-05', studentsCount: 4 },
+]
+const specialtyGroups = computed(() => DEMO_GROUPS_RAW.map((g) => ({
+  ...g,
+  ...computeProgramDates(parseISODate(g.startISO), g.durationMonths),
+})))
 
 /* ---------- Презентации к лекциям: реальный .pptx, разобранный в браузере ---------- */
 const pptxFiles = computed(() => files.value.filter((f) => f.isPptx))
