@@ -26,7 +26,7 @@
           <button class="wg-link" @click="$router.push('/cab/curator/content')">Перейти к банку →</button>
         </WidgetCard>
 
-        <WidgetCard title="Программа" icon="program" sim-tip="program-gen">
+        <WidgetCard title="Программа" icon="program">
           <div class="wg-sub">{{ programStatus || 'Не сформирована' }}</div>
           <button class="wg-link" @click="$router.push('/cab/curator/program')">Перейти к программе →</button>
         </WidgetCard>
@@ -309,13 +309,15 @@
           </div>
 
           <div class="card card-pad gen-box">
-            <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start">
-              <button class="btn primary" :disabled="generating" @click="generateProgram">Сформировать программу</button>
-              <SimFlag tip="program-gen" />
+            <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start; flex-wrap: wrap">
+              <input ref="programFileInput" type="file" multiple accept=".docx,.txt" style="display: none" @change="onProgramFilePick" />
+              <button class="btn primary" :disabled="generating" @click="programFileInput.click()">Сформировать программу из документов</button>
+              <span class="state-pill ok">реально: Claude читает документ</span>
             </div>
             <div class="gen-status">
               <span v-if="generating" class="spinner"></span>
-              <span>{{ genText }}</span>
+              <span v-if="genError" style="color: var(--warn-ink)">{{ genError }}</span>
+              <span v-else>{{ genText }}</span>
             </div>
             <div v-if="blocks.length" class="block-grid">
               <button
@@ -325,13 +327,15 @@
               >
                 <div class="bn">БЛОК {{ b.n }}</div>
                 <div class="bt">{{ b.t }}</div>
-                <div class="bl">{{ b.l }}</div>
+                <div class="bl">
+                  {{ b.l }} · Л {{ b.lectureHours ?? '—' }}ч / П {{ b.practiceHours ?? '—' }}ч
+                </div>
                 <div class="bx">{{ expandedBlock === b.n ? 'Свернуть ▴' : 'Смотреть темы ▾' }}</div>
               </button>
             </div>
 
-            <!-- «Погрузиться в конкретику»: реальные темы блока из расписания,
-                 не просто число лекций на плашке. -->
+            <!-- «Погрузиться в конкретику»: реальные темы блока — ровно то,
+                 что модель нашла в документе для этого блока, не выдумка. -->
             <div v-if="expandedBlock" class="block-detail">
               <div class="block-detail-head">
                 <h4>Блок {{ expandedBlock }} · {{ blocks.find((b) => b.n === expandedBlock)?.t }} — темы занятий</h4>
@@ -339,21 +343,16 @@
               </div>
               <template v-if="topicsForBlock(expandedBlock).length">
                 <div
-                  v-for="row in topicsForBlock(expandedBlock)" :key="row.d + row.topic"
+                  v-for="topic in topicsForBlock(expandedBlock)" :key="topic"
                   class="lesson-row" style="cursor: default"
                 >
-                  <div class="lesson-date">
-                    <span class="num">{{ row.d.slice(0, 5) }}</span>
-                    <span class="lesson-week">{{ row.w }}</span>
-                  </div>
                   <div class="lesson-main">
-                    <div class="lesson-topic">{{ row.topic }}</div>
-                    <div class="ts">{{ row.teacher }}</div>
+                    <div class="lesson-topic">{{ topic }}</div>
                   </div>
                 </div>
               </template>
               <div v-else class="wg-empty">
-                В расписании лекций этого блока пока нет — блок ещё не размечен.
+                В документе нет поимённого списка тем для этого блока — только часы.
               </div>
             </div>
           </div>
@@ -622,7 +621,7 @@ import {
   importedPackages, packageSummary, reviewQueueWithPackages,
 } from '@/utils/generatedContent'
 import { isPptx } from '@/utils/pptxParser'
-import { matchProgram } from '@/utils/matchApi'
+import { generateProgramTree, matchProgram } from '@/utils/matchApi'
 import {
   attachPresentation, attachedPresentation, attachTest, attachedTest, detachPresentation,
   buildCourseFromPresentation, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
@@ -968,26 +967,23 @@ const docStats = computed(() => {
   return { uploaded, skipped, left: docs.value.length - uploaded - skipped }
 })
 
-/* ---------- Программостроитель (имитация; реальная генерация курса — следующий этап) ----------
-   Шаги показа повторяют реальный конвейер, которым курсы собираются сейчас
-   вручную: документы → векторная база → дерево тем → программа → задания. */
+/* ---------- Программостроитель ----------
+   Реальная генерация: куратор загружает документ(ы) программы (учебный
+   план, ФГОС и т.п.), uzd-match-api гоняет build_program_tree.py — один
+   запрос в Claude, который читает документ и вытаскивает структуру
+   (блок → часы лекций/практики → темы), ничего не досочиняя. Часы — null,
+   если в документе не указаны, честно так и показываем. */
 const PROGRAM_KEY = 'curatorProgram:v1'
 const generating = ref(false)
 const genText = ref('')
+const genError = ref('')
 const blocks = ref([])
 const programStatus = ref('')
-let genTimers = []
+const programFileInput = ref(null)
 
-const PROGRAM_GEN_STEPS = [
-  'Читаю загруженные документы и контент-банк…',
-  'Векторизую материалы и ищу повторяющиеся темы…',
-  'Строю дерево тем: блок → тема → компетенция…',
-  'Раскладываю темы по блокам и лекторам…',
-]
-
-// Часы лекций/практики по блокам — реальные данные программы УЗД
-// (тот же источник, что и «93 лекции · 8 блоков» ниже), перенесены из
-// uzd-platform-mockup вместе с дизайном карточки специальности.
+// Заголовок карточки специальности («Ультразвуковая диагностика», часы по
+// блокам сверху) — статичная демо-шапка, отдельная от результата генерации
+// ниже; блоки для неё не выдумываются заново на каждый показ.
 const DEMO_BLOCKS = [
   { n: 1, t: 'Физика УЗ', l: 'Онгоев Н.А. · 2 лекции', lectureHours: 8, practiceHours: 8 },
   { n: 2, t: 'Брюшная полость', l: 'Шевякова Е.В. · 12 лекций', lectureHours: 40, practiceHours: 56 },
@@ -999,36 +995,53 @@ const DEMO_BLOCKS = [
   { n: 8, t: 'Сосуды', l: 'Онгоев/Шевякова · 8', lectureHours: 24, practiceHours: 40 },
 ]
 
-const PROGRAM_RESULT = 'Сформирована · 93 лекции · 8 блоков'
-
 /**
- * Раньше программу можно было увидеть только блоками — куратор не мог
- * убедиться, что внутри блока реальные темы, а не просто число. Клик по
- * плашке блока разворачивает список тем из настоящего расписания
- * (DEMO_SCHEDULE): для блоков 1–3 темы есть, для 4–8 — расписания ещё
- * нет, честно так и показываем, а не подставляем выдумку.
+ * Клик по плашке блока разворачивает темы этого блока — теперь это ровно
+ * то, что вернула модель для конкретного блока (blocks.value[i].topics),
+ * а не отдельный захардкоженный источник данных.
  */
 const expandedBlock = ref(null)
 const toggleBlock = (n) => { expandedBlock.value = expandedBlock.value === n ? null : n }
-const topicsForBlock = (n) => DEMO_SCHEDULE.filter((r) => r.block === n && (r.mod === 'Л' || r.mod === 'Л·Л'))
+const topicsForBlock = (n) => blocks.value.find((b) => b.n === n)?.topics || []
 
-const generateProgram = () => {
-  genTimers.forEach(clearTimeout)
-  genTimers = []
+const persistProgram = () => {
+  try {
+    localStorage.setItem(PROGRAM_KEY, JSON.stringify({ blocks: blocks.value, status: programStatus.value }))
+  } catch { /* приватный режим */ }
+}
+
+const onProgramFilePick = async (e) => {
+  const files = [...(e.target.files || [])]
+  e.target.value = ''
+  if (!files.length) return
+  generating.value = true
+  genError.value = ''
+  genText.value = 'Читаю документы и разбираю структуру программы…'
   blocks.value = []
-  contentGenerating.value = true
-  // Каждый шаг ~380 мс: показ не должен ждать, но должен быть виден.
-  PROGRAM_GEN_STEPS.forEach((text, i) => {
-    genTimers.push(setTimeout(() => { genText.value = text }, i * 380))
-  })
-  genTimers.push(setTimeout(() => {
-    contentGenerating.value = false
-    genText.value = PROGRAM_RESULT
-    blocks.value = DEMO_BLOCKS
-    programStatus.value = PROGRAM_RESULT
-    try { localStorage.setItem(PROGRAM_KEY, '1') } catch { /* приватный режим */ }
-    toast('Программа готова к утверждению')
-  }, PROGRAM_GEN_STEPS.length * 380 + 260))
+  expandedBlock.value = null
+  try {
+    const result = await generateProgramTree(files)
+    const mapped = (result.blocks || []).map((b) => ({
+      n: b.n,
+      t: b.title,
+      l: b.lecturerLabel || '—',
+      lectureHours: b.lectureHours,
+      practiceHours: b.practiceHours,
+      topics: b.topics || [],
+    }))
+    blocks.value = mapped
+    const totalLectures = mapped.reduce((s, b) => s + (b.lectureHours || 0), 0)
+    programStatus.value = `Сформирована · ${result.specialty || 'специальность не определена'} · ${mapped.length} блок(ов)${totalLectures ? ` · ${totalLectures}ч лекций` : ''}`
+    genText.value = programStatus.value
+    persistProgram()
+    toast('Программа сформирована из документов')
+  } catch (err) {
+    genError.value = err?.response?.data?.error || err?.message || 'Не удалось сформировать программу'
+    genText.value = ''
+    toast('Ошибка генерации — см. подробности под кнопкой')
+  } finally {
+    generating.value = false
+  }
 }
 
 /* ---------- Матчинг загруженной программы с банком тестов (реально) ----------
@@ -1256,15 +1269,16 @@ onMounted(() => {
   loadDocs()
   loadSignals()
   refreshGenQueue()
-  // Сгенерированные программа и расписание переживают переходы между разделами.
+  // Сгенерированная программа переживает переходы между разделами.
   try {
-    if (localStorage.getItem(PROGRAM_KEY) === '1') {
-      blocks.value = DEMO_BLOCKS
-      genText.value = PROGRAM_RESULT
-      programStatus.value = PROGRAM_RESULT
+    const saved = JSON.parse(localStorage.getItem(PROGRAM_KEY) || 'null')
+    if (saved?.blocks?.length) {
+      blocks.value = saved.blocks
+      genText.value = saved.status
+      programStatus.value = saved.status
     }
     scheduleReady.value = isScheduleBuilt()
-  } catch { /* приватный режим */ }
+  } catch { /* приватный режим или старый формат записи */ }
   // восстановить ранее выбранные тесты по занятиям — куратор не должен
   // выбирать заново при каждом заходе на страницу расписания
   for (const row of lectureRows.value) {
