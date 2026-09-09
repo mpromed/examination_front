@@ -732,8 +732,10 @@ html[data-theme="dark"] .cab{
 .cab .block-tile{
   padding:14px; border-radius:var(--r-md); background:var(--surface-2);
   border:1px solid var(--line); transition:border-color .14s ease, transform .14s ease;
+  display:block; width:100%; text-align:left; font-family:inherit; cursor:pointer;
 }
 .cab .block-tile:hover{border-color:var(--accent-line); transform:translateY(-2px);}
+.cab .block-tile.active{border-color:var(--accent); background:var(--accent-soft);}
 .cab .block-tile .bn{
   font-family:var(--mono); font-size:10.5px; letter-spacing:.07em;
   text-transform:uppercase; color:var(--accent);
@@ -743,6 +745,23 @@ html[data-theme="dark"] .cab{
   margin:5px 0 4px; color:var(--ink);
 }
 .cab .block-tile .bl{font-size:11.5px; color:var(--ink-faint);}
+.cab .block-tile .bx{
+  font-family:var(--mono); font-size:10.5px; color:var(--accent-ink);
+  margin-top:8px; opacity:.85;
+}
+
+.cab .block-detail{
+  margin-top:14px; border-radius:var(--r-lg); background:var(--card);
+  border:1px solid var(--line); overflow:hidden;
+}
+.cab .block-detail-head{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:14px 18px; border-bottom:1px solid var(--line);
+}
+.cab .block-detail-head h4{
+  font-family:var(--display); font-weight:600; font-size:13.5px; margin:0; color:var(--ink);
+}
+.cab .block-detail > .wg-empty{padding:16px 18px;}
 
 .cab .gen-result-bar{
   display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:16px;

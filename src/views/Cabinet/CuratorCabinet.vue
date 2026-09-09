@@ -318,10 +318,42 @@
               <span>{{ genText }}</span>
             </div>
             <div v-if="blocks.length" class="block-grid">
-              <div v-for="b in blocks" :key="b.n" class="block-tile">
+              <button
+                v-for="b in blocks" :key="b.n" type="button" class="block-tile"
+                :class="{ active: expandedBlock === b.n }"
+                @click="toggleBlock(b.n)"
+              >
                 <div class="bn">БЛОК {{ b.n }}</div>
                 <div class="bt">{{ b.t }}</div>
                 <div class="bl">{{ b.l }}</div>
+                <div class="bx">{{ expandedBlock === b.n ? 'Свернуть ▴' : 'Смотреть темы ▾' }}</div>
+              </button>
+            </div>
+
+            <!-- «Погрузиться в конкретику»: реальные темы блока из расписания,
+                 не просто число лекций на плашке. -->
+            <div v-if="expandedBlock" class="block-detail">
+              <div class="block-detail-head">
+                <h4>Блок {{ expandedBlock }} · {{ blocks.find((b) => b.n === expandedBlock)?.t }} — темы занятий</h4>
+                <button class="fx" title="Закрыть" @click="expandedBlock = null">✕</button>
+              </div>
+              <template v-if="topicsForBlock(expandedBlock).length">
+                <div
+                  v-for="row in topicsForBlock(expandedBlock)" :key="row.d + row.topic"
+                  class="lesson-row" style="cursor: default"
+                >
+                  <div class="lesson-date">
+                    <span class="num">{{ row.d.slice(0, 5) }}</span>
+                    <span class="lesson-week">{{ row.w }}</span>
+                  </div>
+                  <div class="lesson-main">
+                    <div class="lesson-topic">{{ row.topic }}</div>
+                    <div class="ts">{{ row.teacher }}</div>
+                  </div>
+                </div>
+              </template>
+              <div v-else class="wg-empty">
+                В расписании лекций этого блока пока нет — блок ещё не размечен.
               </div>
             </div>
           </div>
@@ -899,6 +931,17 @@ const DEMO_BLOCKS = [
 ]
 
 const PROGRAM_RESULT = 'Сформирована · 93 лекции · 8 блоков'
+
+/**
+ * Раньше программу можно было увидеть только блоками — куратор не мог
+ * убедиться, что внутри блока реальные темы, а не просто число. Клик по
+ * плашке блока разворачивает список тем из настоящего расписания
+ * (DEMO_SCHEDULE): для блоков 1–3 темы есть, для 4–8 — расписания ещё
+ * нет, честно так и показываем, а не подставляем выдумку.
+ */
+const expandedBlock = ref(null)
+const toggleBlock = (n) => { expandedBlock.value = expandedBlock.value === n ? null : n }
+const topicsForBlock = (n) => DEMO_SCHEDULE.filter((r) => r.block === n && (r.mod === 'Л' || r.mod === 'Л·Л'))
 
 const generateProgram = () => {
   genTimers.forEach(clearTimeout)
