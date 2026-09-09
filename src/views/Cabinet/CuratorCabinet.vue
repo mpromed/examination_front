@@ -417,19 +417,32 @@
         <!-- ---- Группы ---- -->
         <div v-else-if="programTab === 'groups'">
           <div class="group-grid">
-            <div v-for="g in specialtyGroups" :key="g.id" class="group-card">
+            <div v-for="g in specialtyGroups" :key="g.id" class="group-card" :class="`gc-${groupTypeVariant(g)}`">
               <div class="group-card-top">
-                <div>
+                <div class="gc-avatar"><CabIcon name="students" /></div>
+                <div class="gc-titles">
                   <h4>{{ g.name }}</h4>
                   <div class="gc-meta">Ультразвуковая диагностика · {{ g.studentsCount }} ординаторов</div>
                 </div>
                 <span class="gc-type">{{ PROGRAM_TYPE_LABEL[g.programType] }}</span>
               </div>
               <div class="gc-dates">
-                <span>Начало<b>{{ formatDateRu(g.startDate) }}</b></span>
-                <span>Окончание<b>{{ formatDateRu(g.endDate) }}</b></span>
-                <span>Промежуточная аттестация<b>{{ formatDateRu(g.intermediateCertDate) }}</b></span>
-                <span>Итоговая аттестация<b>{{ formatDateRu(g.psaDate) }}</b></span>
+                <div class="gc-date">
+                  <CabIcon name="sched" />
+                  <div><span>Начало</span><b>{{ formatDateRu(g.startDate) }}</b></div>
+                </div>
+                <div class="gc-date">
+                  <CabIcon name="sched" />
+                  <div><span>Окончание</span><b>{{ formatDateRu(g.endDate) }}</b></div>
+                </div>
+                <div class="gc-date gc-date-cert">
+                  <CabIcon name="review" />
+                  <div><span>Промежуточная аттестация</span><b>{{ formatDateRu(g.intermediateCertDate) }}</b></div>
+                </div>
+                <div class="gc-date gc-date-cert">
+                  <CabIcon name="review" />
+                  <div><span>Итоговая аттестация</span><b>{{ formatDateRu(g.psaDate) }}</b></div>
+                </div>
               </div>
               <div class="gc-foot">
                 <SimFlag tip="group-track-link" />
@@ -438,7 +451,7 @@
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; margin-top: 16px">
-            <button class="btn" @click="toast('Создание группы — визард в четыре шага, следующий этап')">Создать группу</button>
+            <button class="btn primary" @click="toast('Создание группы — визард в четыре шага, следующий этап')">+ Создать группу</button>
             <SimFlag tip="group-create" />
           </div>
         </div>
@@ -1110,6 +1123,10 @@ const setProgramTab = (key) => {
 watch(() => route.query.tab, (t) => { if (page.value === 'program') programTab.value = typeof t === 'string' ? t : 'program' })
 
 const PROGRAM_TYPE_LABEL = { res2: 'Ординатура · 2 года', res3: 'Ординатура · 3 года', retrain: 'Переподготовка' }
+// Цвет карточки группы по типу программы — ординатура и переподготовка
+// читаются с одного взгляда, не только по подписи в пилюле.
+const PROGRAM_TYPE_VARIANT = { res2: 'accent', res3: 'accent', retrain: 'warn' }
+const groupTypeVariant = (g) => PROGRAM_TYPE_VARIANT[g.programType] || 'accent'
 
 /**
  * Группы специальности с датами, реально посчитанными от старта и
