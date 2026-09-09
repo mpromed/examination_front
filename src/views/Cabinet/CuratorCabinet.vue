@@ -357,6 +357,61 @@
               </div>
             </div>
           </div>
+
+          <!-- Матчинг с банком тестов — не имитация: файл реально уходит на
+               uzd-match-api, обёртку над match_program.py. -->
+          <div class="card card-pad gen-box">
+            <div style="display: flex; align-items: center; gap: 8px; align-self: flex-start; flex-wrap: wrap">
+              <input ref="matchFileInput" type="file" accept=".docx,.txt" style="display: none" @change="onMatchFilePick" />
+              <button class="btn primary" :disabled="matching" @click="matchFileInput.click()">
+                Загрузить программу и найти соответствия
+              </button>
+              <span class="state-pill ok">реально: Claude + банк тестов</span>
+            </div>
+            <div class="gen-status">
+              <span v-if="matching" class="spinner"></span>
+              <span v-if="matching">Разбираю программу и ищу совпадения в банке…</span>
+              <span v-else-if="matchError" style="color: var(--warn-ink)">{{ matchError }}</span>
+              <span v-else-if="matchResult">
+                Закрыто банком {{ matchCovered }} из {{ matchResult.requirements.length }} тем
+              </span>
+            </div>
+
+            <div v-if="matchResult" class="doc-checklist-head" style="margin-top: 12px">
+              <h3>Таблица соответствий</h3>
+            </div>
+            <div v-if="matchResult" class="card" style="overflow-x: auto">
+              <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+                <thead>
+                  <tr style="text-align: left">
+                    <th style="padding: 6px 8px">Блок</th>
+                    <th style="padding: 6px 8px">Тема программы</th>
+                    <th style="padding: 6px 8px">Тематика</th>
+                    <th style="padding: 6px 8px">Уровень</th>
+                    <th style="padding: 6px 8px">Найдено</th>
+                    <th style="padding: 6px 8px">Лучшие кандидаты</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in matchResult.requirements" :key="r.block + r.topic" style="border-top: 1px solid var(--line)">
+                    <td style="padding: 6px 8px">{{ r.block }}</td>
+                    <td style="padding: 6px 8px">{{ r.topic }}</td>
+                    <td style="padding: 6px 8px">{{ r.subject }}</td>
+                    <td style="padding: 6px 8px">{{ r.level }}</td>
+                    <td style="padding: 6px 8px">{{ matchesFor(r.topic).length }} / {{ r.need }}</td>
+                    <td style="padding: 6px 8px">
+                      <template v-if="matchesFor(r.topic).length">
+                        <div v-for="m in matchesFor(r.topic)" :key="m.host + m.id">
+                          {{ m.host }} #{{ m.id }} · {{ m.topic || m.name }} ({{ m.score }})
+                        </div>
+                      </template>
+                      <span v-else class="state-pill pending">нет — генерировать</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- ---- Группы ---- -->
@@ -554,6 +609,7 @@ import {
   importedPackages, packageSummary, reviewQueueWithPackages,
 } from '@/utils/generatedContent'
 import { isPptx } from '@/utils/pptxParser'
+import { matchProgram } from '@/utils/matchApi'
 import {
   attachPresentation, attachedPresentation, attachTest, attachedTest, detachPresentation,
   buildCourseFromPresentation, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
@@ -961,6 +1017,44 @@ const generateProgram = () => {
     toast('Программа готова к утверждению')
   }, PROGRAM_GEN_STEPS.length * 380 + 260))
 }
+
+/* ---------- Матчинг загруженной программы с банком тестов (реально) ----------
+   В отличие от generateProgram() выше — это настоящий сетевой вызов:
+   файл уходит на uzd-match-api, та гоняет конвейер/uzd/match_program.py
+   (Claude разбирает программу на темы, гибридный BM25+вектор ищет похожие
+   кейсы в банке). Результат не подставляется — ровно то, что вернул скрипт. */
+const matchFileInput = ref(null)
+const matching = ref(false)
+const matchError = ref('')
+const matchResult = ref(null) // { requirements, matches }
+
+const matchCovered = computed(() => {
+  if (!matchResult.value) return 0
+  return matchResult.value.requirements.filter((r) => {
+    const found = matchResult.value.matches[r.topic] || []
+    return found.some((m) => m.score >= 0.6)
+  }).length
+})
+
+const onMatchFilePick = async (e) => {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  matching.value = true
+  matchError.value = ''
+  matchResult.value = null
+  try {
+    matchResult.value = await matchProgram(file)
+    toast(`Матчинг готов: закрыто банком ${matchCovered.value} из ${matchResult.value.requirements.length}`)
+  } catch (err) {
+    matchError.value = err?.response?.data?.error || err?.message || 'Не удалось получить ответ от сервиса матчинга'
+    toast('Ошибка матчинга — см. подробности под кнопкой')
+  } finally {
+    matching.value = false
+  }
+}
+
+const matchesFor = (topic) => (matchResult.value?.matches[topic] || []).filter((m) => m.score >= 0.6)
 
 /* ---------- Расписание: собирается по кнопке из программы и календаря ----------
    Флаг общий для всех кабинетов (utils/cabinetSchedule.js): пока куратор не
