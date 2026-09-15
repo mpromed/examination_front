@@ -622,9 +622,10 @@ import {
 } from '@/utils/generatedContent'
 import { isPptx } from '@/utils/pptxParser'
 import { generateProgramTree, matchProgram } from '@/utils/matchApi'
+import { ingestContentFile } from '@/utils/contentBankApi'
 import {
   attachPresentation, attachedPresentation, attachTest, attachedTest, detachPresentation,
-  buildCourseFromPresentation, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
+  buildCourseFromPresentation, getFileBlob, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
 } from '@/utils/presentationStore'
 
 const loginInfo = useLoginInfo()
@@ -694,9 +695,12 @@ const addFiles = (list, { silent } = {}) => {
     const pptx = isPptx(f)
     const fileId = stableFileId({ path: rel, size: f.size })
     // Блоб живёт только в памяти вкладки (localStorage не хранит бинарные
-    // данные) — но этого достаточно, чтобы реально распаковать .pptx и
-    // прикрепить его к занятию в этой же сессии куратора.
-    if (pptx) registerFileBlob(fileId, f)
+    // данные) — но этого достаточно и для распаковки .pptx на занятие,
+    // и для реальной отправки файла в контент-банк по «Отправить в
+    // генерацию» позже в этой же сессии куратора. Раньше держали блоб
+    // только для .pptx — для остальных типов к моменту реальной отправки
+    // содержимого уже не было, теперь держим для всех.
+    registerFileBlob(fileId, f)
     files.value.push({
       name: f.name, size: f.size || 0, date: new Date().toISOString(),
       path: rel, folder, fileId, isPptx: pptx,
@@ -917,7 +921,34 @@ const sendToGeneration = async () => {
   contentGenerating.value = true
   contentGenResult.value = null
   runLog.value = buildRunLog(chosen)
-  for (let i = 0; i < PIPELINE_STAGES.length; i++) {
+
+  // Стадии 0-1 (разбор документов + индексация/эмбеддинги) теперь РЕАЛЬНЫЕ:
+  // каждый выбранный файл реально уходит в content_bank_ingest.py на сервере
+  // (парсинг → чанки → эмбеддинги, накопительно в постоянном хранилище).
+  // Стадии 2-6 (дерево тем → сборка курса) — по-прежнему демонстрация,
+  // генерация самого курса из проиндексированного материала — следующий этап.
+  contentGenStage.value = 0
+  const ingestErrors = []
+  for (const f of chosen) {
+    const blob = getFileBlob(f.fileId)
+    if (!blob) {
+      ingestErrors.push(`${f.name}: файл недоступен в памяти (выберите заново)`)
+      continue
+    }
+    try {
+      await ingestContentFile(blob, { fileId: f.fileId, name: f.name, kind: f.kind })
+    } catch (err) {
+      ingestErrors.push(`${f.name}: ${err?.response?.data?.error || err?.message || 'ошибка загрузки'}`)
+    }
+  }
+  if (ingestErrors.length) {
+    console.warn('Контент-банк: ошибки индексации', ingestErrors)
+    toast(`Контент-банк: не проиндексировано ${ingestErrors.length} из ${chosen.length} файлов`)
+  }
+  contentGenStage.value = 1
+  await new Promise((r) => setTimeout(r, 400))
+
+  for (let i = 2; i < PIPELINE_STAGES.length; i++) {
     contentGenStage.value = i
     await new Promise((r) => setTimeout(r, STAGE_DELAY[i] ?? 500))
   }
