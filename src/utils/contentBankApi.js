@@ -27,6 +27,23 @@ export async function ingestContentFile(file, meta) {
 }
 
 /**
+ * Вычищает из векторного хранилища все чанки, привязанные к fileId —
+ * вызывается при удалении файла из контент-банка на фронте, чтобы
+ * векторные данные не оставались сиротами после того, как сам файл убрали.
+ * @param {string} fileId
+ * @returns {Promise<{chunksRemoved: number, totalChunks: number}>}
+ */
+export async function deleteContentFile(fileId) {
+  if (!MATCH_API_URL) {
+    throw new Error('VITE_MATCH_API_URL не задан — сервис контент-банка не настроен для этой сборки')
+  }
+  const { data } = await axios.post(`${MATCH_API_URL}/api/content-bank/delete`, { fileId }, {
+    timeout: 30000,
+  })
+  return data
+}
+
+/**
  * @param {string} query
  * @param {number} [top]
  * @returns {Promise<{matches: object[]}>}

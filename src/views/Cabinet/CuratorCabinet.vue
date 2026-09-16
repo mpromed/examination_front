@@ -622,7 +622,7 @@ import {
 } from '@/utils/generatedContent'
 import { isPptx } from '@/utils/pptxParser'
 import { generateProgramTree, matchProgram } from '@/utils/matchApi'
-import { ingestContentFile } from '@/utils/contentBankApi'
+import { ingestContentFile, deleteContentFile } from '@/utils/contentBankApi'
 import {
   attachPresentation, attachedPresentation, attachTest, attachedTest, detachPresentation,
   buildCourseFromPresentation, getFileBlob, getParsedSlides, hasFileBlob, registerFileBlob, stableFileId,
@@ -769,9 +769,21 @@ const onDrop = async (e) => {
   if (collected.length > 5) toast(`Добавлено файлов: ${added}`)
 }
 
+/**
+ * Убираем файл из списка сразу (не ждём сеть), но параллельно чистим его
+ * векторные чанки на сервере — иначе после удаления файла в контент-банке
+ * оставались бы «осиротевшие» эмбеддинги, которых больше не за что показать.
+ * Файл мог никогда не индексироваться (ещё не жали «Отправить в генерацию») —
+ * тогда delete на сервере просто ничего не находит, это не ошибка.
+ */
 const removeFile = (i) => {
-  files.value.splice(i, 1)
+  const [removed] = files.value.splice(i, 1)
   saveFiles()
+  if (removed?.fileId) {
+    deleteContentFile(removed.fileId).catch((e) => {
+      console.warn('не удалось вычистить векторные данные файла', removed.fileId, e)
+    })
+  }
 }
 const formatSize = (bytes) => {
   if (bytes > 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' МБ'
