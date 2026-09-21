@@ -467,8 +467,9 @@ export const reviewQueue = () => read(QUEUE_KEY)
 export const PROGRAM_TREE_STATS = { name: 'Первая помощь', blocks: 8, topics: 43 }
 
 const seededChunkCount = (file) => {
-  // Псевдослучайно, но одинаково для одного и того же файла между кликами —
-  // чтобы лог выглядел как отчёт о реальном разборе, а не мигал числами.
+  // Запасной путь: число фрагментов, когда реального ответа сервера нет
+  // (контент-банк не настроен для сборки или файл не удалось проиндексировать).
+  // Одинаково для одного и того же файла между кликами, чтобы лог не мигал.
   const base = (file.size || file.name.length * 137) % 11
   return 6 + base
 }
@@ -550,27 +551,47 @@ function buildGateChecks(pkg) {
  * (не по ходу), чтобы числа (сколько файлов, сколько фрагментов) были
  * consistent на всех стадиях одного и того же клика.
  */
-export function buildRunLog(chosenFiles) {
+export function buildRunLog(chosenFiles, ingest = null) {
   const alreadyQueued = new Set(reviewQueue().map((q) => q.packageId))
   const newPackages = allPackages().filter((p) => !alreadyQueued.has(p.id))
-  const parseLines = chosenFiles.map((f) => `«${f.name}» (${f.kind}) → ${seededChunkCount(f)} фрагментов`)
+  // Если индексация уже прошла — показываем числа, которые вернул сервер
+  // (content_bank_ingest.py), а не формулу от размера файла. Иначе стадии
+  // разбора и индекса врали бы рядом с реально выполненной работой.
+  const byName = new Map((ingest || []).map((r) => [r.name, r]))
+  const parseLines = chosenFiles.map((f) => {
+    const real = byName.get(f.name)
+    if (real?.error) return `«${f.name}» (${f.kind}) → не проиндексирован: ${real.error}`
+    if (real) return `«${f.name}» (${f.kind}) → ${real.chunksAdded} чанков (ответ сервера)`
+    return `«${f.name}» (${f.kind}) → ${seededChunkCount(f)} фрагментов`
+  })
+  const okRows = (ingest || []).filter((r) => !r.error)
+  const realAdded = okRows.reduce((s, r) => s + (r.chunksAdded || 0), 0)
+  const realTotal = okRows.length ? Math.max(...okRows.map((r) => r.totalChunks || 0)) : 0
   const totalChunks = chosenFiles.reduce((s, f) => s + seededChunkCount(f), 0)
   // Если куратор импортировал настоящий прогон — числа разбора, индекса и
   // дерева берутся из его manifest, а не считаются формулой от размера файла.
   const meta = importedMeta()
   return {
-    parse: meta
-      ? [`Прогон ${meta.run} (${meta.generated_at}): файлов ${meta.files} → фрагментов ${meta.fragments}`,
-         ...parseLines]
-      : (parseLines.length ? parseLines : ['Файлы не выбраны — индексация пропущена']),
-    index: meta
-      ? [`Чанков в индексе: ${meta.chunks}`, 'Локальные эмбеддинги: paraphrase-multilingual-MiniLM-L12-v2, размерность 384',
-         'Поиск гибридный: BM25 + вектор']
-      : [
-        `Всего фрагментов: ${totalChunks}`,
-        `Локальные эмбеддинги: ${totalChunks} векторов, размерность 384`,
-        'Дубли по content-hash: 0',
-      ],
+    parse: ingest
+      ? parseLines
+      : (meta
+        ? [`Прогон ${meta.run} (${meta.generated_at}): файлов ${meta.files} → фрагментов ${meta.fragments}`,
+           ...parseLines]
+        : (parseLines.length ? parseLines : ['Файлы не выбраны — индексация пропущена'])),
+    index: ingest
+      ? [
+        `Добавлено чанков этим запуском: ${realAdded}`,
+        `Всего в контент-банке: ${realTotal} чанков (ответ сервера)`,
+        'Эмбеддинги: paraphrase-multilingual-MiniLM-L12-v2, размерность 384',
+      ]
+      : (meta
+        ? [`Чанков в индексе: ${meta.chunks}`, 'Локальные эмбеддинги: paraphrase-multilingual-MiniLM-L12-v2, размерность 384',
+           'Поиск гибридный: BM25 + вектор']
+        : [
+          `Всего фрагментов: ${totalChunks}`,
+          `Локальные эмбеддинги: ${totalChunks} векторов, размерность 384`,
+          'Дубли по content-hash: 0',
+        ]),
     tree: meta
       ? [`Дерево тем: ${meta.tree_method === 'llm' ? 'извлечено моделью' : 'разобрано парсером'}`,
          `Тем: ${meta.topics}, обеспечено материалом: ${meta.supplied}`,

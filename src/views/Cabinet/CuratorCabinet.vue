@@ -940,23 +940,29 @@ const sendToGeneration = async () => {
   // Стадии 2-6 (дерево тем → сборка курса) — по-прежнему демонстрация,
   // генерация самого курса из проиндексированного материала — следующий этап.
   contentGenStage.value = 0
-  const ingestErrors = []
+  const ingest = []
   for (const f of chosen) {
     const blob = getFileBlob(f.fileId)
     if (!blob) {
-      ingestErrors.push(`${f.name}: файл недоступен в памяти (выберите заново)`)
+      ingest.push({ name: f.name, error: 'файл недоступен в памяти (выберите заново)' })
       continue
     }
     try {
-      await ingestContentFile(blob, { fileId: f.fileId, name: f.name, kind: f.kind })
+      const res = await ingestContentFile(blob, { fileId: f.fileId, name: f.name, kind: f.kind })
+      ingest.push({ name: f.name, chunksAdded: res.chunksAdded, totalChunks: res.totalChunks })
     } catch (err) {
-      ingestErrors.push(`${f.name}: ${err?.response?.data?.error || err?.message || 'ошибка загрузки'}`)
+      ingest.push({ name: f.name, error: err?.response?.data?.error || err?.message || 'ошибка загрузки' })
     }
   }
-  if (ingestErrors.length) {
-    console.warn('Контент-банк: ошибки индексации', ingestErrors)
-    toast(`Контент-банк: не проиндексировано ${ingestErrors.length} из ${chosen.length} файлов`)
+  const failed = ingest.filter((r) => r.error)
+  if (failed.length) {
+    console.warn('Контент-банк: ошибки индексации', failed)
+    toast(`Контент-банк: не проиндексировано ${failed.length} из ${chosen.length} файлов`)
   }
+  // Перестраиваем лог с настоящими числами от сервера: до этого момента их
+  // просто не существовало, а показывать формулу от размера файла рядом с
+  // реально выполненной индексацией — враньё.
+  runLog.value = buildRunLog(chosen, ingest)
   contentGenStage.value = 1
   await new Promise((r) => setTimeout(r, 400))
 

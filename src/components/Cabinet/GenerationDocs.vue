@@ -363,6 +363,17 @@
             <div v-if="n.note" class="gd-gap-note">{{ n.note }}</div>
           </div>
 
+          <h3>Известные дефекты</h3>
+          <p>
+            Найдено сплошным аудитом кода. Это не ограничения замысла, а то, что
+            может привести к потере или подмене данных. Исправленное отсюда убирается.
+          </p>
+          <div v-for="d in DEFECTS" :key="d.area" class="gd-gap">
+            <div class="gd-gap-head">{{ d.area }} — {{ d.severity }}</div>
+            <div class="gd-gap-files"><code>{{ d.files }}</code></div>
+            <div class="gd-gap-note">{{ d.note }}</div>
+          </div>
+
           <h3>Мёртвый код</h3>
           <p>Найдено при разборе: файлы есть, но их никто не использует.</p>
           <div v-for="d in DEAD_CODE" :key="d.files" class="gd-gap">
@@ -375,6 +386,7 @@
             <li><b>Ветка</b> — <code>{{ CONTEXT.branch }}</code></li>
             <li>{{ CONTEXT.size }}</li>
             <li>{{ CONTEXT.mode }}</li>
+            <li>{{ CONTEXT.backend }}</li>
             <li>{{ CONTEXT.realPipeline }}</li>
           </ul>
 
@@ -399,7 +411,7 @@
 import { ref } from 'vue'
 import { PIPELINE_STAGES } from '@/utils/generatedContent'
 import { NOTE_KINDS } from '@/utils/lessonNotes'
-import { CAPABILITIES, CONTEXT, DEAD_CODE, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
+import { CAPABILITIES, CONTEXT, DEAD_CODE, DEFECTS, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
 
 defineEmits(['close'])
 
