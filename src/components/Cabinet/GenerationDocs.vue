@@ -351,11 +351,30 @@
               <tr><th>Раздел</th><th class="gd-num">Всего</th><th class="gd-num">Колледжам</th></tr>
             </thead>
             <tbody>
-              <tr v-for="s in CONTENT_BANK.sections" :key="s.name">
-                <td>{{ s.name }}</td>
-                <td class="gd-num"><b>{{ s.total }}</b></td>
-                <td class="gd-num" :class="{ 'gd-zero': s.colleges === 0 }">{{ s.colleges }}</td>
-              </tr>
+              <template v-for="s in CONTENT_BANK.sections" :key="s.name">
+                <tr class="gd-bank-row" @click="toggleSection(s.name)">
+                  <td>
+                    <span class="gd-caret" :class="{ open: openSections[s.name] }">▸</span>
+                    {{ s.name }}
+                  </td>
+                  <td class="gd-num"><b>{{ s.total }}</b></td>
+                  <td class="gd-num" :class="{ 'gd-zero': s.colleges === 0 }">{{ s.colleges }}</td>
+                </tr>
+                <tr v-if="openSections[s.name]" class="gd-bank-detail">
+                  <td colspan="3">
+                    <div class="gd-tests">
+                      <div v-for="t in BANK_TESTS[s.name] || []" :key="t.host + t.id" class="gd-test">
+                        <code class="gd-test-id">{{ t.host }} · {{ t.id }}</code>
+                        <span class="gd-test-name">{{ t.name }}</span>
+                        <span v-if="t.college" class="gd-test-flag">колледжам</span>
+                      </div>
+                      <p v-if="!(BANK_TESTS[s.name] || []).length" class="gd-note">
+                        Состав этого раздела не выгружен.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </template>
               <tr class="gd-bank-sum">
                 <td>Итого</td>
                 <td class="gd-num"><b>{{ CONTENT_BANK.totals.all }}</b></td>
@@ -490,10 +509,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { PIPELINE_STAGES } from '@/utils/generatedContent'
 import { NOTE_KINDS } from '@/utils/lessonNotes'
 import { CAPABILITIES, CONTENT_BANK, CONTEXT, DEAD_CODE, DEFECTS, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
+import { BANK_TESTS } from '@/docs/contentBankTests'
 
 defineEmits(['close'])
 
@@ -507,6 +527,12 @@ const SECTIONS = [
   { id: 'real', label: 'Состояние проекта' },
 ]
 const active = ref('map')
+
+// Раскрытые разделы банка. Состав раздела показываем по клику, а не сразу:
+// в самом большом 208 кейсов, развёрнутые списки сделали бы таблицу
+// нечитаемой ради данных, которые нужны точечно.
+const openSections = reactive({})
+const toggleSection = (name) => { openSections[name] = !openSections[name] }
 
 const PIPELINES = [
   {
@@ -709,4 +735,30 @@ table.gd-bank td.gd-num, table.gd-bank th.gd-num{text-align:right; font-variant-
    состояние — раздел принадлежит другому заказчику. */
 table.gd-bank td.gd-zero{color:var(--ink-3, var(--ink-2)); opacity:.55;}
 table.gd-bank tr.gd-bank-sum td{border-top:2px solid var(--line); border-bottom:none; font-weight:600;}
+
+/* Раскрытие состава раздела */
+tr.gd-bank-row{cursor:pointer;}
+tr.gd-bank-row:hover td{background:var(--surface-2);}
+.gd-caret{
+  display:inline-block; width:12px; margin-right:6px; color:var(--ink-2);
+  transition:transform .12s ease;
+}
+.gd-caret.open{transform:rotate(90deg);}
+tr.gd-bank-detail td{background:var(--surface-2); padding:0;}
+.gd-tests{max-height:320px; overflow-y:auto; padding:8px 10px 10px 28px;}
+.gd-test{
+  display:flex; gap:10px; align-items:baseline;
+  padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px;
+}
+.gd-test:last-child{border-bottom:none;}
+.gd-test-id{
+  flex:0 0 auto; min-width:84px; font-size:11.5px; color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+.gd-test-name{flex:1 1 auto; line-height:1.45;}
+.gd-test-flag{
+  flex:0 0 auto; padding:1px 7px; border-radius:999px; font-size:11px;
+  background:var(--ok-soft, var(--surface)); color:var(--ok-ink, var(--ink-2));
+  border:1px solid var(--line);
+}
 </style>
