@@ -366,12 +366,41 @@
             </div>
             <div class="gd-bank-note">{{ CONTENT_BANK.totals.note }}</div>
           </div>
+          <h4 class="gd-bank-h">Весь банк по разделам</h4>
+          <p class="gd-bank-lead">
+            Все {{ CONTENT_BANK.totals.all }} кейсов с обоих серверов. Рубрика берётся той же
+            функцией, что и в конвейере, поэтому числа здесь и там сходятся. Вторая колонка —
+            сколько из раздела реально назначено курсам колледжей; ноль там означает ноль.
+          </p>
           <table class="gd-bank">
             <thead>
-              <tr><th>Раздел</th><th class="gd-num">Кейсов</th><th class="gd-num">Колледжей</th><th>Из каких курсов</th></tr>
+              <tr><th>Раздел</th><th class="gd-num">Всего</th><th class="gd-num">Колледжам</th></tr>
             </thead>
             <tbody>
               <tr v-for="s in CONTENT_BANK.sections" :key="s.name">
+                <td>{{ s.name }}</td>
+                <td class="gd-num"><b>{{ s.total }}</b></td>
+                <td class="gd-num" :class="{ 'gd-zero': s.colleges === 0 }">{{ s.colleges }}</td>
+              </tr>
+              <tr class="gd-bank-sum">
+                <td>Итого</td>
+                <td class="gd-num"><b>{{ CONTENT_BANK.totals.all }}</b></td>
+                <td class="gd-num"><b>{{ CONTENT_BANK.totals.toColleges }}</b></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h4 class="gd-bank-h">Как это выдано колледжам курсами</h4>
+          <p class="gd-bank-lead">
+            Те же кейсы, но сгруппированные не по рубрике, а по курсу на платформе —
+            поэтому разбивка отличается от таблицы выше.
+          </p>
+          <table class="gd-bank">
+            <thead>
+              <tr><th>Курс</th><th class="gd-num">Кейсов</th><th class="gd-num">Колледжей</th><th>Из каких курсов</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in CONTENT_BANK.collegeCourses" :key="s.name">
                 <td>{{ s.name }}</td>
                 <td class="gd-num"><b>{{ s.cases }}</b></td>
                 <td class="gd-num">{{ s.colleges }}</td>
@@ -669,4 +698,9 @@ table.gd-bank th, table.gd-bank td{
 table.gd-bank th{font-size:12px; color:var(--ink-2); font-weight:600; white-space:nowrap;}
 table.gd-bank td.gd-num, table.gd-bank th.gd-num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
 .gd-bank-src{font-size:12px; color:var(--ink-2); line-height:1.5;}
+.gd-bank-lead{margin:2px 0 6px; font-size:12.5px; line-height:1.55; color:var(--ink-2);}
+/* Ноль «колледжам» приглушён: это не ошибка и не пробел, а нормальное
+   состояние — раздел принадлежит другому заказчику. */
+table.gd-bank td.gd-zero{color:var(--ink-3, var(--ink-2)); opacity:.55;}
+table.gd-bank tr.gd-bank-sum td{border-top:2px solid var(--line); border-bottom:none; font-weight:600;}
 </style>
