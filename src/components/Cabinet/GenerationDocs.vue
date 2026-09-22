@@ -323,41 +323,15 @@
           </p>
         </section>
 
-        <!-- ─────────── Состояние проекта ─────────── -->
-        <section v-if="active === 'real'">
+        <!-- ─────────── Банк контента ─────────── -->
+        <section v-if="active === 'bank'">
           <p class="gd-lead">
-            Что и как работает на самом деле. У каждого пункта — статус и строка
-            «чем проверено»: без неё статус не поднимается выше «с ограничением».
+            Весь наш банк кейсов как он есть — обе площадки, все разделы, без фильтров
+            и округлений. Числа сняты живым опросом серверов {{ CONTENT_BANK.measured }},
+            не взяты из дампа. Отдельной колонкой видно, сколько из каждого раздела реально
+            дошло до колледжей: банк и выдача колледжам — разные величины, и путать их нельзя.
           </p>
 
-          <div class="gd-legend">
-            <span v-for="st in STATUS_LIST" :key="st.key" class="gd-legend-item">
-              <span class="gd-status" :class="'s-' + st.tone">{{ st.label }}</span>
-              <span>{{ st.meaning }}</span>
-            </span>
-          </div>
-
-          <template v-for="g in GROUPS" :key="g">
-            <h3>{{ g }}</h3>
-            <div v-for="c in byGroup(g)" :key="c.id" class="gd-cap">
-              <div class="gd-cap-head">
-                <h4>{{ c.title }}</h4>
-                <span class="gd-status" :class="'s-' + STATUS[c.status].tone">{{ STATUS[c.status].label }}</span>
-              </div>
-              <div class="gd-cap-file"><code>{{ c.file }}</code></div>
-              <p class="gd-cap-row"><b>как устроено</b> {{ c.how }}</p>
-              <p class="gd-cap-row"><b>чем проверено</b> {{ c.verified }}</p>
-              <p v-if="c.limits" class="gd-cap-row gd-cap-limit"><b>ограничение</b> {{ c.limits }}</p>
-              <p v-if="c.todo" class="gd-cap-row gd-cap-todo"><b>чтобы стало полноценным</b> {{ c.todo }}</p>
-            </div>
-          </template>
-
-          <h3>Банк контента — что у нас есть</h3>
-          <p>
-            Числа сняты живым опросом обоих серверов {{ CONTENT_BANK.measured }}, не из дампа.
-            Раздел намеренно ничего не скрывает и не округляет: если в разделе 26 кейсов,
-            здесь стоит 26.
-          </p>
           <div class="gd-bank-tot">
             <div class="gd-bank-num"><b>{{ CONTENT_BANK.totals.all }}</b> кейсов всего в банке</div>
             <div class="gd-bank-sub">
@@ -429,6 +403,37 @@
             <li v-for="c in CONTENT_BANK.caveats" :key="c">{{ c }}</li>
           </ul>
 
+        </section>
+
+        <!-- ─────────── Состояние проекта ─────────── -->
+        <section v-if="active === 'real'">
+          <p class="gd-lead">
+            Что и как работает на самом деле. У каждого пункта — статус и строка
+            «чем проверено»: без неё статус не поднимается выше «с ограничением».
+          </p>
+
+          <div class="gd-legend">
+            <span v-for="st in STATUS_LIST" :key="st.key" class="gd-legend-item">
+              <span class="gd-status" :class="'s-' + st.tone">{{ st.label }}</span>
+              <span>{{ st.meaning }}</span>
+            </span>
+          </div>
+
+          <template v-for="g in GROUPS" :key="g">
+            <h3>{{ g }}</h3>
+            <div v-for="c in byGroup(g)" :key="c.id" class="gd-cap">
+              <div class="gd-cap-head">
+                <h4>{{ c.title }}</h4>
+                <span class="gd-status" :class="'s-' + STATUS[c.status].tone">{{ STATUS[c.status].label }}</span>
+              </div>
+              <div class="gd-cap-file"><code>{{ c.file }}</code></div>
+              <p class="gd-cap-row"><b>как устроено</b> {{ c.how }}</p>
+              <p class="gd-cap-row"><b>чем проверено</b> {{ c.verified }}</p>
+              <p v-if="c.limits" class="gd-cap-row gd-cap-limit"><b>ограничение</b> {{ c.limits }}</p>
+              <p v-if="c.todo" class="gd-cap-row gd-cap-todo"><b>чтобы стало полноценным</b> {{ c.todo }}</p>
+            </div>
+          </template>
+
           <h3>Чего в этом обзоре нет</h3>
           <p>
             Этот код не читался, поэтому утверждать о нём здесь нечего. Список
@@ -498,6 +503,7 @@ const SECTIONS = [
   { id: 'pptx', label: 'Курс из презентации' },
   { id: 'plan', label: 'Программа и расписание' },
   { id: 'markup', label: 'Разметка материала' },
+  { id: 'bank', label: 'Банк контента' },
   { id: 'real', label: 'Состояние проекта' },
 ]
 const active = ref('map')
