@@ -352,6 +352,54 @@
             </div>
           </template>
 
+          <h3>Банк контента — что у нас есть</h3>
+          <p>
+            Числа сняты живым опросом обоих серверов {{ CONTENT_BANK.measured }}, не из дампа.
+            Раздел намеренно ничего не скрывает и не округляет: если в разделе 26 кейсов,
+            здесь стоит 26.
+          </p>
+          <div class="gd-bank-tot">
+            <div class="gd-bank-num"><b>{{ CONTENT_BANK.totals.all }}</b> кейсов всего в банке</div>
+            <div class="gd-bank-sub">
+              dev2 {{ CONTENT_BANK.totals.dev2 }} + tech2 {{ CONTENT_BANK.totals.tech2 }};
+              колледжам из них поставляется <b>{{ CONTENT_BANK.totals.toColleges }}</b> уникальных
+            </div>
+            <div class="gd-bank-note">{{ CONTENT_BANK.totals.note }}</div>
+          </div>
+          <table class="gd-bank">
+            <thead>
+              <tr><th>Раздел</th><th class="gd-num">Кейсов</th><th class="gd-num">Колледжей</th><th>Из каких курсов</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in CONTENT_BANK.sections" :key="s.name">
+                <td>{{ s.name }}</td>
+                <td class="gd-num"><b>{{ s.cases }}</b></td>
+                <td class="gd-num">{{ s.colleges }}</td>
+                <td class="gd-bank-src">{{ s.courses }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h4 class="gd-bank-h">Кто что получает</h4>
+          <table class="gd-bank">
+            <thead>
+              <tr><th>Колледж</th><th>Сервер</th><th class="gd-num">Курсов</th><th class="gd-num">Кейсов</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in CONTENT_BANK.colleges" :key="c.host + c.id">
+                <td>{{ c.name }}</td>
+                <td><code>{{ c.host }}</code></td>
+                <td class="gd-num">{{ c.courses }}</td>
+                <td class="gd-num">{{ c.cases }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h4 class="gd-bank-h">Что важно знать про эти числа</h4>
+          <ul class="gd-list">
+            <li v-for="c in CONTENT_BANK.caveats" :key="c">{{ c }}</li>
+          </ul>
+
           <h3>Чего в этом обзоре нет</h3>
           <p>
             Этот код не читался, поэтому утверждать о нём здесь нечего. Список
@@ -411,7 +459,7 @@
 import { ref } from 'vue'
 import { PIPELINE_STAGES } from '@/utils/generatedContent'
 import { NOTE_KINDS } from '@/utils/lessonNotes'
-import { CAPABILITIES, CONTEXT, DEAD_CODE, DEFECTS, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
+import { CAPABILITIES, CONTENT_BANK, CONTEXT, DEAD_CODE, DEFECTS, NEXT, NOT_REVIEWED, STATUS } from '@/docs/projectState'
 
 defineEmits(['close'])
 
@@ -599,4 +647,26 @@ const byGroup = (g) => CAPABILITIES.filter((c) => c.group === g)
   font-size:13px; line-height:1.6; color:var(--ink);
 }
 .gd-warnbox b{color:var(--warn-ink);}
+
+/* Банк контента: сводка и две таблицы. Числа моноширинные и выровнены по
+   правому краю — их сравнивают между строками, а не читают как текст. */
+.gd-bank-tot{
+  margin:10px 0 14px; padding:12px 14px; border-radius:10px;
+  background:var(--surface-2); border:1px solid var(--line);
+}
+.gd-bank-num{font-size:15px; color:var(--ink);}
+.gd-bank-num b{font-size:22px; font-variant-numeric:tabular-nums;}
+.gd-bank-sub{margin-top:4px; font-size:13px; color:var(--ink-2); font-variant-numeric:tabular-nums;}
+.gd-bank-note{margin-top:8px; font-size:12.5px; line-height:1.55; color:var(--ink-2);}
+.gd-bank-h{margin:18px 0 6px; font-size:14px; color:var(--ink);}
+table.gd-bank{
+  width:100%; border-collapse:collapse; margin:6px 0 4px;
+  font-size:13px; display:block; overflow-x:auto;
+}
+table.gd-bank th, table.gd-bank td{
+  padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top;
+}
+table.gd-bank th{font-size:12px; color:var(--ink-2); font-weight:600; white-space:nowrap;}
+table.gd-bank td.gd-num, table.gd-bank th.gd-num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.gd-bank-src{font-size:12px; color:var(--ink-2); line-height:1.5;}
 </style>
