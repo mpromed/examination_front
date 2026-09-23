@@ -27,6 +27,8 @@ export function attemptStatsByTestId(results, courseId) {
     const list = byTest[s.test_id] || (byTest[s.test_id] = [])
     list.push({
       pct: (right / total) * 100,
+      right,
+      wrong,
       at: Date.parse(s.created_at || s.finished_at || '') || 0,
       id: Number(s.id) || 0,
     })
@@ -45,6 +47,8 @@ export function attemptStatsByTestId(results, courseId) {
     }
     out[tid] = {
       first: list[0].pct,
+      firstRight: list[0].right,
+      firstWrong: list[0].wrong,
       best,
       last: list[list.length - 1].pct,
       bestAttempt,

@@ -7,6 +7,7 @@
                     :group_id="props.group_id" v-if="!props.isReporter"
                     :preloadPriority="testIndex"
                     :summary="item.summary"
+                    :summaryCounts="item.summaryCounts"
                     @update:summary="updateSummary([$event, item.id])")
 
         TestResults(:name="item.name" 

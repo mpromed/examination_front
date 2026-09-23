@@ -42,7 +42,7 @@ main
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import scenarious from '@/Services/scenarious'
 import { useGlobalStore } from '@/stores/globalStore'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
@@ -71,6 +71,17 @@ const props = defineProps({
     type: Number,
     required: false,
     default: 9999
+  },
+  // Процент зачётной попытки и её счётчики считает страница результатов —
+  // из сессий, тем же правилом, что и страница курса.
+  summary: {
+    required: false,
+    default: null
+  },
+  summaryCounts: {
+    type: Object,
+    required: false,
+    default: null
   }
 
 })
@@ -315,34 +326,20 @@ const getResults = async () => {
   }
 }
 
-const getSummary = async () => {
-  try {
-
-    const response = await statistics.getTestSummary(group_id.value, globalStore.currentCourse.course.id, props.testInfo.id)
-
-    if(Array.isArray(response.data.data)){
-      const summaryStats = response.data.data[response.data.data.length - 1]
-
-      if (summaryStats.is_complete) {
-        testStatus.value = 2;
-        } else if (!summaryStats.is_complete && (summaryStats.wrong_answers > 0 || summaryStats.right_answers > 0)) {
-          testStatus.value = 1;
-        } else {
-          testStatus.value = 0;
-          summary.value = 0
-      }
-      summary.value = ((summaryStats.right_answers / (summaryStats.right_answers + summaryStats.wrong_answers)).toFixed(4) * 100) + "%";
-      emit('update:summary', summary.value !== 'NaN%' ? summary.value : null, props.testInfo.id);
-      // singleResult.value = {
-      //   status: testStatus.value,
-      // }
-    } else {
-      testStatus.value = 0;
-    }
-  } catch (error) {
-    
+// Эндпоинта user/report/answers не существует (404) — проценты приходят готовыми
+// из CourseResults, где они считаются по сессиям (зачётная попытка — первая).
+const applySummaryFromProps = () => {
+  const percent = props.summary
+  const counts = props.summaryCounts
+  if (percent === null || percent === undefined || percent === '' || percent === 'Нет данных') return
+  summary.value = String(percent).endsWith('%') ? String(percent) : `${percent}%`
+  if (counts && (counts.right != null || counts.wrong != null)) {
+    correctAnswersCount.value = counts.right ?? null
+    wrongAnswersCount.value = counts.wrong ?? null
+    hasAggregateStats.value = true
   }
 }
+
 
 const toggleShowTable = () => {
   if (!props.detailedStats) {
@@ -355,31 +352,44 @@ const toggleShowTable = () => {
   showTestTable.value = !showTestTable.value
 }
 
-const calculateAccuracy = () => {
-  if(Array.isArray(singleResult.value)){
-    const countedQuestions = singleResult.value.filter(result => result.body.isRight !== "Подсказка")
-  
-    if (countedQuestions.length > 0) {
-      const correctAnswers = countedQuestions.filter(result => result.body.isRight === "Верно").length;
-      const totalQuestions = countedQuestions.length;
-      const incorrectAnswers = totalQuestions - correctAnswers;
-
-      summary.value = ((correctAnswers / totalQuestions).toFixed(3) * 100).toFixed(1) + "%";
-      correctAnswersCount.value = correctAnswers
-      wrongAnswersCount.value = incorrectAnswers
-      hasAggregateStats.value = true
-
-      singleResult.value.push({
-        body: {
-          answersFormatted: "Итог:",
-          isRight: summary.value
-        }
-      });
-    }
-  } else {
+/**
+ * Процент берём из зачётной сессии, а не из журнала ответов.
+ *
+ * В журнале строка на КАЖДУЮ попытку ответа: вопрос, отвеченный неверно дважды и
+ * затем верно, давал две «Неверно» и одну «Верно», поэтому процент здесь
+ * расходился с тем, что показывает страница курса. Счётчики сессии
+ * (right_answers / wrong_answers) считают вопрос один раз — это и есть результат
+ * прохождения. Зачётной считаем первую попытку: тем же правилом живёт курс.
+ */
+const applySummaryFromSession = (session) => {
+  const right = Number(session?.right_answers) || 0
+  const wrong = Number(session?.wrong_answers) || 0
+  const total = right + wrong
+  if (total === 0) {
     hasAggregateStats.value = false
     correctAnswersCount.value = null
     wrongAnswersCount.value = null
+    return null
+  }
+  const percent = ((right / total) * 100).toFixed(1) + '%'
+  summary.value = percent
+  correctAnswersCount.value = right
+  wrongAnswersCount.value = wrong
+  hasAggregateStats.value = true
+  return percent
+}
+
+const calculateAccuracy = () => {
+  if (!Array.isArray(singleResult.value)) return
+  // Журнал ответов оставляем как есть — это лог, а не статистика; в конец только
+  // дописываем итог, посчитанный по сессии.
+  if (summary.value) {
+    singleResult.value.push({
+      body: {
+        answersFormatted: "Итог:",
+        isRight: summary.value
+      }
+    });
   }
 };
 
@@ -395,8 +405,11 @@ const formatAnswers = (answers) => {
   return '-';
 };
 
-// getSummary()
+watch(() => [props.summary, props.summaryCounts], applySummaryFromProps)
+
 onMounted(() => {
+  applySummaryFromProps()
+
   if (props.preloadPriority < 6) {
     console.log('[UserResults] preload:immediate', {
       test_id: props.testInfo.id,

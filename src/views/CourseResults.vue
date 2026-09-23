@@ -33,6 +33,7 @@
     import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
 import { resolveRandomizedTests, filterModuleTestsByPickedIds } from '@/utils/courseRandomization'
+import { attemptStatsByTestId } from '@/utils/testAttempts'
     
     const route = useRoute()
     const globalStore = useGlobalStore()
@@ -150,12 +151,14 @@ function syncFilteredResultsCourse() {
         })
 
 
-        const summaries = testResults.reduce((acc, test) => {
-            if (test.is_complete) {
-                const total = test.right_answers + test.wrong_answers;
-                acc[test.test_id] = total > 0 ? ((test.right_answers / total) * 100).toFixed(1) : "0";
-            }
-            return acc;
+        // Зачётная попытка — первая, как и на странице курса. Простой reduce тут брал
+        // последнюю (каждая следующая сессия перетирала предыдущую) и вдобавок не смотрел
+        // на курс, поэтому проценты расходились с тем, что видно в «Активном» и «Истории».
+        const courseId = globalStore?.currentCourse?.course?.id
+        const stats = attemptStatsByTestId(testResults, courseId)
+        const summaries = Object.keys(stats).reduce((acc, testId) => {
+            acc[testId] = stats[testId].first.toFixed(1)
+            return acc
         }, {});
         console.log('[CourseResults] summaries:computed', summaries)
 
@@ -168,7 +171,10 @@ function syncFilteredResultsCourse() {
           ...module,
           module_tests: (module.module_tests || []).map(test => ({
             ...test,
-            summary: summaries[test.test_id] || 'Нет данных'
+            summary: summaries[test.test_id] || 'Нет данных',
+            summaryCounts: stats[test.test_id]
+              ? { right: stats[test.test_id].firstRight, wrong: stats[test.test_id].firstWrong }
+              : null
           }))
         }))
         resultsCourse.value = { ...filtered, modules: updatedModules }
