@@ -2,10 +2,10 @@
  * Рандомизация тестов модуля курса по правилам из course.body.randomization (конструктор).
  *
  * Логика: в каждом слоте задан пул сценариев (похожие по смыслу имена группируются в конструкторе).
- * На платформе для каждого слота из пула случайно выбирается один тест; у разных пользователей — разные наборы.
- * Выбранные id сохраняются в localStorage по ключу:
- *   courseRandomization:v1:{courseId}:{moduleId}:{userLogin|guest}:{configHash}
- * чтобы при повторном входе тот же пользователь видел те же сценарии, пока не сменят правила в конструкторе.
+ * На платформе для каждого слота из пула выбирается один тест; у разных пользователей — разные наборы.
+ * Выбор детерминированный: он считается из логина, курса, модуля, темы и хеша правил,
+ * поэтому у одного человека набор одинаков в любом браузере и на любом устройстве и
+ * меняется только вместе с правилами в конструкторе.
  *
  * Слот: либо candidate_test_ids (явный список id), либо legacy test_id_min / test_id_max.
  */
@@ -171,47 +171,19 @@ export function resolveRandomizedTests({ course, moduleId, userKey, moduleTestsS
 
   const configHash = hashRandomizationConfig(config)
   const safeUser = userKey && String(userKey).trim() ? String(userKey).trim() : 'guest'
-  const storageKey = `courseRandomization:v1:${course.id}:${moduleId}:${safeUser}:${configHash}`
 
-  let stored = null
-  try {
-    stored = JSON.parse(localStorage.getItem(storageKey) || 'null')
-  } catch {
-    stored = null
-  }
-
-  if (
-    stored &&
-    Array.isArray(stored.picked_test_ids) &&
-    stored.picked_test_ids.length === slots.length
-  ) {
-    const valid = stored.picked_test_ids.every((id, idx) => {
-      const slot = slots[idx]
-      const candidates = buildCandidatesForSlot(moduleTestsSorted, slot)
-      const ids = new Set(candidates.map((c) => c.test.id))
-      return ids.has(id)
-    })
-    if (valid) {
-      return {
-        active: true,
-        pickedIds: stored.picked_test_ids,
-        warnings: [],
-        usedFallback: false
-      }
-    }
-  }
-
+  // Выбор считается из логина, курса, модуля, темы и хеша правил — без случайности
+  // и без localStorage. Раньше он был случайным и запоминался в браузере, поэтому
+  // один и тот же человек в другом браузере, на другом устройстве или после очистки
+  // данных получал ДРУГОЙ набор кейсов: история показывала часть шагов, а результаты
+  // разрастались чужими кейсами. Теперь набор у человека один и тот же везде.
   const picked_test_ids = []
-  for (const slot of slots) {
+  for (let i = 0; i < slots.length; i += 1) {
+    const slot = slots[i]
     const candidates = buildCandidatesForSlot(moduleTestsSorted, slot)
-    const pick = candidates[Math.floor(Math.random() * candidates.length)]
-    picked_test_ids.push(pick.test.id)
-  }
-
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({ picked_test_ids }))
-  } catch {
-    /* quota / private mode */
+    const seed = [safeUser, course.id, moduleId, configHash, slot.order ?? i].join('|')
+    const index = parseInt(simpleHash(seed), 16) % candidates.length
+    picked_test_ids.push(candidates[index].test.id)
   }
 
   return {

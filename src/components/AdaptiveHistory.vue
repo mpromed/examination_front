@@ -70,10 +70,11 @@ const attemptedItems = computed(() => {
     if (step.firstPercent != null) {
       items.push({ ...step, remedial: false })
     }
-    for (const r of step.remedialItems || []) {
-      if (r.firstPercent != null) {
-        items.push({ ...r, index: step.index, pass_threshold: step.pass_threshold, remedial: true })
-      }
+    const seen = new Set()
+    for (const r of [...(step.remedialItems || []), ...(step.attemptedRemedials || [])]) {
+      if (r.firstPercent == null || seen.has(r.test_id)) continue
+      seen.add(r.test_id)
+      items.push({ ...r, index: step.index, pass_threshold: step.pass_threshold, remedial: true })
     }
   }
   return items

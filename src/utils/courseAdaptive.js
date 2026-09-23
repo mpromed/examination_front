@@ -117,6 +117,27 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       }
     }
 
+    // Доработки, по которым есть попытки, — для истории. Тема может быть закрыта
+    // доработкой, а «свой» кейс темы так и остаться неначатым; без этого списка такая
+    // попытка нигде не показывалась, хотя шаг по ней зачтён.
+    let attemptedRemedials = []
+    if (step.kind === 'test' && Array.isArray(step.remedial_test_ids)) {
+      attemptedRemedials = step.remedial_test_ids
+        .filter((rid) => stats[rid])
+        .map((rid) => {
+          const r = stats[rid]
+          return {
+            test_id: rid,
+            bestPercent: r.best,
+            firstPercent: r.first,
+            attempts: r.attempts,
+            bestAttempt: r.bestAttempt,
+            done: true,
+            passed: step.pass_threshold != null && r.first >= Number(step.pass_threshold),
+          }
+        })
+    }
+
     let remedialItems = []
     if (
       step.kind === 'test' &&
@@ -155,6 +176,7 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       attempts,
       bestAttempt,
       remedialItems,
+      attemptedRemedials,
       // удобный local_id для markMaterialViewed
       material_local_id: step.material_local_id || (step.material_id ? String(step.material_id) : undefined),
       materialData,
