@@ -1,13 +1,17 @@
 <template lang="pug">
 .course-learning
+  //- Пока не пришли результаты прохождений, текущий шаг вычислить нельзя:
+  //- отрисовали бы первый шаг, а через мгновение подменили бы его на настоящий.
+  .course-loading(v-if="!resultsReady")
   CourseLearningHeader(
+    v-if="resultsReady"
     :title="course?.title || ''"
     :subtitle="course?.description || ''"
     :progress-percent="progressPercent"
     :compact="globalStore.isMobile"
   )
 
-  .course-tabs
+  .course-tabs(v-if="resultsReady")
     button.course-tab(
       v-for="tab in tabs"
       :key="tab.id"
@@ -15,7 +19,7 @@
       @click="activeTab = tab.id"
     ) {{ tab.label }}
 
-  .course-tab-content
+  .course-tab-content(v-if="resultsReady")
     .tab-pane(v-if="activeTab === 'current'")
       .empty-state(v-if="!sequence.length")
         .empty-state__icon 📚
@@ -84,6 +88,7 @@
       )
 
   MaterialsLibrary(
+    v-if="resultsReady"
     :materials="allMaterials"
     :viewed-ids="viewedMaterialIds"
     :unlocked-ids="unlockedMaterialIds"
@@ -137,6 +142,7 @@ const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 
 const results = ref([])
+const resultsReady = ref(false)
 const viewedTrigger = ref(0)
 const activeTab = ref('current')
 const extraTestsById = ref({})
@@ -310,6 +316,8 @@ async function loadResults() {
     results.value = Array.isArray(res?.data?.data) ? res.data.data : []
   } catch {
     results.value = []
+  } finally {
+    resultsReady.value = true
   }
 }
 
@@ -321,6 +329,10 @@ onMounted(async () => { await loadResults() })
 </script>
 
 <style scoped lang="scss">
+.course-loading {
+  min-height: 60vh;
+}
+
 .course-learning {
   width: 100%;
   min-height: 100%;
