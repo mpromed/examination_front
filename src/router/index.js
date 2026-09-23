@@ -138,4 +138,19 @@ const router = createRouter({
   ]
 })
 
+router.beforeEach((to, from, next) => {
+  const isRootOrUnmatched = to.path === '/' || to.matched.length === 0
+  if (!isRootOrUnmatched) {
+    next()
+    return
+  }
+  const uaMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)
+  const width = window.innerWidth || screen.width || 0
+  if (uaMobile || (width > 0 && width <= 600)) {
+    next('/MobileMenu')
+  } else {
+    next()
+  }
+})
+
 export default router

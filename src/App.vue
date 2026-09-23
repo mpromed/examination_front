@@ -84,7 +84,9 @@ watch(
 )
 
 onBeforeMount(async () => {
-  if(window.innerWidth <= 600){
+  const uaMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)
+  const width = window.innerWidth || screen.width || 0
+  if (uaMobile || (width > 0 && width <= 600)) {
     globalStore.isMobile = true
   }
   const token = localStorage.getItem('token')
