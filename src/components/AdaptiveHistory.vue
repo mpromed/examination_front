@@ -35,7 +35,7 @@
             h3.history-item__title {{ itemTitle(item) }}
           .history-item__status(:class="statusClass(item)") {{ statusText(item) }}
 
-        p.history-item__desc(v-if="item.firstPercent != null") {{ itemDescription(item) }}
+        p.history-item__desc(v-if="item.firstPercent != null || isCurrentStep(item)") {{ itemDescription(item) }}
 
         .history-item__score(v-if="item.firstPercent != null")
           .score-bar
@@ -67,13 +67,27 @@ const testSteps = computed(() => props.sequence.filter((s) => s.kind === 'test')
 const attemptedItems = computed(() => {
   const items = []
   for (const step of testSteps.value) {
+    // Доработка, которую человеку предстоит пройти прямо сейчас: провалив кейс темы,
+    // дальше он идёт именно по ней, а не по проваленному тесту.
+    const activeRemedial = (step.remedialItems || []).find((r) => !r.done) || null
+    const stepIsCurrent = step.unlocked && !step.done && !activeRemedial
+
     if (step.firstPercent != null) {
-      items.push({ ...step, remedial: false })
+      items.push({ ...step, remedial: false, isCurrent: stepIsCurrent })
     }
-    // Только пройденные доработки: непройденная в статистике не нужна.
+
+    // Пройденные доработки — и та, что сейчас на очереди, даже если её ещё не открывали:
+    // без неё в списке непонятно, чем закрывать тему.
     for (const r of step.remedialItems || []) {
-      if (r.firstPercent == null) continue
-      items.push({ ...r, index: step.index, pass_threshold: step.pass_threshold, remedial: true })
+      const isActive = activeRemedial && activeRemedial.test_id === r.test_id
+      if (r.firstPercent == null && !isActive) continue
+      items.push({
+        ...r,
+        index: step.index,
+        pass_threshold: step.pass_threshold,
+        remedial: true,
+        isCurrent: Boolean(isActive && step.unlocked && !step.done),
+      })
     }
   }
   return items
@@ -97,7 +111,7 @@ function isPassed(item) {
 }
 
 function isCurrentStep(item) {
-  return !item.remedial && item.unlocked && !item.done
+  return Boolean(item.isCurrent)
 }
 
 function itemTitle(item) {
@@ -143,8 +157,11 @@ function scoreColor(item) {
 }
 
 function itemDescription(item) {
-  const pct = item.firstPercent != null ? Math.round(item.firstPercent) : '—'
   const thr = item.pass_threshold ?? '—'
+  if (item.firstPercent == null) {
+    return `Пройдите доработку, чтобы закрыть тему (требуется ${thr}%)`
+  }
+  const pct = Math.round(item.firstPercent)
   // Шаг мог закрыться доработкой — тогда «Пройден» при низком проценте не загадка.
   if (creditedByRemedial(item)) return `Зачтён по доработке. Первая попытка: ${pct}%`
   if (isPassed(item)) return `Первая попытка: ${pct}% (требовалось ${thr}%)`
