@@ -1,3 +1,5 @@
+import { attemptStatsByTestId } from '@/utils/testAttempts'
+
 /**
  * Линейная очередь шагов для обычных курсов.
  * Материалы хранятся в course.body.materials (плоский список, единый источник для стандартного
@@ -32,27 +34,6 @@ export function markStandardMaterialViewed(courseId, userLogin, localId) {
 
 // ─── Вычисление последовательности ───────────────────────────────────────────
 
-function bestPercentByTestId(results, courseId) {
-  const best = {}
-  for (const s of results || []) {
-    if (Number(s?.course_id) !== Number(courseId)) continue
-    if (!s?.is_complete) continue
-    const right = Number(s.right_answers) || 0
-    const wrong = Number(s.wrong_answers) || 0
-    const total = right + wrong
-    const pct = total > 0 ? (right / total) * 100 : 0
-    const tid = s.test_id
-    if (best[tid] == null || pct > best[tid]) best[tid] = pct
-  }
-  return best
-}
-
-function countAttempts(results, courseId, testId) {
-  return (results || []).filter(
-    (s) => Number(s?.course_id) === Number(courseId) && Number(s?.test_id) === Number(testId)
-  ).length
-}
-
 function isModuleUnlocked(module, moduleStatuses) {
   if (!module.required_completed_module_seq_no) return true
   const required = module.required_completed_module_seq_no
@@ -66,7 +47,7 @@ export function computeStandardSequence({ course, testStatuses, moduleStatuses, 
   if (!course?.modules?.length) return []
 
   const courseId = course.id
-  const best = bestPercentByTestId(results, courseId)
+  const stats = attemptStatsByTestId(results, courseId)
   const viewed = viewedMaterials instanceof Set ? viewedMaterials : new Set()
   const modules = [...course.modules].sort((a, b) => (a.seq_no || 0) - (b.seq_no || 0))
 
@@ -138,8 +119,10 @@ export function computeStandardSequence({ course, testStatuses, moduleStatuses, 
         test_id: test.id,
         moduleId: mod.id,
         moduleTitle: mod.title,
-        bestPercent: best[test.id] ?? null,
-        attempts: countAttempts(results, courseId, test.id),
+        bestPercent: stats[test.id] ? stats[test.id].best : null,
+        firstPercent: stats[test.id] ? stats[test.id].first : null,
+        bestAttempt: stats[test.id] ? stats[test.id].bestAttempt : 0,
+        attempts: stats[test.id] ? stats[test.id].attempts : 0,
         pass_threshold: null,
         remedialItems: [],
       })

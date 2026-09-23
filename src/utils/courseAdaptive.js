@@ -1,3 +1,5 @@
+import { attemptStatsByTestId } from '@/utils/testAttempts'
+
 /**
  * Адаптивное обучение: строго линейная последовательность шагов курса
  * (course.body.adaptive.steps) — «материал → тест → материал → тест».
@@ -19,22 +21,6 @@ export function buildMaterialsMap(course) {
     if (m?.local_id) map[m.local_id] = m
   }
   return map
-}
-
-function bestPercentByTestId(results, courseId) {
-  const best = {}
-  for (const s of results || []) {
-    if (Number(s?.course_id) !== Number(courseId)) continue
-    if (!s?.is_complete) continue
-    const right = Number(s.right_answers) || 0
-    const wrong = Number(s.wrong_answers) || 0
-    const total = right + wrong
-    if (total === 0) continue
-    const pct = (right / total) * 100
-    const tid = s.test_id
-    if (best[tid] == null || pct > best[tid]) best[tid] = pct
-  }
-  return best
 }
 
 function viewedKey(courseId, userLogin) {
@@ -69,7 +55,7 @@ export function markMaterialViewed(courseId, userLogin, localId) {
  * @param {object} opts.materialsMap    — из buildMaterialsMap()
  */
 export function computeAdaptiveSequence({ steps, courseId, results, viewedMaterialIds, materialsMap }) {
-  const best = bestPercentByTestId(results, courseId)
+  const stats = attemptStatsByTestId(results, courseId)
   const viewed = new Set((viewedMaterialIds || []).map(String))
   const matMap = materialsMap || {}
 
@@ -81,19 +67,29 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     const unlocked = prevDone
     let done = false
     let bestPercent = null
+    let firstPercent = null
+    let attempts = 0
+    let bestAttempt = 0
 
     if (step.kind === 'material') {
       const localId = String(step.material_local_id || step.material_id || '')
       done = viewed.has(localId)
     } else if (step.kind === 'test') {
-      bestPercent = best[step.test_id] != null ? best[step.test_id] : null
-      done = bestPercent != null && step.pass_threshold != null && bestPercent >= Number(step.pass_threshold)
+      const st = stats[step.test_id] || null
+      bestPercent = st ? st.best : null
+      firstPercent = st ? st.first : null
+      attempts = st ? st.attempts : 0
+      bestAttempt = st ? st.bestAttempt : 0
+
+      // Шаг открывает ТОЛЬКО первая попытка: пересдача результат показывает,
+      // но следующий шаг не разблокирует — иначе тест берётся перебором.
+      done = firstPercent != null && step.pass_threshold != null && firstPercent >= Number(step.pass_threshold)
 
       if (!done && step.pass_threshold != null && Array.isArray(step.remedial_test_ids)) {
         const threshold = Number(step.pass_threshold)
         done = step.remedial_test_ids.some((rid) => {
-          const rPct = best[rid]
-          return rPct != null && rPct >= threshold
+          const r = stats[rid]
+          return r != null && r.first >= threshold
         })
       }
     }
@@ -105,11 +101,20 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       Array.isArray(step.remedial_test_ids) &&
       step.remedial_test_ids.length
     ) {
-      remedialItems = step.remedial_test_ids.map((rid) => ({
-        test_id: rid,
-        bestPercent: best[rid] != null ? best[rid] : null,
-        done: best[rid] != null,
-      }))
+      remedialItems = step.remedial_test_ids.map((rid) => {
+        const r = stats[rid] || null
+        return {
+          test_id: rid,
+          bestPercent: r ? r.best : null,
+          firstPercent: r ? r.first : null,
+          attempts: r ? r.attempts : 0,
+          bestAttempt: r ? r.bestAttempt : 0,
+          // done — «доработка уже использована» (по ней выбирается следующая),
+          // passed — «зачтена», то есть первая попытка взяла порог.
+          done: r != null,
+          passed: r != null && step.pass_threshold != null && r.first >= Number(step.pass_threshold),
+        }
+      })
     }
 
     // Для материалов прикладываем inline-данные, чтобы не делать API-запрос
@@ -123,6 +128,9 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       unlocked,
       done,
       bestPercent,
+      firstPercent,
+      attempts,
+      bestAttempt,
       remedialItems,
       // удобный local_id для markMaterialViewed
       material_local_id: step.material_local_id || (step.material_id ? String(step.material_id) : undefined),
