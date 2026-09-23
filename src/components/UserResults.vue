@@ -352,33 +352,6 @@ const toggleShowTable = () => {
   showTestTable.value = !showTestTable.value
 }
 
-/**
- * Процент берём из зачётной сессии, а не из журнала ответов.
- *
- * В журнале строка на КАЖДУЮ попытку ответа: вопрос, отвеченный неверно дважды и
- * затем верно, давал две «Неверно» и одну «Верно», поэтому процент здесь
- * расходился с тем, что показывает страница курса. Счётчики сессии
- * (right_answers / wrong_answers) считают вопрос один раз — это и есть результат
- * прохождения. Зачётной считаем первую попытку: тем же правилом живёт курс.
- */
-const applySummaryFromSession = (session) => {
-  const right = Number(session?.right_answers) || 0
-  const wrong = Number(session?.wrong_answers) || 0
-  const total = right + wrong
-  if (total === 0) {
-    hasAggregateStats.value = false
-    correctAnswersCount.value = null
-    wrongAnswersCount.value = null
-    return null
-  }
-  const percent = ((right / total) * 100).toFixed(1) + '%'
-  summary.value = percent
-  correctAnswersCount.value = right
-  wrongAnswersCount.value = wrong
-  hasAggregateStats.value = true
-  return percent
-}
-
 const calculateAccuracy = () => {
   if (!Array.isArray(singleResult.value)) return
   // Журнал ответов оставляем как есть — это лог, а не статистика; в конец только

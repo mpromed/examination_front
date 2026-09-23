@@ -50,6 +50,22 @@ const resultsCourse = ref(globalStore.currentCourse.course)
 // доработка, не попавшая в его набор кейсов.
 const attemptedTestIds = ref(new Set())
 
+// Проценты держим отдельно от объекта курса и подставляем при каждой пересборке.
+// Курс пересобирается дважды — фильтром по рандомизации и дозагрузкой полного
+// состава тестов, — и раньше та пересборка, что приходила последней, стирала
+// уже посчитанные проценты: строка теста оставалась без процента и без названия.
+const summaryStats = ref({})
+
+function withSummary(moduleTest) {
+  const stat = summaryStats.value[moduleTest?.test?.id]
+  if (!stat) return { ...moduleTest, summary: 'Нет данных', summaryCounts: null }
+  return {
+    ...moduleTest,
+    summary: stat.first.toFixed(1),
+    summaryCounts: { right: stat.firstRight, wrong: stat.firstWrong },
+  }
+}
+
 function buildResultsCourseFilteredByLocalStorage(course) {
   if (!course || !Array.isArray(course.modules)) return course
 
@@ -69,7 +85,7 @@ function buildResultsCourseFilteredByLocalStorage(course) {
     })
 
     if (!resolved.active || !resolved.pickedIds) {
-      return { ...m, module_tests: rawSorted }
+      return { ...m, module_tests: rawSorted.map(withSummary) }
     }
 
     const picked = filterModuleTestsByPickedIds(rawSorted, resolved.pickedIds)
@@ -101,7 +117,7 @@ function buildResultsCourseFilteredByLocalStorage(course) {
       }
     }
 
-    return { ...m, module_tests: shown }
+    return { ...m, module_tests: shown.map(withSummary) }
   })
 
   return { ...course, modules }
@@ -114,6 +130,10 @@ function syncFilteredResultsCourse() {
     
     const updateModulesWithSummary = () => {
     const course = resultsCourse.value || globalStore.currentCourse.course
+    // Курс пересобирается на лету — раскрытый модуль не должен схлопываться.
+    const openBefore = new Set(
+      (modulesWithSummary.value || []).filter((m) => m.showResults).map((m) => m.id)
+    )
         modulesWithSummary.value = (course.modules || [])
             .filter(module => module.show_in_statistics) // Фильтруем модули
             .map(module => {
@@ -127,6 +147,7 @@ function syncFilteredResultsCourse() {
 
                 return {
                     ...module,
+                    showResults: openBefore.has(module.id),
                     summary: totalTests > 0
                         ? `${(totalCorrect / totalTests).toFixed(1)}%`
                         : 'Нет данных'
@@ -189,38 +210,8 @@ function syncFilteredResultsCourse() {
         const courseId = globalStore?.currentCourse?.course?.id
         const stats = attemptStatsByTestId(testResults, courseId)
         attemptedTestIds.value = new Set(Object.keys(stats).map(Number))
-        const summaries = Object.keys(stats).reduce((acc, testId) => {
-            acc[testId] = stats[testId].first.toFixed(1)
-            return acc
-        }, {});
-        console.log('[CourseResults] summaries:computed', summaries)
-
-        // Берём базовый курс (по возможности полный) и фильтруем тесты по localStorage (рандомизация).
-        const base = baseResultsCourse.value || globalStore.currentCourse.course
-        const filtered = buildResultsCourseFilteredByLocalStorage(base)
-
-        // Проставляем summary только для тех тестов, которые реально показываем пользователю.
-        const updatedModules = (filtered.modules || []).map(module => ({
-          ...module,
-          module_tests: (module.module_tests || []).map(test => ({
-            ...test,
-            summary: summaries[test.test_id] || 'Нет данных',
-            summaryCounts: stats[test.test_id]
-              ? { right: stats[test.test_id].firstRight, wrong: stats[test.test_id].firstWrong }
-              : null
-          }))
-        }))
-        resultsCourse.value = { ...filtered, modules: updatedModules }
-        console.log('[CourseResults] modules:test-summary-match', updatedModules.map(module => ({
-            moduleId: module.id,
-            moduleName: module.name,
-            show_in_statistics: module.show_in_statistics,
-            tests: (module.module_tests || []).map(test => ({
-                test_id: test.test_id,
-                test_seq_no: test.test_seq_no,
-                summary: test.summary
-            }))
-        })))
+        summaryStats.value = stats
+        syncFilteredResultsCourse()
 
         // Обновляем локальный массив
         updateModulesWithSummary();
