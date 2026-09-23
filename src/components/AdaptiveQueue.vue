@@ -133,6 +133,10 @@ import {
   isSequenceComplete,
 } from '@/utils/courseAdaptive'
 import { stepTransitionKey } from '@/utils/courseQueue'
+import {
+  getRandomizationConfig,
+  resolveRandomizedTests,
+} from '@/utils/courseRandomization'
 
 const props = defineProps({
   group_id: { type: Number, required: false, default: undefined },
@@ -192,11 +196,51 @@ async function loadMissingTests() {
 
 watch(steps, loadMissingTests, { immediate: true })
 
+/**
+ * Какой кейс темы показать этому пользователю.
+ *
+ * Тема в конфигурации рандомизации — это пул кейсов (слот), и он совпадает с темой
+ * адаптивного шага: главный кейс плюс его доработки. Из пула на пользователя выбирается
+ * один кейс — стабильно, выбор запоминается (см. resolveRandomizedTests).
+ * Конфиг выключен или не сходится с модулем — остаются главные кейсы, как заданы в курсе.
+ */
+const pickedMainByTestId = computed(() => {
+  const c = course.value
+  const config = getRandomizationConfig(c)
+  if (!config) return null
+
+  const module = (c?.modules || []).find((m) => Number(m.id) === Number(config.module_id))
+  if (!module) return null
+
+  const moduleTestsSorted = [...(module.module_tests || [])].sort(
+    (a, b) => (a.test?.test_seq_no || 0) - (b.test?.test_seq_no || 0)
+  )
+  const resolved = resolveRandomizedTests({
+    course: c,
+    moduleId: module.id,
+    userKey: loginInfo.userLogin,
+    moduleTestsSorted,
+  })
+  if (!resolved.active || !Array.isArray(resolved.pickedIds)) return null
+
+  const slots = [...config.slots].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+  const map = {}
+  for (const step of steps.value) {
+    if (step.kind !== 'test') continue
+    const idx = slots.findIndex((sl) =>
+      (sl.candidate_test_ids || []).map(Number).includes(Number(step.test_id))
+    )
+    if (idx !== -1 && resolved.pickedIds[idx]) map[step.test_id] = resolved.pickedIds[idx]
+  }
+  return map
+})
+
 const sequence = computed(() => {
   void viewedTrigger.value
   const courseId = course.value?.id
   const viewed = getViewedMaterialIds(courseId, loginInfo.userLogin)
   return computeAdaptiveSequence({
+    pickedMainByTestId: pickedMainByTestId.value,
     steps: steps.value,
     courseId,
     results: results.value,

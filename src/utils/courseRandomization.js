@@ -21,6 +21,22 @@ function simpleHash(str) {
 /** Логины: для них не применяется рандомизация по слотам — показываются все сценарии модуля по порядку. */
 export const RANDOMIZATION_DISABLED_USER_LOGINS = ['cardiology2-user1']
 
+/**
+ * Когорта «весь банк»: список логинов лежит в теле курса (course.body.full_bank_logins),
+ * чтобы добавлять людей через админку, без пересборки фронта.
+ *
+ * Такому пользователю курс показывается не очередью, а полным списком кейсов всех тем,
+ * и рандомизация по слотам к нему не применяется.
+ */
+export function getFullBankLogins(course) {
+  const list = course?.body?.full_bank_logins
+  return Array.isArray(list) ? list.filter((x) => String(x || '').trim()) : []
+}
+
+export function isFullBankUser(course, userKey) {
+  return isUserLoginInList(userKey, getFullBankLogins(course))
+}
+
 /** Логины: единая кнопка «Начать» у всех сценариев (временно, без «Завершен» / «Пройдите предыдущий»). */
 export const UNIFORM_SCENARIO_BUTTONS_USER_LOGINS = ['cardiology2-user1']
 
@@ -34,6 +50,15 @@ function isUserLoginInList(userKey, list) {
 
 export function isRandomizationDisabledForUserLogin(userKey) {
   return isUserLoginInList(userKey, RANDOMIZATION_DISABLED_USER_LOGINS)
+}
+
+/** Слот темы, в пул которой входит этот тест (темы в конфиге не пересекаются). */
+export function findSlotForTestId(config, testId) {
+  if (!config || !Array.isArray(config.slots)) return null
+  const id = Number(testId)
+  return (
+    config.slots.find((s) => (s.candidate_test_ids || []).map(Number).includes(id)) || null
+  )
 }
 
 export function isUniformScenarioButtonsForUserLogin(userKey) {
@@ -116,7 +141,7 @@ export function resolveRandomizedTests({ course, moduleId, userKey, moduleTestsS
     return { active: false, pickedIds: null, warnings: [], usedFallback: false }
   }
 
-  if (isRandomizationDisabledForUserLogin(userKey)) {
+  if (isRandomizationDisabledForUserLogin(userKey) || isFullBankUser(course, userKey)) {
     return { active: false, pickedIds: null, warnings: [], usedFallback: false }
   }
 

@@ -54,7 +54,30 @@ export function markMaterialViewed(courseId, userLogin, localId) {
  * @param {Array}  opts.viewedMaterialIds — из getViewedMaterialIds()
  * @param {object} opts.materialsMap    — из buildMaterialsMap()
  */
-export function computeAdaptiveSequence({ steps, courseId, results, viewedMaterialIds, materialsMap }) {
+/**
+ * @param {object} opts
+ * @param {Array}  [opts.pickedMainByTestId] — «какой кейс темы показать»: map исходный test_id шага →
+ *        выбранный для этого пользователя. Остальные кейсы темы остаются доработками.
+ */
+/**
+ * Тема — это главный кейс шага плюс его доработки. Если для пользователя выбран другой
+ * кейс темы, он становится главным, а прежний главный уходит в доработки: состав темы
+ * не меняется, меняется только точка входа.
+ */
+function applyPickedMain(step, pickedMainByTestId) {
+  if (!pickedMainByTestId || step.kind !== 'test') return step
+  const picked = Number(pickedMainByTestId[step.test_id])
+  if (!Number.isFinite(picked) || picked === Number(step.test_id)) return step
+  const pool = [Number(step.test_id), ...(step.remedial_test_ids || []).map(Number)]
+  if (!pool.includes(picked)) return step
+  return {
+    ...step,
+    test_id: picked,
+    remedial_test_ids: pool.filter((id) => id !== picked),
+  }
+}
+
+export function computeAdaptiveSequence({ steps, courseId, results, viewedMaterialIds, materialsMap, pickedMainByTestId }) {
   const stats = attemptStatsByTestId(results, courseId)
   const viewed = new Set((viewedMaterialIds || []).map(String))
   const matMap = materialsMap || {}
@@ -63,7 +86,7 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
   let prevDone = true
 
   for (let i = 0; i < steps.length; i += 1) {
-    const step = steps[i]
+    const step = applyPickedMain(steps[i], pickedMainByTestId)
     const unlocked = prevDone
     let done = false
     let bestPercent = null
