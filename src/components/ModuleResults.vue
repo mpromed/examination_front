@@ -50,7 +50,10 @@ const loginInfo = useLoginInfo()
 // рандомизацией нельзя: доработки из неё не попадают в выбор и просто исчезнут.
 const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'login', 'isReporter', 'preFiltered'])
 
-const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
+// Именно computed, а не ref: страница результатов пересобирает объект курса, когда
+// догружает проценты по сессиям. Снимок, взятый один раз при создании компонента,
+// оставался без процентов — и строка теста выходила пустой.
+const moduleInfo = computed(() => props.course?.modules?.find((item) => item.id == props.module_id))
 
 /**
  * В статистике запрашиваем user/answers только для тех test_id, которые реально выбраны рандомизацией в конструкторе.
@@ -78,10 +81,12 @@ const moduleTestsForResults = computed(() => {
 })
 
 const updateSummary = ([newSummary, id]) => {
-    moduleInfo.value.module_tests.find((item) => item.id == id).summary = newSummary
-    globalStore.currentCourse.course.modules
-        .find((item) => item.id == props.module_id).module_tests
-        .find((item) => item.id == id).summary = newSummary
+    const inModule = moduleInfo.value?.module_tests?.find((item) => item.id == id)
+    if (inModule) inModule.summary = newSummary
+    const inStore = globalStore.currentCourse?.course?.modules
+        ?.find((item) => item.id == props.module_id)?.module_tests
+        ?.find((item) => item.id == id)
+    if (inStore) inStore.summary = newSummary
 }
 
 
