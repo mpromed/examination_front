@@ -15,7 +15,8 @@
             div(class="module-links" v-if="module.show_in_statistics" @click="toggleModule(module.id)")
                 .module-results-header
                     //- .module-title {{ module.name }} Верных ответов: {{ module.summary || 'Нет данных' }}
-                    .module-title {{ module.name }}
+                    //- name — технический уникальный ключ («Основной коп.325346»), человеку показываем title
+                    .module-title {{ module.title || module.name }}
                         el-button(type="success" :icon="ArrowUpBold" plain v-if="module.showResults" class="module-button")
                         el-button(type="success" :icon="ArrowDownBold" plain v-else class="module-button")
                 ModuleResults(:module_id="module.id" :course="resultsCourse" :isReporter="false" :group_id="groups?.id" v-if="module.showResults && groups" @click.stop)
