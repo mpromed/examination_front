@@ -79,7 +79,8 @@ const logOut = () => {
   font-family: var(--font-display);
   font-size: 21px;
   font-weight: 700;
-  color: var(--text);
+  /* Не основной текст: заголовок шапки не должен перетягивать внимание с контента. */
+  color: var(--color-muted-600);
   letter-spacing: var(--letter-spacing-tight);
   line-height: 1.2;
   white-space: nowrap;
