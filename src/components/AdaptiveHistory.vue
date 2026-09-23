@@ -48,7 +48,7 @@
         p.history-item__retries(v-if="retryNote(item)") {{ retryNote(item) }}
 
         .history-item__actions
-          button.retake-btn(@click="$emit('retake', item.test_id)") Пройти заново
+          button.retake-btn(@click="$emit('retake', item.test_id)") {{ retakeLabel(item) }}
 </template>
 
 <script setup>
@@ -129,6 +129,12 @@ function statusText(item) {
   if (isCurrentStep(item)) return 'Текущий'
   if (item.firstPercent != null) return 'Не пройден'
   return 'Ожидает'
+}
+
+// «Заново» — только про сданный тест. Если он открыт, но не сдан, человек идёт
+// проходить его, а не перепроходить.
+function retakeLabel(item) {
+  return isPassed(item) ? 'Пройти заново' : 'Пройти'
 }
 
 function scoreColor(item) {
