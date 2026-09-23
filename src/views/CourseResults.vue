@@ -19,7 +19,7 @@
                     .module-title {{ module.title || module.name }}
                         el-button(type="success" :icon="ArrowUpBold" plain v-if="module.showResults" class="module-button")
                         el-button(type="success" :icon="ArrowDownBold" plain v-else class="module-button")
-                ModuleResults(:module_id="module.id" :course="resultsCourse" :isReporter="false" :group_id="groups?.id" v-if="module.showResults && groups" @click.stop)
+                ModuleResults(:module_id="module.id" :course="resultsCourse" :isReporter="false" :preFiltered="true" :group_id="groups?.id" v-if="module.showResults && groups" @click.stop)
     </template>
     
     <script setup>
@@ -32,7 +32,7 @@
     import { ArrowUpBold, ArrowDownBold, Back } from '@element-plus/icons-vue'
     import scenarious from '@/Services/scenarious'
 import { useLoginInfo } from '@/stores/logInfo'
-import { resolveRandomizedTests, filterModuleTestsByPickedIds } from '@/utils/courseRandomization'
+import { resolveRandomizedTests, filterModuleTestsByPickedIds, getRandomizationConfig, findSlotForTestId } from '@/utils/courseRandomization'
 import { attemptStatsByTestId } from '@/utils/testAttempts'
     
     const route = useRoute()
@@ -46,10 +46,16 @@ const loginInfo = useLoginInfo()
 const baseResultsCourse = ref(globalStore.currentCourse.course)
 const resultsCourse = ref(globalStore.currentCourse.course)
 
+// Тесты, по которым у человека есть попытки, — их показываем, даже если это
+// доработка, не попавшая в его набор кейсов.
+const attemptedTestIds = ref(new Set())
+
 function buildResultsCourseFilteredByLocalStorage(course) {
   if (!course || !Array.isArray(course.modules)) return course
 
   const userKey = loginInfo.userLogin || 'guest'
+  const config = getRandomizationConfig(course)
+  const attempted = attemptedTestIds.value
 
   const modules = course.modules.map((m) => {
     const raw = Array.isArray(m.module_tests) ? [...m.module_tests] : []
@@ -62,14 +68,40 @@ function buildResultsCourseFilteredByLocalStorage(course) {
       moduleTestsSorted: rawSorted
     })
 
-    if (resolved.active && resolved.pickedIds) {
-      return {
-        ...m,
-        module_tests: filterModuleTestsByPickedIds(rawSorted, resolved.pickedIds)
+    if (!resolved.active || !resolved.pickedIds) {
+      return { ...m, module_tests: rawSorted }
+    }
+
+    const picked = filterModuleTestsByPickedIds(rawSorted, resolved.pickedIds)
+    const byId = new Map(rawSorted.map((mt) => [mt.test.id, mt]))
+    const shown = []
+    const seen = new Set()
+
+    // Кейс темы, а сразу за ним — пройденные доработки этой же темы: так же,
+    // как их показывает страница курса.
+    for (const mt of picked) {
+      shown.push(mt)
+      seen.add(mt.test.id)
+      const slot = findSlotForTestId(config, mt.test.id)
+      const mates = (slot?.candidate_test_ids || [])
+        .map(Number)
+        .filter((id) => id !== mt.test.id && attempted.has(id) && byId.has(id))
+      for (const id of mates) {
+        if (seen.has(id)) continue
+        shown.push(byId.get(id))
+        seen.add(id)
       }
     }
 
-    return { ...m, module_tests: rawSorted }
+    // Попытки по тестам вне тем (например, правила поменяли) не теряем.
+    for (const mt of rawSorted) {
+      if (!seen.has(mt.test.id) && attempted.has(mt.test.id)) {
+        shown.push(mt)
+        seen.add(mt.test.id)
+      }
+    }
+
+    return { ...m, module_tests: shown }
   })
 
   return { ...course, modules }
@@ -156,6 +188,7 @@ function syncFilteredResultsCourse() {
         // на курс, поэтому проценты расходились с тем, что видно в «Активном» и «Истории».
         const courseId = globalStore?.currentCourse?.course?.id
         const stats = attemptStatsByTestId(testResults, courseId)
+        attemptedTestIds.value = new Set(Object.keys(stats).map(Number))
         const summaries = Object.keys(stats).reduce((acc, testId) => {
             acc[testId] = stats[testId].first.toFixed(1)
             return acc

@@ -45,7 +45,10 @@ const route = useRoute()
 const globalStore = useGlobalStore()
 const loginInfo = useLoginInfo()
 // const props = defineProps(['module_id', 'course', 'isReporter'])
-const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'login', 'isReporter'])
+// preFiltered — список тестов уже собран вызывающим (страница результатов студента
+// добавляет к выбранным кейсам пройденные доработки). Тогда второй раз резать его
+// рандомизацией нельзя: доработки из неё не попадают в выбор и просто исчезнут.
+const props = defineProps(['module_id', 'division_id', 'course', 'group_id', 'login', 'isReporter', 'preFiltered'])
 
 const moduleInfo = ref(props.course.modules.find((item) => item.id == props.module_id))
 
@@ -58,6 +61,8 @@ const moduleTestsForResults = computed(() => {
   const moduleId = props.module_id
   const list = moduleInfo.value?.module_tests
   if (!course || !moduleId || !Array.isArray(list)) return Array.isArray(list) ? list : []
+
+  if (props.preFiltered) return list
 
   const userKey = loginInfo.userLogin || 'guest'
   const resolved = resolveRandomizedTests({
