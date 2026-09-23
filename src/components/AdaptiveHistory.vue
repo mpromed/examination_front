@@ -35,14 +35,17 @@
             h3.history-item__title {{ itemTitle(item) }}
           .history-item__status(:class="statusClass(item)") {{ statusText(item) }}
 
-        p.history-item__desc(v-if="item.bestPercent != null") {{ itemDescription(item) }}
+        p.history-item__desc(v-if="item.firstPercent != null") {{ itemDescription(item) }}
 
-        .history-item__score(v-if="item.bestPercent != null")
+        .history-item__score(v-if="item.firstPercent != null")
           .score-bar
-            .score-bar__fill(:style="{ width: item.bestPercent + '%', backgroundColor: scoreColor(item) }")
+            .score-bar__fill(:style="{ width: item.firstPercent + '%', backgroundColor: scoreColor(item) }")
           .score-row
-            span {{ Math.round(item.bestPercent) }}%
+            span {{ Math.round(item.firstPercent) }}%
             span(v-if="item.pass_threshold") порог: {{ item.pass_threshold }}%
+
+        //- Пересдачи: результат видно, но в зачёт он не идёт.
+        p.history-item__retries(v-if="retryNote(item)") {{ retryNote(item) }}
 
         .history-item__actions
           button.retake-btn(@click="$emit('retake', item.test_id)") Пройти заново
@@ -64,11 +67,11 @@ const testSteps = computed(() => props.sequence.filter((s) => s.kind === 'test')
 const attemptedItems = computed(() => {
   const items = []
   for (const step of testSteps.value) {
-    if (step.bestPercent != null) {
+    if (step.firstPercent != null) {
       items.push({ ...step, remedial: false })
     }
     for (const r of step.remedialItems || []) {
-      if (r.bestPercent != null) {
+      if (r.firstPercent != null) {
         items.push({ ...r, index: step.index, pass_threshold: step.pass_threshold, remedial: true })
       }
     }
@@ -78,24 +81,23 @@ const attemptedItems = computed(() => {
 
 const completedCount = computed(() => testSteps.value.filter((s) => s.done).length)
 
-const successRate = computed(() => {
-  const done = testSteps.value.filter((s) => s.done)
-  if (!done.length) return 0
-  const passed = done.filter((s) => s.pass_threshold == null || (s.bestPercent != null && s.bestPercent >= s.pass_threshold))
-  return Math.round((passed.length / done.length) * 100)
-})
-
+// Средний балл — по первым попыткам: именно они идут в зачёт.
 const avgScore = computed(() => {
-  const withScore = testSteps.value.filter((s) => s.bestPercent != null)
+  const withScore = testSteps.value.filter((s) => s.firstPercent != null)
   if (!withScore.length) return null
-  const sum = withScore.reduce((acc, s) => acc + s.bestPercent, 0)
+  const sum = withScore.reduce((acc, s) => acc + s.firstPercent, 0)
   return Math.round(sum / withScore.length)
 })
 
 const avgScoreText = computed(() => (avgScore.value != null ? `${avgScore.value}%` : '—'))
 
+// Для доработки «зачтена» — это passed; done у неё значит лишь «уже использована».
+function isPassed(item) {
+  return item.remedial ? Boolean(item.passed) : Boolean(item.done)
+}
+
 function isCurrentStep(item) {
-  return item.unlocked && !item.done
+  return !item.remedial && item.unlocked && !item.done
 }
 
 function itemTitle(item) {
@@ -103,45 +105,75 @@ function itemTitle(item) {
 }
 
 function itemClass(item) {
-  if (item.done) return 'history-item--done'
+  if (isPassed(item)) return 'history-item--done'
   if (isCurrentStep(item)) return 'history-item--current'
   if (!item.unlocked) return 'history-item--locked'
   return ''
 }
 
 function markerIcon(item) {
-  if (item.done) return '✓'
+  if (isPassed(item)) return '✓'
   if (isCurrentStep(item)) return '▶'
   return '◯'
 }
 
 function statusClass(item) {
-  if (item.done) return 'status--done'
+  if (isPassed(item)) return 'status--done'
   if (isCurrentStep(item)) return 'status--current'
+  if (item.firstPercent != null) return 'status--failed'
   return 'status--locked'
 }
 
 function statusText(item) {
-  if (item.done) return 'Пройден'
+  if (isPassed(item)) return 'Пройден'
   if (isCurrentStep(item)) return 'Текущий'
+  if (item.firstPercent != null) return 'Не пройден'
   return 'Ожидает'
 }
 
 function scoreColor(item) {
   if (item.pass_threshold == null) return 'var(--success)'
-  return item.bestPercent >= item.pass_threshold ? 'var(--success)' : 'var(--destructive)'
+  return item.firstPercent >= item.pass_threshold ? 'var(--success)' : 'var(--destructive)'
 }
 
 function itemDescription(item) {
-  if (item.done) {
-    const pct = item.bestPercent != null ? Math.round(item.bestPercent) : '—'
-    const thr = item.pass_threshold ?? '—'
-    return `Результат: ${pct}% (требовалось ${thr}%)`
+  const pct = item.firstPercent != null ? Math.round(item.firstPercent) : '—'
+  const thr = item.pass_threshold ?? '—'
+  // Шаг мог закрыться доработкой — тогда «Пройден» при низком проценте не загадка.
+  if (creditedByRemedial(item)) return `Зачтён по доработке. Первая попытка: ${pct}%`
+  if (isPassed(item)) return `Первая попытка: ${pct}% (требовалось ${thr}%)`
+  return `Первая попытка: ${pct}% (требуется ${thr}%)`
+}
+
+function creditedByRemedial(item) {
+  if (item.remedial || !item.done) return false
+  if (item.pass_threshold == null || item.firstPercent == null) return false
+  return item.firstPercent < Number(item.pass_threshold)
+}
+
+/**
+ * Пометка о пересдачах. Показывает лучший результат и номер попытки, на которой
+ * он получен, и прямо говорит, что в зачёт идёт первая — иначе непонятно, почему
+ * «100%» не открыли следующий шаг.
+ */
+function retryNote(item) {
+  const attempts = Number(item.attempts) || 0
+  if (attempts < 2 || item.bestPercent == null) return null
+  const best = Math.round(item.bestPercent)
+  const first = item.firstPercent != null ? Math.round(item.firstPercent) : null
+  const nth = Number(item.bestAttempt) || attempts
+  if (first != null && best <= first) {
+    return `Ещё ${plural(attempts - 1)}, результат не улучшен. В зачёт идёт первая попытка.`
   }
-  if (item.unlocked && item.bestPercent != null) {
-    return `Последняя попытка: ${Math.round(item.bestPercent)}% (требуется ${item.pass_threshold ?? '—'}%)`
-  }
-  return null
+  return `С ${nth}-й попытки — ${best}%. В зачёт идёт первая попытка.`
+}
+
+function plural(n) {
+  const forms = ['попытка', 'попытки', 'попыток']
+  const mod100 = n % 100
+  const mod10 = n % 10
+  const form = mod100 >= 11 && mod100 <= 14 ? 2 : mod10 === 1 ? 0 : mod10 >= 2 && mod10 <= 4 ? 1 : 2
+  return `${n} ${forms[form]}`
 }
 </script>
 
@@ -344,6 +376,11 @@ function itemDescription(item) {
     background: var(--surface);
     color: var(--mute);
   }
+
+  &.status--failed {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--destructive);
+  }
 }
 
 .history-item__desc {
@@ -354,6 +391,17 @@ function itemDescription(item) {
 }
 
 .history-item__score { margin-top: 8px; }
+
+.history-item__retries {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mute);
+}
 
 .score-bar {
   height: 5px;
