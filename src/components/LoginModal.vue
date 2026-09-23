@@ -61,6 +61,7 @@
   import { setAuthorizationHeader } from '@/Api/api.js'
   import { useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
+  import { cleanCredential } from '@/utils/credentials'
 
   const router = useRouter()
   
@@ -72,10 +73,14 @@
   router.push('/')
 
     const logining = () => {
+      // Подчищаем и само поле, чтобы человек видел ровно то, что уходит на сервер.
+      loginPassword.value.login = cleanCredential(loginPassword.value.login)
+      loginPassword.value.password = cleanCredential(loginPassword.value.password)
+
       axios({
         method: 'post',
         url: `${loginInfo.authServer}/signin`,
-        data: loginPassword.value
+        data: { login: loginPassword.value.login, password: loginPassword.value.password }
       })
       .then((authData) => {
         loginInfo.setAuthorization(
