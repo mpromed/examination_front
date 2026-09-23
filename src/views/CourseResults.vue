@@ -1,7 +1,6 @@
 <template lang="pug">
     .results-wrapper
         .desktop-results(v-if="!globalStore.isMobile")
-            .section-title Результаты курса "{{ globalStore.currentCourse.course.name }}"
             el-breadcrumb(:separator-icon="ArrowRight")
                 el-breadcrumb-item(:to="{ path: '/UserResultsPage' }") Результаты
                 el-breadcrumb-item {{ globalStore.currentCourse.course.name }}

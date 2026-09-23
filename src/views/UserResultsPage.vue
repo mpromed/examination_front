@@ -1,7 +1,6 @@
 <template lang="pug">
 .stats-wrapper
     .desktop-info(v-if="!globalStore.isMobile") 
-        .section-title  Выберите курс
         el-breadcrumb(:separator-icon="ArrowRight")
             el-breadcrumb-item Результаты
     .mobile-info(v-if="globalStore.isMobile")
