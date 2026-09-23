@@ -56,6 +56,21 @@ const attemptedTestIds = ref(new Set())
 // уже посчитанные проценты: строка теста оставалась без процента и без названия.
 const summaryStats = ref({})
 
+// Кейс темы провален, если его первая попытка не взяла порог этой темы.
+function isThemeFailed(testId) {
+  const stat = summaryStats.value[testId]
+  if (!stat) return false
+  const body = (baseResultsCourse.value || globalStore.currentCourse.course)?.body
+  const steps = body?.adaptive?.steps || []
+  const step = steps.find((st) => {
+    const pool = [st.test_id, ...(st.remedial_test_ids || [])].map(Number)
+    return pool.includes(Number(testId))
+  })
+  const threshold = step?.pass_threshold
+  if (threshold == null) return false
+  return stat.first < Number(threshold)
+}
+
 function withSummary(moduleTest) {
   const stat = summaryStats.value[moduleTest?.test?.id]
   if (!stat) return { ...moduleTest, summary: 'Нет данных', summaryCounts: null }
@@ -93,11 +108,12 @@ function buildResultsCourseFilteredByLocalStorage(course) {
     const shown = []
     const seen = new Set()
 
-    // Кейс темы, а сразу за ним — пройденные доработки этой же темы: так же,
-    // как их показывает страница курса.
+    // Кейс темы, а за ним — её доработки. Доработка появляется только как следствие
+    // проваленного кейса темы и только та, которую человек действительно проходил.
     for (const mt of picked) {
       shown.push(mt)
       seen.add(mt.test.id)
+      if (!isThemeFailed(mt.test.id)) continue
       const slot = findSlotForTestId(config, mt.test.id)
       const mates = (slot?.candidate_test_ids || [])
         .map(Number)
@@ -106,14 +122,6 @@ function buildResultsCourseFilteredByLocalStorage(course) {
         if (seen.has(id)) continue
         shown.push(byId.get(id))
         seen.add(id)
-      }
-    }
-
-    // Попытки по тестам вне тем (например, правила поменяли) не теряем.
-    for (const mt of rawSorted) {
-      if (!seen.has(mt.test.id) && attempted.has(mt.test.id)) {
-        shown.push(mt)
-        seen.add(mt.test.id)
       }
     }
 
