@@ -30,7 +30,11 @@ export function buildHistoryItems(sequence) {
 
     for (const r of remedials) {
       const isActive = Boolean(activeRemedial && activeRemedial.test_id === r.test_id)
-      if (r.firstPercent == null && !isActive) continue
+      // В историю попадает только то, что человек действительно проходил.
+      // Раньше сюда пролезала активная доработка без единой попытки: она висела
+      // в «Истории» со статусом «Ожидает» и кнопкой «Пройти», дублируя вкладку
+      // «Активный» — да ещё и не тем кейсом, который там на самом деле открыт.
+      if (r.firstPercent == null) continue
       items.push({
         ...r,
         index: step.index,
