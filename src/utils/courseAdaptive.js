@@ -47,6 +47,53 @@ export function markMaterialViewed(courseId, userLogin, localId) {
 }
 
 /**
+ * Порог темы. Не задан — значит требования к проценту нет и тему закрывает сам
+ * факт прохождения кейса: иначе шаг без порога запер бы курс навсегда.
+ */
+export function passThreshold(step) {
+  const raw = Number(step?.pass_threshold)
+  return Number.isFinite(raw) ? raw : 0
+}
+
+/** Кейсы темы по порядку прохождения: главный, затем доработки. Без повторов. */
+export function themeTestIds(step) {
+  const out = []
+  for (const raw of [step?.test_id, ...(step?.remedial_test_ids || [])]) {
+    const id = Number(raw)
+    if (!Number.isFinite(id) || out.includes(id)) continue
+    out.push(id)
+  }
+  return out
+}
+
+/** Номер попытки (с единицы), на которой кейс впервые взял порог. 0 — ни разу. */
+function passingAttempt(stat, threshold) {
+  const list = stat && Array.isArray(stat.percents) ? stat.percents : []
+  for (let i = 0; i < list.length; i += 1) {
+    if (list[i] >= threshold) return i + 1
+  }
+  return 0
+}
+
+/**
+ * Кейс темы, который человек проходил реже других: с него продолжается второй
+ * круг. При равенстве попыток берётся тот, что раньше в теме, — так человек и
+ * идёт по кругу, а не упирается в один и тот же кейс.
+ */
+function fewestAttemptsTestId(themeIds, stats) {
+  let pickedId = null
+  let pickedCount = Infinity
+  for (const id of themeIds) {
+    const count = stats[id] ? stats[id].attempts : 0
+    if (count < pickedCount) {
+      pickedCount = count
+      pickedId = id
+    }
+  }
+  return pickedId
+}
+
+/**
  * @param {object} opts
  * @param {Array}  opts.steps           — course.body.adaptive.steps
  * @param {string} opts.courseId
@@ -93,28 +140,52 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     let firstPercent = null
     let attempts = 0
     let bestAttempt = 0
+    let threshold = null
+    // Второй круг темы: все её кейсы пройдены и все провалены.
+    let secondRound = false
+    // Кейс, который предлагается пройти на втором круге.
+    let retryTestId = null
+    // Чем тема закрыта: { test_id, attempt } — номер попытки с единицы.
+    let creditedBy = null
 
     if (step.kind === 'material') {
       const localId = String(step.material_local_id || step.material_id || '')
       done = viewed.has(localId)
     } else if (step.kind === 'test') {
+      threshold = passThreshold(step)
+      const themeIds = themeTestIds(step)
       const st = stats[step.test_id] || null
       bestPercent = st ? st.best : null
       firstPercent = st ? st.first : null
       attempts = st ? st.attempts : 0
       bestAttempt = st ? st.bestAttempt : 0
 
-      // Шаг открывает ТОЛЬКО первая попытка: пересдача результат показывает,
-      // но следующий шаг не разблокирует — иначе тест берётся перебором.
-      done = firstPercent != null && step.pass_threshold != null && firstPercent >= Number(step.pass_threshold)
-
-      if (!done && step.pass_threshold != null && Array.isArray(step.remedial_test_ids)) {
-        const threshold = Number(step.pass_threshold)
-        done = step.remedial_test_ids.some((rid) => {
-          const r = stats[rid]
-          return r != null && r.first >= threshold
-        })
+      // Шаг открывает ТОЛЬКО первая попытка — по главному кейсу темы или по любой
+      // её доработке: иначе тест берётся перебором.
+      for (const id of themeIds) {
+        const s = stats[id]
+        if (s && s.first >= threshold) {
+          creditedBy = { test_id: id, attempt: 1 }
+          break
+        }
       }
+
+      // Все кейсы темы пройдены, и ни один не взят с первой попытки — идти дальше
+      // не с чем, а курс линейный: человек оказался бы в тупике. Поэтому тема
+      // уходит на второй круг — её закрывает любая пересдача выше порога.
+      if (!creditedBy && themeIds.length && themeIds.every((id) => (stats[id] ? stats[id].attempts : 0) > 0)) {
+        secondRound = true
+        for (const id of themeIds) {
+          const n = passingAttempt(stats[id], threshold)
+          if (n > 0) {
+            creditedBy = { test_id: id, attempt: n }
+            break
+          }
+        }
+        if (!creditedBy) retryTestId = fewestAttemptsTestId(themeIds, stats)
+      }
+
+      done = creditedBy != null
     }
 
     // Доработка существует только как следствие проваленного теста темы: пока
@@ -123,8 +194,7 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     const mainFailed =
       step.kind === 'test' &&
       firstPercent != null &&
-      step.pass_threshold != null &&
-      firstPercent < Number(step.pass_threshold)
+      firstPercent < threshold
 
     let remedialItems = []
     if (
@@ -134,6 +204,9 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     ) {
       remedialItems = step.remedial_test_ids.map((rid) => {
         const r = stats[rid] || null
+        // На первом круге зачёт даёт только первая попытка, на втором — любая.
+        const passAt = passingAttempt(r, threshold)
+        const passed = passAt === 1 || (secondRound && passAt > 0)
         return {
           test_id: rid,
           bestPercent: r ? r.best : null,
@@ -141,9 +214,11 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
           attempts: r ? r.attempts : 0,
           bestAttempt: r ? r.bestAttempt : 0,
           // done — «доработка уже использована» (по ней выбирается следующая),
-          // passed — «зачтена», то есть первая попытка взяла порог.
+          // passed — «зачтена».
           done: r != null,
-          passed: r != null && step.pass_threshold != null && r.first >= Number(step.pass_threshold),
+          passed,
+          passAttempt: passed ? passAt : 0,
+          secondRound,
         }
       })
     }
@@ -163,6 +238,10 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       attempts,
       bestAttempt,
       remedialItems,
+      secondRound,
+      retryTestId,
+      creditedBy,
+      passAttempt: creditedBy && Number(creditedBy.test_id) === Number(step.test_id) ? creditedBy.attempt : 0,
       // удобный local_id для markMaterialViewed
       material_local_id: step.material_local_id || (step.material_id ? String(step.material_id) : undefined),
       materialData,

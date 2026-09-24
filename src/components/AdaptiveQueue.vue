@@ -80,6 +80,13 @@
           @action="startTest(testsById[currentStep.test_id])"
         )
 
+        //- Кейс темы не отдался сервером: без этой строки вкладка осталась бы
+        //- пустой и человек не понял бы, почему шаг не открывается.
+        .material-loading(
+          v-else-if="currentStep && currentStep.kind === 'test' && !testsLoading"
+          key="test-missing"
+        ) Тест не найден
+
     .tab-pane(v-if="activeTab === 'history'")
       AdaptiveHistory(
         :sequence="sequence"
@@ -171,6 +178,8 @@ const testsById = computed(() => {
 
 // Адаптивные шаги могут ссылаться на test_id, отсутствующие в module_tests
 // (например, после копирования курса). Догружаем недостающие тесты.
+const testsLoading = ref(true)
+
 async function loadMissingTests() {
   const needed = new Set()
   for (const step of steps.value) {
@@ -180,15 +189,22 @@ async function loadMissingTests() {
   }
   const map = testsById.value
   const missing = [...needed].filter((id) => !map[id] && !extraTestsById.value[id])
-  if (!missing.length) return
+  if (!missing.length) {
+    testsLoading.value = false
+    return
+  }
   const fetched = {}
-  await Promise.all(missing.map(async (id) => {
-    try {
-      const res = await scenarious.getSingleScenarious(id)
-      const test = res?.data?.data || res?.data
-      if (test?.id) fetched[test.id] = test
-    } catch { /* ignore individual failures */ }
-  }))
+  try {
+    await Promise.all(missing.map(async (id) => {
+      try {
+        const res = await scenarious.getSingleScenarious(id)
+        const test = res?.data?.data || res?.data
+        if (test?.id) fetched[test.id] = test
+      } catch { /* ignore individual failures */ }
+    }))
+  } finally {
+    testsLoading.value = false
+  }
   if (Object.keys(fetched).length) {
     extraTestsById.value = { ...extraTestsById.value, ...fetched }
   }
@@ -266,9 +282,15 @@ const currentStep = computed(() => {
 const stepKey = computed(() => stepTransitionKey(currentStep.value))
 
 const activeRemedial = computed(() => {
-  if (!currentStep.value || currentStep.value.kind !== 'test') return null
-  const items = currentStep.value?.remedialItems || []
-  return items.find((r) => !r.done) || null
+  const step = currentStep.value
+  if (!step || step.kind !== 'test') return null
+  const items = step.remedialItems || []
+  const fresh = items.find((r) => !r.done)
+  if (fresh) return fresh
+  // Второй круг: все кейсы темы провалены, дальше идёт тот, что пройден реже
+  // остальных. Если это сам кейс темы — показывается его обычная карточка.
+  if (step.retryTestId == null) return null
+  return items.find((r) => Number(r.test_id) === Number(step.retryTestId)) || null
 })
 
 function onMaterialViewed(localId) {

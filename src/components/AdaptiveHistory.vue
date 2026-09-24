@@ -69,7 +69,14 @@ const attemptedItems = computed(() => {
   for (const step of testSteps.value) {
     // Доработка, которую человеку предстоит пройти прямо сейчас: провалив кейс темы,
     // дальше он идёт именно по ней, а не по проваленному тесту.
-    const activeRemedial = (step.remedialItems || []).find((r) => !r.done) || null
+    const items = step.remedialItems || []
+    const activeRemedial = items.find((r) => !r.done)
+      // Второй круг: все кейсы темы провалены — текущим становится тот, что
+      // предложен к пересдаче (может быть и сам кейс темы, тогда здесь null).
+      || (step.retryTestId != null
+        ? items.find((r) => Number(r.test_id) === Number(step.retryTestId))
+        : null)
+      || null
     const stepIsCurrent = step.unlocked && !step.done && !activeRemedial
 
     if (step.firstPercent != null) {
@@ -162,16 +169,30 @@ function itemDescription(item) {
     return `Пройдите доработку, чтобы закрыть тему (требуется ${thr}%)`
   }
   const pct = Math.round(item.firstPercent)
-  // Шаг мог закрыться доработкой — тогда «Пройден» при низком проценте не загадка.
-  if (creditedByRemedial(item)) return `Зачтён по доработке. Первая попытка: ${pct}%`
+  // Пункт мог закрыться не первой попыткой — тогда «Пройден» при низком проценте
+  // не загадка.
+  const credit = creditNote(item)
+  if (credit) return `${credit} Первая попытка: ${pct}%`
   if (isPassed(item)) return `Первая попытка: ${pct}% (требовалось ${thr}%)`
+  // Второй круг: все кейсы темы провалены, и тупика быть не должно — говорим,
+  // чем тема закрывается теперь.
+  if (item.secondRound && isCurrentStep(item)) {
+    return `Пересдайте любой кейс темы выше ${thr}% — тема закроется. Первая попытка: ${pct}%`
+  }
   return `Первая попытка: ${pct}% (требуется ${thr}%)`
 }
 
-function creditedByRemedial(item) {
-  if (item.remedial || !item.done) return false
-  if (item.pass_threshold == null || item.firstPercent == null) return false
-  return item.firstPercent < Number(item.pass_threshold)
+/**
+ * Чем закрыт пункт, если первая попытка порог не взяла: другим кейсом темы
+ * («по доработке») или собственной пересдачей на втором круге.
+ */
+function creditNote(item) {
+  if (!isPassed(item) || item.firstPercent == null) return null
+  if (item.pass_threshold != null && item.firstPercent >= Number(item.pass_threshold)) return null
+  const n = Number(item.passAttempt) || 0
+  if (n > 1) return `Зачтён с ${n}-й попытки.`
+  if (item.remedial) return null
+  return 'Зачтён по доработке.'
 }
 
 /**
@@ -185,10 +206,11 @@ function retryNote(item) {
   const best = Math.round(item.bestPercent)
   const first = item.firstPercent != null ? Math.round(item.firstPercent) : null
   const nth = Number(item.bestAttempt) || attempts
+  const credited = item.secondRound ? '' : ' В зачёт идёт первая попытка.'
   if (first != null && best <= first) {
-    return `Ещё ${plural(attempts - 1)}, результат не улучшен. В зачёт идёт первая попытка.`
+    return `Ещё ${plural(attempts - 1)}, результат не улучшен.${credited}`
   }
-  return `С ${nth}-й попытки — ${best}%. В зачёт идёт первая попытка.`
+  return `С ${nth}-й попытки — ${best}%.${credited}`
 }
 
 function plural(n) {
