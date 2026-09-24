@@ -1,4 +1,5 @@
 import { attemptStatsByTestId } from '@/utils/testAttempts'
+import { compareModuleTests } from '@/utils/moduleTestOrder'
 
 /**
  * Линейная очередь шагов для обычных курсов.
@@ -71,7 +72,7 @@ export function computeStandardSequence({ course, testStatuses, moduleStatuses, 
 
     // Тесты модуля
     const tests = [...(mod.module_tests || [])].sort(
-      (a, b) => (a.test?.test_seq_no || 0) - (b.test?.test_seq_no || 0)
+      compareModuleTests
     )
 
     // Материалы идут перед тестами модуля

@@ -31,6 +31,7 @@ import {useGlobalStore} from '@/stores/globalStore'
 import { useLoginInfo } from '@/stores/logInfo'
 import scenarious from '@/Services/scenarious'
 import statistics from '@/Services/statistics'
+import { sortModuleTests } from '@/utils/moduleTestOrder'
 import { ref, watch, onBeforeMount } from 'vue'
 import { Plus, Minus, Delete, Top, Bottom, ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
 import { defineProps } from 'vue'
@@ -122,10 +123,9 @@ const addPlatformParamsToUrl = (url, groupId, divisionId, courseId, testId) => {
 const getModuleTests = () => {
   if(props.group_id != undefined){
     const course = globalStore.currentCourse.course
-    const rawList = course.modules
-      .find(item => item.id === props.moduleId)
-      .module_tests
-      .sort((a, b) => a.test.test_seq_no - b.test.test_seq_no)
+    const rawList = sortModuleTests(
+      course.modules.find(item => item.id === props.moduleId).module_tests
+    )
 
     const userKey = loginInfo.userLogin || 'guest'
     const resolved = resolveRandomizedTests({

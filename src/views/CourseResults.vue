@@ -34,6 +34,7 @@
 import { useLoginInfo } from '@/stores/logInfo'
 import { resolveRandomizedTests, filterModuleTestsByPickedIds, getRandomizationConfig, findSlotForTestId } from '@/utils/courseRandomization'
 import { attemptStatsByTestId } from '@/utils/testAttempts'
+import { sortModuleTests } from '@/utils/moduleTestOrder'
     
     const route = useRoute()
     const globalStore = useGlobalStore()
@@ -90,7 +91,7 @@ function buildResultsCourseFilteredByLocalStorage(course) {
 
   const modules = course.modules.map((m) => {
     const raw = Array.isArray(m.module_tests) ? [...m.module_tests] : []
-    const rawSorted = raw.sort((a, b) => (a?.test?.test_seq_no ?? 0) - (b?.test?.test_seq_no ?? 0))
+    const rawSorted = sortModuleTests(raw)
 
     const resolved = resolveRandomizedTests({
       course,

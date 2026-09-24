@@ -128,6 +128,7 @@ import MaterialViewer from '@/components/MaterialViewer.vue'
 import MaterialsLibrary from '@/components/MaterialsLibrary.vue'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoginInfo } from '@/stores/logInfo'
+import { compareModuleTests } from '@/utils/moduleTestOrder'
 import scenarious from '@/Services/scenarious'
 import { EventBus } from '@/Services/eventBus'
 import { buildScenarioGameHashUrl } from '@/utils/scenarioPlayerUrl'
@@ -229,7 +230,7 @@ const pickedMainByTestId = computed(() => {
   if (!module) return null
 
   const moduleTestsSorted = [...(module.module_tests || [])].sort(
-    (a, b) => (a.test?.test_seq_no || 0) - (b.test?.test_seq_no || 0)
+    compareModuleTests
   )
   const resolved = resolveRandomizedTests({
     course: c,
