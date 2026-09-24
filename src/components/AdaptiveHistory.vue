@@ -22,7 +22,7 @@
     .timeline-line
     .history-item(
       v-for="(item, idx) in attemptedItems"
-      :key="item.index + '-' + (item.remedial ? 'r' : 'm')"
+      :key="item.index + '-' + (item.remedial ? 'r' : 'm') + '-' + item.test_id"
       :class="itemClass(item)"
     )
       .history-item__dot
@@ -53,6 +53,18 @@
 
 <script setup>
 import { computed } from 'vue'
+import {
+  buildHistoryItems,
+  isCurrentStep,
+  itemClass,
+  markerIcon,
+  statusClass,
+  statusText,
+  retakeLabel,
+  scoreColor,
+  itemDescription,
+  retryNote,
+} from '@/utils/adaptiveHistory'
 
 const props = defineProps({
   sequence: { type: Array, required: true },
@@ -64,41 +76,7 @@ defineEmits(['retake'])
 
 const testSteps = computed(() => props.sequence.filter((s) => s.kind === 'test'))
 
-const attemptedItems = computed(() => {
-  const items = []
-  for (const step of testSteps.value) {
-    // Доработка, которую человеку предстоит пройти прямо сейчас: провалив кейс темы,
-    // дальше он идёт именно по ней, а не по проваленному тесту.
-    const items = step.remedialItems || []
-    const activeRemedial = items.find((r) => !r.done)
-      // Второй круг: все кейсы темы провалены — текущим становится тот, что
-      // предложен к пересдаче (может быть и сам кейс темы, тогда здесь null).
-      || (step.retryTestId != null
-        ? items.find((r) => Number(r.test_id) === Number(step.retryTestId))
-        : null)
-      || null
-    const stepIsCurrent = step.unlocked && !step.done && !activeRemedial
-
-    if (step.firstPercent != null) {
-      items.push({ ...step, remedial: false, isCurrent: stepIsCurrent })
-    }
-
-    // Пройденные доработки — и та, что сейчас на очереди, даже если её ещё не открывали:
-    // без неё в списке непонятно, чем закрывать тему.
-    for (const r of step.remedialItems || []) {
-      const isActive = activeRemedial && activeRemedial.test_id === r.test_id
-      if (r.firstPercent == null && !isActive) continue
-      items.push({
-        ...r,
-        index: step.index,
-        pass_threshold: step.pass_threshold,
-        remedial: true,
-        isCurrent: Boolean(isActive && step.unlocked && !step.done),
-      })
-    }
-  }
-  return items
-})
+const attemptedItems = computed(() => buildHistoryItems(props.sequence))
 
 const completedCount = computed(() => testSteps.value.filter((s) => s.done).length)
 
@@ -112,113 +90,8 @@ const avgScore = computed(() => {
 
 const avgScoreText = computed(() => (avgScore.value != null ? `${avgScore.value}%` : '—'))
 
-// Для доработки «зачтена» — это passed; done у неё значит лишь «уже использована».
-function isPassed(item) {
-  return item.remedial ? Boolean(item.passed) : Boolean(item.done)
-}
-
-function isCurrentStep(item) {
-  return Boolean(item.isCurrent)
-}
-
 function itemTitle(item) {
   return props.testsById[item.test_id]?.name || `Тест #${item.test_id}`
-}
-
-function itemClass(item) {
-  if (isPassed(item)) return 'history-item--done'
-  if (isCurrentStep(item)) return 'history-item--current'
-  if (!item.unlocked) return 'history-item--locked'
-  return ''
-}
-
-function markerIcon(item) {
-  if (isPassed(item)) return '✓'
-  if (isCurrentStep(item)) return '▶'
-  return '◯'
-}
-
-function statusClass(item) {
-  if (isPassed(item)) return 'status--done'
-  if (isCurrentStep(item)) return 'status--current'
-  if (item.firstPercent != null) return 'status--failed'
-  return 'status--locked'
-}
-
-function statusText(item) {
-  if (isPassed(item)) return 'Пройден'
-  if (isCurrentStep(item)) return 'Текущий'
-  if (item.firstPercent != null) return 'Не пройден'
-  return 'Ожидает'
-}
-
-// «Заново» — только про сданный тест. Если он открыт, но не сдан, человек идёт
-// проходить его, а не перепроходить.
-function retakeLabel(item) {
-  return isPassed(item) ? 'Пройти заново' : 'Пройти'
-}
-
-function scoreColor(item) {
-  if (item.pass_threshold == null) return 'var(--success)'
-  return item.firstPercent >= item.pass_threshold ? 'var(--success)' : 'var(--destructive)'
-}
-
-function itemDescription(item) {
-  const thr = item.pass_threshold ?? '—'
-  if (item.firstPercent == null) {
-    return `Пройдите доработку, чтобы закрыть тему (требуется ${thr}%)`
-  }
-  const pct = Math.round(item.firstPercent)
-  // Пункт мог закрыться не первой попыткой — тогда «Пройден» при низком проценте
-  // не загадка.
-  const credit = creditNote(item)
-  if (credit) return `${credit} Первая попытка: ${pct}%`
-  if (isPassed(item)) return `Первая попытка: ${pct}% (требовалось ${thr}%)`
-  // Второй круг: все кейсы темы провалены, и тупика быть не должно — говорим,
-  // чем тема закрывается теперь.
-  if (item.secondRound && isCurrentStep(item)) {
-    return `Пересдайте любой кейс темы выше ${thr}% — тема закроется. Первая попытка: ${pct}%`
-  }
-  return `Первая попытка: ${pct}% (требуется ${thr}%)`
-}
-
-/**
- * Чем закрыт пункт, если первая попытка порог не взяла: другим кейсом темы
- * («по доработке») или собственной пересдачей на втором круге.
- */
-function creditNote(item) {
-  if (!isPassed(item) || item.firstPercent == null) return null
-  if (item.pass_threshold != null && item.firstPercent >= Number(item.pass_threshold)) return null
-  const n = Number(item.passAttempt) || 0
-  if (n > 1) return `Зачтён с ${n}-й попытки.`
-  if (item.remedial) return null
-  return 'Зачтён по доработке.'
-}
-
-/**
- * Пометка о пересдачах. Показывает лучший результат и номер попытки, на которой
- * он получен, и прямо говорит, что в зачёт идёт первая — иначе непонятно, почему
- * «100%» не открыли следующий шаг.
- */
-function retryNote(item) {
-  const attempts = Number(item.attempts) || 0
-  if (attempts < 2 || item.bestPercent == null) return null
-  const best = Math.round(item.bestPercent)
-  const first = item.firstPercent != null ? Math.round(item.firstPercent) : null
-  const nth = Number(item.bestAttempt) || attempts
-  const credited = item.secondRound ? '' : ' В зачёт идёт первая попытка.'
-  if (first != null && best <= first) {
-    return `Ещё ${plural(attempts - 1)}, результат не улучшен.${credited}`
-  }
-  return `С ${nth}-й попытки — ${best}%.${credited}`
-}
-
-function plural(n) {
-  const forms = ['попытка', 'попытки', 'попыток']
-  const mod100 = n % 100
-  const mod10 = n % 10
-  const form = mod100 >= 11 && mod100 <= 14 ? 2 : mod10 === 1 ? 0 : mod10 >= 2 && mod10 <= 4 ? 1 : 2
-  return `${n} ${forms[form]}`
 }
 </script>
 
