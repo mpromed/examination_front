@@ -41,7 +41,7 @@
           .score-bar
             .score-bar__fill(:style="{ width: item.firstPercent + '%', backgroundColor: scoreColor(item) }")
           .score-row
-            span {{ Math.round(item.firstPercent) }}%
+            span {{ formatPercent(item.firstPercent) }}%
             span(v-if="item.pass_threshold") порог: {{ item.pass_threshold }}%
 
         //- Пересдачи: результат видно, но в зачёт он не идёт.
@@ -64,6 +64,7 @@ import {
   scoreColor,
   itemDescription,
   retryNote,
+  formatPercent,
 } from '@/utils/adaptiveHistory'
 
 const props = defineProps({
@@ -85,7 +86,7 @@ const avgScore = computed(() => {
   const withScore = testSteps.value.filter((s) => s.firstPercent != null)
   if (!withScore.length) return null
   const sum = withScore.reduce((acc, s) => acc + s.firstPercent, 0)
-  return Math.round(sum / withScore.length)
+  return formatPercent(sum / withScore.length)
 })
 
 const avgScoreText = computed(() => (avgScore.value != null ? `${avgScore.value}%` : '—'))

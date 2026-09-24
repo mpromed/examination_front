@@ -105,12 +105,23 @@ export function creditNote(item) {
   return 'Зачтён по доработке.'
 }
 
+/**
+ * Единое округление процента — до десятых. Раньше «История» округляла до целых,
+ * а «Мои результаты» показывали десятые, и одно и то же прохождение выглядело
+ * как два разных результата.
+ */
+export function formatPercent(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '—'
+  return n.toFixed(1)
+}
+
 export function itemDescription(item) {
   const thr = item.pass_threshold ?? '—'
   if (item.firstPercent == null) {
     return `Пройдите доработку, чтобы закрыть тему (требуется ${thr}%)`
   }
-  const pct = Math.round(item.firstPercent)
+  const pct = formatPercent(item.firstPercent)
   // Пункт мог закрыться не первой попыткой — тогда «Пройден» при низком проценте
   // не загадка.
   const credit = creditNote(item)
@@ -133,8 +144,8 @@ export function itemDescription(item) {
 export function retryNote(item) {
   const attempts = Number(item.attempts) || 0
   if (attempts < 2 || item.bestPercent == null) return null
-  const best = Math.round(item.bestPercent)
-  const first = item.firstPercent != null ? Math.round(item.firstPercent) : null
+  const best = formatPercent(item.bestPercent)
+  const first = item.firstPercent != null ? formatPercent(item.firstPercent) : null
   const nth = Number(item.bestAttempt) || attempts
   // Пересдача выше порога, которая не пошла в зачёт, — значит, она была сделана
   // до того, как человек прошёл все кейсы темы. Без этой оговорки экран выглядит
