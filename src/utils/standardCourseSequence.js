@@ -123,6 +123,7 @@ export function computeStandardSequence({ course, testStatuses, moduleStatuses, 
         firstPercent: stats[test.id] ? stats[test.id].first : null,
         bestAttempt: stats[test.id] ? stats[test.id].bestAttempt : 0,
         attempts: stats[test.id] ? stats[test.id].attempts : 0,
+        percents: stats[test.id] ? stats[test.id].log.map((x) => x.pct) : [],
         pass_threshold: null,
         remedialItems: [],
       })

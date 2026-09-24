@@ -184,6 +184,9 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     let point = null
     // Чем тема закрыта: { test_id, attempt } — номер попытки с единицы.
     let creditedBy = null
+    // Проценты всех попыток по порядку — «Истории» нужен средний балл по ним,
+    // а не только по первым.
+    let percents = []
 
     if (step.kind === 'material') {
       const localId = String(step.material_local_id || step.material_id || '')
@@ -196,6 +199,7 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       firstPercent = st ? st.first : null
       attempts = st ? st.attempts : 0
       bestAttempt = st ? st.bestAttempt : 0
+      percents = st ? st.log.map((x) => x.pct) : []
 
       // Шаг открывает ТОЛЬКО первая попытка — по главному кейсу темы или по любой
       // её доработке: иначе тест берётся перебором.
@@ -251,6 +255,7 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
           firstPercent: r ? r.first : null,
           attempts: r ? r.attempts : 0,
           bestAttempt: r ? r.bestAttempt : 0,
+          percents: r ? r.log.map((x) => x.pct) : [],
           // done — «доработка уже использована» (по ней выбирается следующая),
           // passed — «зачтена».
           done: r != null,
@@ -275,6 +280,7 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
       firstPercent,
       attempts,
       bestAttempt,
+      percents,
       remedialItems,
       secondRound,
       retryTestId,

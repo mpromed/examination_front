@@ -81,12 +81,21 @@ const attemptedItems = computed(() => buildHistoryItems(props.sequence))
 
 const completedCount = computed(() => testSteps.value.filter((s) => s.done).length)
 
-// Средний балл — по первым попыткам: именно они идут в зачёт.
+// Средний балл — по ВСЕМ попыткам, которые человек сделал: и по основным кейсам,
+// и по доработкам, и по пересдачам. Раньше считались только первые попытки
+// основных кейсов, поэтому тема, закрытая доработкой на 100%, показывала 25%:
+// доработка в расчёт не попадала вовсе.
 const avgScore = computed(() => {
-  const withScore = testSteps.value.filter((s) => s.firstPercent != null)
-  if (!withScore.length) return null
-  const sum = withScore.reduce((acc, s) => acc + s.firstPercent, 0)
-  return formatPercent(sum / withScore.length)
+  const all = attemptedItems.value.flatMap((item) =>
+    Array.isArray(item.percents) && item.percents.length
+      ? item.percents
+      : item.firstPercent != null
+        ? [item.firstPercent]
+        : []
+  )
+  if (!all.length) return null
+  const sum = all.reduce((acc, pct) => acc + pct, 0)
+  return formatPercent(sum / all.length)
 })
 
 const avgScoreText = computed(() => (avgScore.value != null ? `${avgScore.value}%` : '—'))
