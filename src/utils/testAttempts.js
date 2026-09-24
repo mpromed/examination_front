@@ -53,9 +53,10 @@ export function attemptStatsByTestId(results, courseId) {
       last: list[list.length - 1].pct,
       bestAttempt,
       attempts: list.length,
-      // Проценты всех попыток по порядку — чтобы можно было сказать, на какой
-      // именно попытке человек взял порог, а не только какая была лучшей.
-      percents: list.map((x) => x.pct),
+      // Все попытки по порядку — нужны и проценты, и время: на каком месте
+      // человек взял порог и была ли эта пересдача до того, как он прошёл все
+      // кейсы темы, или после.
+      log: list.map((x) => ({ pct: x.pct, at: x.at, id: x.id })),
     }
   }
   return out

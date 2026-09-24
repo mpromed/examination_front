@@ -120,6 +120,22 @@ test('доработка на очереди показывается, даже 
   assert.equal(items[0].isCurrent, false, 'акцент на доработке, а не на проваленном кейсе')
 })
 
+test('пересдача до конца темы: видно результат и видно, почему он не в зачёт', () => {
+  // кейс темы пересдан на 83% до того, как человек прошёл остальные кейсы
+  const results = [fail(1138), pass(1138), ...ALL.slice(1).map(fail)]
+  const items = buildHistoryItems(build(results))
+  const main = items.find((i) => !i.remedial)
+  assert.equal(statusText(main), 'Не пройден')
+  assert.equal(
+    retryNote(main),
+    'С 2-й попытки — 83%, но эта пересдача была до конца темы — в зачёт не идёт.'
+  )
+  // а текущим стал кейс, который человек видел реже
+  const current = items.filter((i) => i.isCurrent)
+  assert.equal(current.length, 1)
+  assert.equal(current[0].test_id, 1139)
+})
+
 test('пустая история: попыток нет — пунктов нет', () => {
   assert.deepEqual(buildHistoryItems(build([])), [])
   assert.deepEqual(buildHistoryItems([]), [])

@@ -102,6 +102,7 @@ test('второй круг идёт именно по кругу — по чи�
 
 test('второй круг закрывается и доработкой — с той попытки, на которой взят порог', () => {
   const results = [fail(1138), fail(1139), fail(1140), fail(1141), fail(1140), pass(1140)]
+  // порядок важен: обе пересдачи 1140 сделаны уже после того, как тема исчерпана
   const t1 = build(results)[0]
   assert.equal(t1.done, true)
   assert.deepEqual(t1.creditedBy, { test_id: 1140, attempt: 3 })
@@ -112,14 +113,37 @@ test('второй круг закрывается и доработкой — �
   assert.equal(t1.remedialItems.find((r) => r.test_id === 1139).passed, false)
 })
 
-test('удачная пересдача, сделанная раньше, засчитывается, когда тема исчерпана', () => {
-  // Человек провалил кейс, тут же пересдал его на 83%, но пошёл по доработкам и
-  // провалил их. Требовать с него ещё одну пересдачу было бы издевательством.
+test('пересдача до конца темы не засчитывается и после исчерпания', () => {
+  // Человек провалил кейс, тут же пересдал его на 83% — те же вопросы того же
+  // кейса, — и пошёл по доработкам. Смысл адаптивного курса в том, что тему
+  // закрывает ДРУГОЙ кейс, поэтому такая пересдача в зачёт не идёт.
   const results = [fail(1138), pass(1138), fail(1139), fail(1140), fail(1141)]
   const t1 = build(results)[0]
   assert.equal(t1.secondRound, true)
-  assert.equal(t1.done, true)
-  assert.deepEqual(t1.creditedBy, { test_id: 1138, attempt: 2 })
+  assert.equal(t1.done, false, 'тема не закрыта')
+  assert.equal(t1.creditedBy, null)
+  assert.equal(t1.retryTestId, 1139, 'кейс 1138 пройден дважды — предлагается менее знакомый')
+
+  // а пересдача уже на втором круге — засчитывается
+  const t2 = build([...results, pass(1139)])[0]
+  assert.equal(t2.done, true)
+  assert.deepEqual(t2.creditedBy, { test_id: 1139, attempt: 2 })
+})
+
+test('на втором круге засчитывается только попытка после исчерпания темы', () => {
+  // 1140 сдан на 83% второй попыткой ещё до того, как человек открыл 1141
+  const early = [fail(1138), fail(1139), fail(1140), pass(1140), fail(1141)]
+  const t1 = build(early)[0]
+  assert.equal(t1.secondRound, true)
+  assert.equal(t1.done, false, 'удачная попытка была до конца темы')
+  const rem = t1.remedialItems.find((r) => r.test_id === 1140)
+  assert.equal(rem.passed, false)
+  assert.equal(rem.bestPercent > 70, true, 'при этом результат виден')
+
+  const t2 = build([...early, pass(1140)])[0]
+  assert.equal(t2.done, true)
+  assert.deepEqual(t2.creditedBy, { test_id: 1140, attempt: 3 })
+  assert.equal(t2.remedialItems.find((r) => r.test_id === 1140).passAttempt, 3)
 })
 
 test('тема без доработок: провал единственного кейса не запирает курс', () => {

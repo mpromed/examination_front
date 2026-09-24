@@ -136,6 +136,17 @@ export function retryNote(item) {
   const best = Math.round(item.bestPercent)
   const first = item.firstPercent != null ? Math.round(item.firstPercent) : null
   const nth = Number(item.bestAttempt) || attempts
+  // Пересдача выше порога, которая не пошла в зачёт, — значит, она была сделана
+  // до того, как человек прошёл все кейсы темы. Без этой оговорки экран выглядит
+  // сломанным: результат взял порог, а тема не закрылась.
+  if (
+    item.secondRound &&
+    !isPassed(item) &&
+    item.pass_threshold != null &&
+    best >= Number(item.pass_threshold)
+  ) {
+    return `С ${nth}-й попытки — ${best}%, но эта пересдача была до конца темы — в зачёт не идёт.`
+  }
   const credited = item.secondRound ? '' : ' В зачёт идёт первая попытка.'
   if (first != null && best <= first) {
     return `Ещё ${plural(attempts - 1)}, результат не улучшен.${credited}`

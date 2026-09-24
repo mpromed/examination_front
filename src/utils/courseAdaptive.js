@@ -66,11 +66,46 @@ export function themeTestIds(step) {
   return out
 }
 
-/** Номер попытки (с единицы), на которой кейс впервые взял порог. 0 — ни разу. */
-function passingAttempt(stat, threshold) {
-  const list = stat && Array.isArray(stat.percents) ? stat.percents : []
-  for (let i = 0; i < list.length; i += 1) {
-    if (list[i] >= threshold) return i + 1
+function attemptLog(stat) {
+  return stat && Array.isArray(stat.log) ? stat.log : []
+}
+
+/** Попытка a позже попытки b? Одинаковое время разводим по номеру сессии. */
+function isLater(a, b) {
+  if (!b) return true
+  if (!a) return false
+  return a.at !== b.at ? a.at > b.at : a.id > b.id
+}
+
+/**
+ * Момент, когда тема исчерпалась, — последняя из первых попыток по её кейсам.
+ * null, если хоть один кейс человек ещё не открывал.
+ */
+function exhaustionPoint(themeIds, stats) {
+  let point = null
+  for (const id of themeIds) {
+    const first = attemptLog(stats[id])[0]
+    if (!first) return null
+    if (isLater(first, point)) point = first
+  }
+  return point
+}
+
+/**
+ * Номер зачётной попытки кейса (с единицы), 0 — зачёта нет.
+ *
+ * Зачёт даёт первая попытка. Пересдача — только на втором круге и только та,
+ * что сделана после того, как человек прошёл все кейсы темы: смысл адаптивного
+ * курса в том, что на ту же тему даётся ДРУГОЙ кейс, а не те же вопросы ещё раз.
+ * Пересдать кейс раньше никто не мешает, но в зачёт это не идёт.
+ */
+function creditedAttempt(stat, threshold, secondRoundPoint) {
+  const log = attemptLog(stat)
+  if (!log.length) return 0
+  if (log[0].pct >= threshold) return 1
+  if (!secondRoundPoint) return 0
+  for (let i = 1; i < log.length; i += 1) {
+    if (log[i].pct >= threshold && isLater(log[i], secondRoundPoint)) return i + 1
   }
   return 0
 }
@@ -145,6 +180,8 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     let secondRound = false
     // Кейс, который предлагается пройти на втором круге.
     let retryTestId = null
+    // Момент, когда тема исчерпалась: пересдачи после него идут в зачёт.
+    let point = null
     // Чем тема закрыта: { test_id, attempt } — номер попытки с единицы.
     let creditedBy = null
 
@@ -172,11 +209,13 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
 
       // Все кейсы темы пройдены, и ни один не взят с первой попытки — идти дальше
       // не с чем, а курс линейный: человек оказался бы в тупике. Поэтому тема
-      // уходит на второй круг — её закрывает любая пересдача выше порога.
-      if (!creditedBy && themeIds.length && themeIds.every((id) => (stats[id] ? stats[id].attempts : 0) > 0)) {
+      // уходит на второй круг: её закрывает пересдача выше порога, сделанная
+      // после того, как все кейсы темы уже были пройдены.
+      point = exhaustionPoint(themeIds, stats)
+      if (!creditedBy && themeIds.length && point) {
         secondRound = true
         for (const id of themeIds) {
-          const n = passingAttempt(stats[id], threshold)
+          const n = creditedAttempt(stats[id], threshold, point)
           if (n > 0) {
             creditedBy = { test_id: id, attempt: n }
             break
@@ -204,9 +243,8 @@ export function computeAdaptiveSequence({ steps, courseId, results, viewedMateri
     ) {
       remedialItems = step.remedial_test_ids.map((rid) => {
         const r = stats[rid] || null
-        // На первом круге зачёт даёт только первая попытка, на втором — любая.
-        const passAt = passingAttempt(r, threshold)
-        const passed = passAt === 1 || (secondRound && passAt > 0)
+        const passAt = creditedAttempt(r, threshold, secondRound ? point : null)
+        const passed = passAt > 0
         return {
           test_id: rid,
           bestPercent: r ? r.best : null,

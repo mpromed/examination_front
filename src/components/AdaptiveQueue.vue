@@ -80,12 +80,12 @@
           @action="startTest(testsById[currentStep.test_id])"
         )
 
-        //- Кейс темы не отдался сервером: без этой строки вкладка осталась бы
-        //- пустой и человек не понял бы, почему шаг не открывается.
+        //- Кейс есть в курсе, но сервер его не отдал: без этой строки вкладка
+        //- осталась бы пустой и человек решил бы, что сломался курс.
         .material-loading(
           v-else-if="currentStep && currentStep.kind === 'test' && !testsLoading"
           key="test-missing"
-        ) Тест не найден
+        ) Не удалось загрузить кейс — сервер не ответил. Обновите страницу.
 
     .tab-pane(v-if="activeTab === 'history'")
       AdaptiveHistory(
