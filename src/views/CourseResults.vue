@@ -168,7 +168,9 @@ function syncFilteredResultsCourse() {
       try {
         const courseId = globalStore?.currentCourse?.course?.id
         if (!courseId) return
-        const res = await scenarious.getCourse(courseId)
+        const groupId = globalStore.group_id
+        if (!groupId) return
+        const res = await scenarious.getCourse(courseId, groupId, globalStore.currentDivisionId)
         const fullCourse = res?.data?.data?.course
         if (fullCourse && Array.isArray(fullCourse.modules)) {
       baseResultsCourse.value = fullCourse
@@ -176,7 +178,7 @@ function syncFilteredResultsCourse() {
       updateModulesWithSummary()
         }
       } catch (e) {
-        // если эндпоинт без group/division не доступен — остаёмся на store-версии
+        // Если дозагрузка недоступна, сохраняем уже загруженный курс из store.
       }
     }
     
